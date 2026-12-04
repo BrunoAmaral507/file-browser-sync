@@ -7,6 +7,11 @@ browser, and keep folders of your computer and phone in sync with it. It does
 two things — **manage files and keep them in sync** — and tries to do both well,
 with little memory and CPU.
 
+Built on two open-source projects: [File Browser](https://github.com/filebrowser/filebrowser),
+the base of the server and the web interface, and
+[Syncthing](https://github.com/syncthing/syncthing), the sync engine. Credits and
+licences under [Origins and licences](#origins-and-licences).
+
 - **Your files stay files.** They live in ordinary folders on your disks, never
   inside a database. The same folders can be shared over Samba, backed up with
   any tool, or used by other programs at the same time.

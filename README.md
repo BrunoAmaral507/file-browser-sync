@@ -7,6 +7,11 @@ arquivos pelo navegador e mantenha pastas do computador e do celular
 sincronizadas com ele. Faz duas coisas — **gerenciar arquivos e mantê-los
 sincronizados** — e procura fazer as duas bem, gastando pouca memória e CPU.
 
+Construído sobre dois projetos de código aberto: o
+[File Browser](https://github.com/filebrowser/filebrowser), base do servidor e da
+interface web, e o [Syncthing](https://github.com/syncthing/syncthing), o motor
+de sincronização. Créditos e licenças em [Origem e licenças](#origem-e-licenças).
+
 - **Seus arquivos continuam sendo arquivos.** Ficam em pastas comuns nos seus
   discos, nunca dentro de um banco de dados. As mesmas pastas podem ser
   compartilhadas por Samba, copiadas por qualquer ferramenta de backup ou usadas
