@@ -478,9 +478,13 @@ html[dir="rtl"] .breadcrumbs .chevron {
  *         SETTINGS RULES      *
  * * * * * * * * * * * * * * * */
 
+/* Wraps on a phone: the checkboxes, the path and "−" did not fit in one line
+   and pushed "−" past the card. */
 .rules > div {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 0.5rem;
   margin: 0.5rem 0;
 }
 
@@ -489,19 +493,15 @@ html[dir="rtl"] .breadcrumbs .chevron {
 }
 
 .rules input[type="text"] {
-  border: 1px solid#ddd;
-  padding: 0.2rem;
+  flex: 1 1 10em;
+  min-width: 0;
+  padding: 0.3rem 0.6rem;
 }
 
 .rules label {
   display: inline-flex;
   align-items: center;
-  margin-right: 0.5rem;
   cursor: pointer;
-}
-
-.rules button {
-  margin-left: auto;
 }
 
 .rules button.delete {

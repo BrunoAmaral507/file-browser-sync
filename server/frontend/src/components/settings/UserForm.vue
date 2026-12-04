@@ -15,7 +15,17 @@
       <password-input
         :placeholder="passwordPlaceholder"
         v-model="user.password"
-        id="password"
+        input-id="password"
+      />
+    </p>
+
+    <!-- A typo in a password nobody sees would lock the new account out. -->
+    <p v-if="!isDefault && (isNew || user.password)">
+      <label for="password-confirm">{{ t("login.passwordConfirm") }}</label>
+      <password-input
+        v-model="passwordConfirm"
+        input-id="password-confirm"
+        autocomplete="new-password"
       />
     </p>
 
@@ -172,6 +182,21 @@ onMounted(() => {
     createUserDirData.value = props.createUserDir;
   }
 });
+
+// The browser refuses to submit the form while this field says so.
+const passwordConfirm = ref("");
+watch(
+  () => [props.user?.password, passwordConfirm.value],
+  ([pw, again]) => {
+    const el = document.getElementById("password-confirm") as
+      | HTMLInputElement
+      | null;
+    el?.setCustomValidity(
+      pw && pw !== again ? t("login.passwordsDontMatch") : ""
+    );
+  },
+  { flush: "post" }
+);
 
 const passwordPlaceholder = computed(() =>
   props.isNew ? "" : t("settings.avoidChanges")

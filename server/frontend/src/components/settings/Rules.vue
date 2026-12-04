@@ -15,6 +15,7 @@
       <input
         @keypress.enter.prevent
         type="text"
+        class="input"
         v-if="rule.regex"
         v-model="rule.regexp.raw"
         :placeholder="$t('settings.insertRegex')"
@@ -23,6 +24,7 @@
       <input
         @keypress.enter.prevent
         type="text"
+        class="input"
         v-else
         v-model="rule.path"
         :placeholder="$t('settings.insertPath')"
@@ -41,7 +43,7 @@
 
     <div>
       <button class="button" @click="create" default="false">
-        {{ $t("buttons.new") }}
+        {{ $t("settings.newRule") }}
       </button>
     </div>
   </form>

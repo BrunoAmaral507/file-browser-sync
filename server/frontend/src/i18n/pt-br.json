@@ -355,6 +355,7 @@
     "ruleExample1": "bloqueia arquivos ocultos (como .git e .gitignore) em qualquer pasta",
     "ruleExample2": "bloqueia o acesso ao arquivo chamado Caddyfile.",
     "rules": "Regras",
+    "newRule": "Criar regra",
     "rulesHelp": "Bloqueie (ou libere) arquivos e pastas para este usuário. O que for bloqueado não aparece para ele. Caminhos começam na pasta do usuário (ex.: /Privado); marque “Expressão regular” para usar um padrão.",
     "scope": "Pasta raiz",
     "setDateFormat": "Definir formato exato de data",
