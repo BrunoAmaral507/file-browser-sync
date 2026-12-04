@@ -1,0 +1,35 @@
+{
+  "loginSubtitle": "Entre com a conta do seu servidor.",
+  "loginServerLabel": "Endereço do servidor",
+  "loginServerRequired": "Informe o endereço do servidor.",
+  "loginUserLabel": "Usuário",
+  "loginUserRequired": "Informe o usuário.",
+  "loginPasswordLabel": "Senha",
+  "loginShowPassword": "Mostrar senha",
+  "loginHidePassword": "Esconder senha",
+  "loginPasswordRequired": "Informe a senha.",
+  "loginSubmit": "Entrar",
+  "loginBadCredentials": "Usuário ou senha incorretos.",
+  "loginCannotConnect": "Não foi possível conectar ao servidor. Confira o endereço e a rede e tente de novo.",
+  "loginOpening": "Abrindo sua sessão…",
+  "loginOpeningAt": "em {server}",
+  "@loginOpeningAt": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "loginSlowServer": "O servidor está demorando para responder.",
+  "loginReopenHint": "Confira a rede. Enquanto isso, o backup em segundo plano continua tentando sozinho.",
+  "loginOtherAccount": "Entrar com outra conta",
+  "sessionReopenFailed": "Não foi possível conectar a {server}. Sua sessão continua salva.",
+  "@sessionReopenFailed": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "loginPlainHttpWarning": "Sem criptografia: a senha atravessaria a internet aberta. Use https://."
+}

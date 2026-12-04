@@ -1,0 +1,20 @@
+# Only server/, third_party/syncthing/, patches/, scripts/
+# and the licence files reach the image (see Dockerfile).
+*
+!server
+!third_party/syncthing
+!patches
+!scripts
+!LICENSE
+!NOTICE
+
+# Host build output — the image compiles everything from source.
+**/node_modules
+server/frontend/dist
+server/filebrowser
+server/*.db
+third_party/syncthing/syncthing
+third_party/syncthing/lib/api/auto/gui.files.go
+
+# Git metadata: large, and never needed by the build.
+**/.git

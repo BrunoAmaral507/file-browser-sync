@@ -1,0 +1,432 @@
+{
+  "syncFoldersDownloadedAgain": "\"{name}\" volta a ser baixada neste computador.",
+  "syncFoldersServerOnlyNothingHere": "\"{name}\" fica só no servidor; não será baixada aqui.",
+  "syncFoldersChangeFailed": "Não foi possível mudar \"{name}\". {error}",
+  "syncFoldersNotDownloadedTitle": "\"{name}\" não será mais baixada aqui",
+  "syncFoldersCopyStaysNotOnServer": "{count, plural, =0{{count} arquivos dela só existem neste computador (ainda não chegaram ao servidor), por isso a cópia daqui fica.} =1{1 arquivo dela só existe neste computador (ainda não chegou ao servidor), por isso a cópia daqui fica.} other{{count} arquivos dela só existem neste computador (ainda não chegaram ao servidor), por isso a cópia daqui fica.}}",
+  "syncFoldersGotIt": "Entendi",
+  "syncFoldersServerOnlyTitle": "\"{name}\" fica só no servidor",
+  "syncFoldersFreeSpaceOffer": "Ela não será mais baixada neste computador. A cópia que está aqui ({size}) já está toda no servidor — pode ser apagada deste computador para liberar espaço. Nada muda no servidor nem nos outros aparelhos.",
+  "syncFoldersKeepCopy": "Manter a cópia",
+  "syncFoldersDeleteLocalCopy": "Apagar a cópia daqui",
+  "syncFoldersFreed": "{size} liberados. \"{name}\" continua no servidor.",
+  "syncFoldersDeleteLocalCopyFailed": "Não foi possível apagar a cópia de \"{name}\" — algum arquivo pode estar aberto em outro programa. Feche e tente de novo.",
+  "syncFoldersUseLocalTitle": "Usar arquivos locais nesta pasta?",
+  "syncFoldersUseVirtualTitle": "Usar arquivos virtuais nesta pasta?",
+  "syncFoldersUseLocalBody": "Todos os arquivos de \"{name}\" serão baixados para este computador. Os marcadores \".fbsync\" somem.",
+  "syncFoldersUseVirtualBody": "O que já está neste computador continua aqui. Os arquivos que ainda não estão aparecem como \"nome.fbsync\", sem ocupar espaço, e são baixados quando você abre. Para liberar espaço, use \"Liberar espaço\" num arquivo ou subpasta da lista.",
+  "syncFoldersDownloadAll": "Baixar todos",
+  "syncFoldersUseVirtual": "Usar arquivos virtuais",
+  "syncFoldersDownloading": "Baixando \"{name}\"…",
+  "syncFoldersPinned": "\"{name}\" fica sempre neste computador; baixando o que falta.",
+  "syncFoldersUnpinned": "O que já está aqui fica; arquivos novos de \"{name}\" só serão baixados quando você abrir.",
+  "syncFoldersNothingHere": "Nada de \"{name}\" estava neste computador.",
+  "syncFoldersWentToServerTrash": "Foram para a Lixeira do servidor.",
+  "syncFoldersFilesBack": "Os arquivos voltaram a aparecer aqui.",
+  "syncFoldersOneStayed": "\"{name}\" ficou: a cópia daqui ainda não chegou ao servidor.",
+  "syncFoldersManyStayed": "{count, plural, =0{{count} arquivos ficaram: a cópia daqui ainda não chegou ao servidor.} =1{1 arquivo ficou: a cópia daqui ainda não chegou ao servidor.} other{{count} arquivos ficaram: a cópia daqui ainda não chegou ao servidor.}}",
+  "syncFoldersOpenFailed": "Não foi possível abrir a pasta. Ela fica em {path}.",
+  "syncFoldersTrashTitle": "Mover \"{name}\" para a Lixeira?",
+  "syncFoldersTrashBody": "Sai deste computador e dos outros aparelhos. Dá para restaurar da Lixeira quando quiser.",
+  "syncFoldersMoveToTrash": "Mover para a Lixeira",
+  "syncFoldersDeleteFolderFailed": "Não foi possível excluir a pasta. {error}",
+  "syncFoldersDeleteFileFailed": "Não foi possível excluir o arquivo. {error}",
+  "syncFoldersWentToTrash": "\"{name}\" foi para a Lixeira.",
+  "syncFoldersOpenTrash": "Abrir Lixeira",
+  "@syncFoldersDownloadedAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersServerOnlyNothingHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersChangeFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersNotDownloadedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersCopyStaysNotOnServer": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@syncFoldersServerOnlyTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersFreeSpaceOffer": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersDeleteLocalCopyFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersUseLocalBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersDownloading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersPinned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersUnpinned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersNothingHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersOneStayed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersManyStayed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@syncFoldersOpenFailed": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersTrashTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersDeleteFolderFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersDeleteFileFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersWentToTrash": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFoldersRemoveTitle": "Remover a pasta da sincronização?",
+  "syncFoldersRemoveSharedBody": "A pasta \"{path}\", de {owner}, para de ser sincronizada neste computador. Nenhum arquivo é apagado: ela continua nos seus arquivos no servidor, como pasta de {owner}.",
+  "syncFoldersRemoveBody": "\"{name}\" sai da sincronização da sua conta — e com ela de todos os seus aparelhos, não só deste computador. Nenhum arquivo é apagado: a cópia daqui e a do servidor continuam onde estão, só param de se atualizar uma pela outra. Para que apenas este computador pare, use \"Parar de sincronizar neste computador\".",
+  "syncFoldersRemoveOnDemandBody": "\"{name}\" sai da sincronização da sua conta — e com ela de todos os seus aparelhos, não só deste computador. Nenhum arquivo é apagado: a cópia daqui e a do servidor continuam onde estão, só param de se atualizar uma pela outra. Para que apenas este computador pare, use \"Parar de sincronizar neste computador\". Os marcadores \".fbsync\" saem deste computador; o que já foi baixado fica.",
+  "syncFoldersRemoveSync": "Remover a pasta da sincronização",
+  "syncFoldersSyncsAgain": "\"{name}\" volta a sincronizar.",
+  "syncFoldersNowIgnored": "\"{name}\" agora é ignorado.",
+  "syncFoldersUndo": "Desfazer",
+  "syncFoldersIgnoreNotSaved": "Pasta criada, mas a lista de itens ignorados não foi salva. {error}",
+  "syncFoldersCreateFailed": "Não foi possível criar a pasta. {error}",
+  "syncFoldersAdd": "Sincronizar pasta",
+  "syncFoldersAddTooltip": "Sincronizar pasta (Ctrl+N)",
+  "syncFoldersPrepareFailed": "A sincronização deste computador não conseguiu iniciar. Tente de novo; se continuar, feche e abra o app.",
+  "syncFoldersLoadFailed": "Não foi possível carregar as pastas. {error}",
+  "syncFoldersEmpty": "Nenhuma pasta sincronizada neste computador ainda.\nEscolha uma pasta daqui e onde ela fica no servidor; a partir daí as duas se mantêm iguais sozinhas. O que já está na sua conta, em outro aparelho, fica em \"Outros aparelhos\".",
+  "syncFoldersEmptyAction": "Escolher uma pasta para sincronizar",
+  "syncFoldersQuotaFull": "Cota cheia: o que você adicionar ou alterar neste computador espera até haver espaço. Apagar continua funcionando — vai para a Lixeira; esvazie-a (aba Lixeira) para liberar espaço.",
+  "@syncFoldersRemoveSharedBody": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersRemoveBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersRemoveOnDemandBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersSyncsAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersNowIgnored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersIgnoreNotSaved": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFoldersPendingDeletes": "Você apagou {count} arquivos que estão só no servidor. Apagar também no servidor (vão para a Lixeira)?",
+  "syncFoldersRestore": "Restaurar",
+  "syncFoldersDeleteOnServer": "Apagar no servidor",
+  "syncFoldersChecking": "Verificando…",
+  "syncFoldersResumeAll": "Retomar toda a sincronização",
+  "syncFoldersPauseAll": "Pausar toda a sincronização",
+  "syncFoldersRefreshTooltip": "Atualizar (F5)",
+  "syncFoldersOpenLocal": "Abrir a pasta neste computador",
+  "syncFoldersMenuConflicts": "Conflitos",
+  "syncFoldersNone": "nenhum",
+  "syncFoldersMenuErrors": "Erros de sincronização",
+  "syncFoldersHasErrors": "há erros",
+  "syncFoldersMenuVersions": "Versões anteriores",
+  "syncFoldersIgnoredItems": "Itens ignorados",
+  "syncFoldersUseLocal": "Usar arquivos locais (baixar todos)",
+  "syncFoldersResume": "Retomar",
+  "syncFoldersPause": "Pausar",
+  "syncFoldersStopHere": "Parar de sincronizar neste computador",
+  "@syncFoldersPendingDeletes": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFoldersOnThisComputer": "Neste computador",
+  "syncFoldersOnServer": "No servidor",
+  "syncFoldersCanEditHint": "Você pode alterar os arquivos",
+  "syncFoldersReadOnlyHint": "Alterações feitas neste computador não vão para o servidor",
+  "syncFoldersCanEditFrom": "Pode editar · de {owner}",
+  "syncFoldersReadOnlyFrom": "Só leitura · de {owner}",
+  "syncFoldersMode": "Modo",
+  "syncFoldersVirtualHint": "Só o que você abrir é baixado",
+  "syncFoldersVirtualFiles": "Arquivos virtuais",
+  "syncFoldersNotDownloadedHere": "Não baixadas neste computador",
+  "syncFoldersSubfoldersServerOnly": "{count, plural, =0{{count} subpastas só no servidor} =1{1 subpasta só no servidor} other{{count} subpastas só no servidor}}",
+  "syncFoldersIgnoreRules": "{count, plural, =0{{count} regras em Itens ignorados} =1{1 regra em Itens ignorados} other{{count} regras em Itens ignorados}}",
+  "syncFoldersSomeNotSynced": "Alguns itens não sincronizam",
+  "syncFoldersSeeErrorDetails": "Ver detalhes do erro",
+  "syncFoldersResolveConflicts": "Resolver conflitos",
+  "syncFoldersProgress": "Progresso da sincronização",
+  "syncFoldersMoreOptions": "Mais opções",
+  "syncFoldersTreeFailed": "Não foi possível listar os arquivos desta pasta. {error}",
+  "syncFoldersNoFiles": "Nenhum arquivo aqui.",
+  "syncFoldersAllIgnored": "{count, plural, =1{O único arquivo é ignorado} other{Todos os {count} arquivos são ignorados}}",
+  "syncFoldersSomeIgnored": "{ignored} de {files} arquivos ignorados",
+  "syncFoldersManage": "Gerenciar",
+  "@syncFoldersCanEditFrom": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersReadOnlyFrom": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersSubfoldersServerOnly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@syncFoldersIgnoreRules": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@syncFoldersTreeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersAllIgnored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@syncFoldersSomeIgnored": {
+    "placeholders": {
+      "ignored": {
+        "type": "String"
+      },
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFoldersRevealFailed": "Não foi possível abrir o gerenciador de arquivos.",
+  "syncFoldersNodeOptionsIgnored": "Opções de {name} (ignorado)",
+  "syncFoldersNodeOptions": "Opções de {name}",
+  "syncFoldersDownloadHere": "Baixar neste computador",
+  "syncFoldersUnpin": "Deixar de manter sempre aqui",
+  "syncFoldersPin": "Manter sempre neste computador",
+  "syncFoldersPinnedByParent": "A pasta acima já fica sempre aqui",
+  "syncFoldersUnpinHint": "Volta a baixar só o que você abrir",
+  "syncFoldersPinHint": "Baixa tudo e funciona sem internet",
+  "syncFoldersFreeSpace": "Liberar espaço",
+  "syncFoldersFreeSpaceFolderHint": "Os arquivos viram virtuais; abrem com dois cliques",
+  "syncFoldersFreeSpaceFileHint": "Vira arquivo virtual; abre com dois cliques",
+  "syncFoldersDontDownloadHere": "Não baixar neste computador",
+  "syncFoldersExcludedByParent": "A pasta acima já está só no servidor",
+  "syncFoldersDownloadHereHint": "Volta a ficar neste computador",
+  "syncFoldersDontDownloadHereHint": "Continua no servidor e nos outros aparelhos",
+  "syncFoldersReveal": "Mostrar na pasta",
+  "syncFoldersOnAllDevices": "Em todos os aparelhos",
+  "syncFoldersUnignore": "Voltar a sincronizar",
+  "syncFoldersIgnore": "Ignorar",
+  "syncFoldersUnignoreHint": "Volta a sincronizar em todos os aparelhos",
+  "syncFoldersIgnoreHint": "Não sincroniza em nenhum aparelho",
+  "syncFoldersAlwaysHere": "Sempre neste computador",
+  "syncFoldersServerOnly": "Só no servidor",
+  "syncFoldersIgnored": "Ignorado",
+  "@syncFoldersNodeOptionsIgnored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncFoldersNodeOptions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFoldersIgnoreHelp": "Um item por linha. Exemplos: *.tmp ignora todo arquivo .tmp; node_modules deixa de fora essa pasta onde ela estiver.",
+  "syncFoldersSave": "Salvar",
+  "syncFoldersStopHereTitle": "Parar de sincronizar neste computador?",
+  "syncFoldersStopHereBody": "\"{name}\" deixa de sincronizar neste computador e volta para a lista de pastas que estão em outros aparelhos. Nenhum arquivo é apagado — nem os que já estão aqui, nem os do servidor, nem nos seus outros aparelhos.",
+  "@syncFoldersStopHereBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFoldersStopHereOnDemandBody": "\"{name}\" deixa de sincronizar neste computador e volta para a lista de pastas que estão em outros aparelhos. Nenhum arquivo é apagado — nem os que já estão aqui, nem os do servidor, nem nos seus outros aparelhos. Os marcadores \".fbsync\" saem deste computador; o que já foi baixado fica.",
+  "@syncFoldersStopHereOnDemandBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFoldersStopHereConfirm": "Parar aqui",
+  "syncFoldersStopHereDone": "\"{name}\" não sincroniza mais neste computador.",
+  "@syncFoldersStopHereDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFoldersNoneHereYet": "Nenhuma pasta sincronizada neste computador ainda."
+}

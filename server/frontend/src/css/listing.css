@@ -1,0 +1,727 @@
+html[dir="rtl"] #listing {
+  margin-right: 16em;
+}
+
+/* Stays under the top bar (4em) and the path (.breadcrumbs, 3em, both
+   sticky too) while the list scrolls, so "Novo" and the selection actions
+   are always one move away — never over a row. */
+#listing-toolbar {
+  position: sticky;
+  top: 7em;
+  z-index: 998;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 3.5em;
+  /* No side padding: the cards and crumbs below already start at the edge, and
+     1em more put "Novo" a step further in than them. */
+  padding: 0.5em 0;
+  background: var(--background);
+}
+
+/* At the root the crumb row is a lone house — the header's logo/house already
+   goes there. Without the row the toolbar sticks right under the header, else
+   it is pushed down and leaves an empty band above "Novo". */
+.breadcrumbs--root {
+  display: none;
+}
+
+body:has(.breadcrumbs--root) #listing-toolbar {
+  top: 4em;
+}
+
+#listing h2 {
+  margin: 0 0 0 0.5em;
+  font-size: 0.9em;
+  color: var(--textPrimary);
+  font-weight: 500;
+}
+
+#listing .item div:last-of-type * {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+#listing > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+#listing .item {
+  background: var(--surfacePrimary);
+  border-color: var(--divider);
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  color: var(--textPrimary);
+  transition:
+    0.1s ease background,
+    0.1s ease opacity;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+#listing .item div:last-of-type {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+#listing .item p {
+  margin: 0;
+}
+
+#listing .item .size,
+#listing .item .modified {
+  font-size: 0.9em;
+}
+
+/* The name in the strong text color, the size and date in the muted one
+   (--textPrimary is the muted grey in this palette): names used to share
+   the dates' grey and barely outranked them. */
+#listing .item .name {
+  font-weight: bold;
+  color: var(--textSecondary);
+}
+
+#listing .item[aria-selected="true"] .name,
+#listing.mosaic.gallery .item[data-type="image"] .name {
+  color: inherit;
+}
+
+#listing .item i {
+  font-size: 4em;
+  margin-right: 0.1em;
+  vertical-align: bottom;
+}
+
+#listing .item img {
+  width: 4em;
+  height: 4em;
+  object-fit: cover;
+  margin-right: 0.1em;
+  vertical-align: bottom;
+}
+
+.message {
+  text-align: center;
+  font-size: 2em;
+  margin: 1em auto;
+  display: block !important;
+  width: 95%;
+  color: var(--textPrimary);
+  font-weight: 500;
+}
+
+.message i {
+  font-size: 2.5em;
+  margin-bottom: 0.2em;
+  display: block;
+}
+
+#listing.mosaic {
+  padding-top: 1em;
+  margin: 0 -0.5em;
+}
+
+#listing.mosaic .item {
+  background: var(--surfaceContainerLow);
+  width: calc(33% - 1em);
+  margin: 0.5em;
+  padding: 0.5em;
+  border-radius: 0.5em;
+}
+
+#listing.mosaic .item:hover:not([aria-selected="true"]) {
+  background: var(--surfaceSecondary) !important;
+}
+
+#listing.mosaic .header {
+  display: none;
+}
+
+#listing.mosaic .item div:first-of-type {
+  width: 5em;
+}
+
+/* The rest of the card after the 5em icon. Was 100% - 5vw: on a wide monitor
+   5vw is far more than the icon (172px at 3440px) and cut names short. */
+#listing.mosaic .item div:last-of-type {
+  width: calc(100% - 5em);
+}
+
+#listing.mosaic.gallery .item div:first-of-type {
+  width: 100%;
+  height: 12em;
+}
+
+#listing.mosaic.gallery .item div:last-of-type {
+  position: absolute;
+  bottom: 0.5em;
+  padding: 1em;
+  width: calc(100% - 1em);
+  text-align: center;
+}
+
+#listing.mosaic.gallery .item[data-type="image"] div:last-of-type {
+  color: white;
+  background: linear-gradient(#0000, #0009);
+}
+
+#listing.mosaic.gallery .item i {
+  width: 100%;
+  margin-right: 0;
+  font-size: 8em;
+  text-align: center;
+}
+
+#listing.mosaic.gallery .item img {
+  width: 100%;
+  height: 100%;
+}
+
+#listing.gallery .size,
+#listing.gallery .modified {
+  display: none;
+}
+
+/* A pasta não tem tamanho, e o "—" que ocupa esse lugar existe para a
+   COLUNA da visualização em lista. O mosaico não tem coluna: ali o traço
+   vira uma linha solta entre o nome e a data, que num celular é metade da
+   altura da linha. Visto a 360 px no primeiro servidor real, 2026-11-27 —
+   o usuário estava em mosaico, e toda a CSS de celular do projeto é escrita
+   para "#listing.list", então nada dela se aplicava. */
+#listing.mosaic .item[data-dir="true"] .size {
+  display: none;
+}
+
+#listing.list {
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+#listing.list .item {
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--borderPrimary);
+  padding: 1em;
+  border-top: 0;
+}
+
+#listing.list h2 {
+  display: none;
+}
+
+#listing .item[aria-selected="true"] {
+  background: var(--blue) !important;
+  color: var(--iconSecondary) !important;
+}
+
+#listing.list .item div:first-of-type {
+  width: 3em;
+}
+
+#listing.list .item div:first-of-type i {
+  font-size: 2em;
+}
+
+#listing.list .item div:first-of-type img {
+  width: 2em;
+  height: 2em;
+}
+
+#listing.list .item div:last-of-type {
+  width: calc(100% - 3em);
+  display: flex;
+  align-items: center;
+}
+
+#listing.list .item .name {
+  width: 50%;
+}
+
+#listing.list .item .size {
+  width: 25%;
+}
+
+#listing .item.header {
+  display: none !important;
+  background-color: var(--iconTertiary);
+}
+
+#listing.list .header i {
+  font-size: 1.5em;
+  vertical-align: middle;
+  margin-left: 0.2em;
+}
+
+#listing.list .item.header {
+  display: flex !important;
+  background: var(--background);
+  z-index: 999;
+  padding: 0.85em;
+  border: 0;
+  border-bottom: 1px solid var(--borderPrimary);
+}
+
+#listing.list .item.header > div {
+  width: 100%;
+}
+
+/* No extra right margin on "Nome": it pushed "Tamanho" and "Última
+   modificação" ~3em right of the values under them. */
+#listing.list .item.header .name {
+  margin-right: 0;
+}
+
+#listing.list .header a {
+  color: inherit;
+}
+
+#listing.list .name {
+  font-weight: normal;
+  word-wrap: break-word;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+
+#listing.list .header span {
+  vertical-align: middle;
+}
+
+#listing.list .header i {
+  opacity: 0;
+  transition: 0.1s ease all;
+}
+
+#listing.list .header p:hover i,
+#listing.list .header .active i {
+  opacity: 1;
+}
+
+#listing.list .item.header .active {
+  font-weight: bold;
+}
+
+#listing #multiple-selection {
+  position: fixed;
+  bottom: -4em;
+  left: 0;
+  z-index: 99999;
+  width: 100%;
+  background-color: var(--blue);
+  height: 4em;
+  padding: 0.5em 0.5em 0.5em 1em;
+  justify-content: space-between;
+  transition: 0.2s ease bottom;
+}
+
+#listing #multiple-selection.active {
+  bottom: 0;
+}
+
+#listing #multiple-selection p,
+#listing #multiple-selection i {
+  color: var(--iconSecondary);
+}
+
+/* Sync status mark on a synced folder's icon (ListingItem.vue). The
+   .item-icon wrapper anchors it to the glyph itself in every view mode;
+   selectors carry #listing + .item-icon so they outrank both the per-mode
+   icon sizing above and listing-icons.css, which styles any <i> inside an
+   .item as a file-type glyph. */
+#listing .item .item-icon {
+  position: relative;
+  display: inline-block;
+}
+
+#listing .item div:first-of-type .item-icon .sync-mark {
+  position: absolute;
+  right: 0.05em;
+  bottom: 0.05em;
+  display: flex;
+  border-radius: 50%;
+  background: var(--surfacePrimary);
+  font-size: 0.95em;
+  line-height: 1;
+}
+
+#listing.mosaic .item div:first-of-type .item-icon .sync-mark {
+  font-size: 1.5em;
+}
+
+#listing.mosaic.gallery .item div:first-of-type .item-icon .sync-mark {
+  font-size: 2.5em;
+}
+
+#listing .item div:first-of-type .item-icon .sync-mark i {
+  font-size: 1em;
+  width: auto;
+  margin: 0;
+  vertical-align: baseline;
+  color: inherit;
+}
+
+#listing .item div:first-of-type .item-icon .sync-mark i::before {
+  content: none;
+}
+
+/* Someone else's item in my files: its mark sits on the other corner, so a
+   shared folder that also syncs shows both. */
+#listing .item div:first-of-type .item-icon .share-mark {
+  right: auto;
+  left: 0.05em;
+  color: var(--textPrimary);
+}
+
+/* On a selected row the marks sit on the row's blue, not a dark disc. */
+#listing .item[aria-selected="true"] div:first-of-type .item-icon .sync-mark {
+  background: var(--blue);
+  color: inherit;
+}
+
+#listing .item .sync-mark--ok {
+  color: var(--realce);
+}
+
+#listing .item .sync-mark--busy,
+#listing .item .sync-mark--attention {
+  color: var(--destaque);
+}
+
+#listing .item .sync-mark--error {
+  color: var(--dark-red);
+}
+
+#listing .item .sync-mark--muted {
+  color: var(--textPrimary);
+}
+
+/* Selecting on the item itself (ListingItem.vue .item-check, and "select
+   all" in the list header): a ring in its own column before the icon — the
+   icon keeps saying what the file is. It shows on hover or keyboard focus,
+   and on every item once anything is selected; the column is always
+   reserved, so nothing shifts. A selected item is filled with --blue, so its
+   mark is the inverse: a solid --iconSecondary disc with a --blue tick. */
+#listing .item .item-check {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25em;
+  height: 2.25em;
+  margin: 0 0.35em 0 -0.4em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--textSecondary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+}
+
+#listing .item .item-check svg {
+  width: 1.45em;
+  height: 1.45em;
+  overflow: visible;
+}
+
+#listing .item .item-check__ring {
+  fill: var(--surfacePrimary);
+  stroke: currentColor;
+  stroke-width: 1.6;
+  transition:
+    fill 0.12s ease-out,
+    stroke 0.12s ease-out;
+}
+
+#listing .item .item-check__tick {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#listing .item .item-check:hover {
+  color: var(--blue);
+}
+
+#listing .item .item-check:hover .item-check__tick {
+  stroke: var(--blue);
+}
+
+#listing .item:hover .item-check,
+#listing .item:focus-within .item-check,
+#listing.selecting .item .item-check {
+  opacity: 1;
+}
+
+#listing .item[aria-selected="true"] .item-check {
+  color: var(--iconSecondary);
+}
+
+#listing .item[aria-selected="true"] .item-check__ring {
+  fill: var(--iconSecondary);
+}
+
+#listing .item[aria-selected="true"] .item-check__tick {
+  stroke: var(--blue);
+}
+
+#listing .item .item-check:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+/* Mosaic and gallery: in the card's free top-right corner, off the icon. */
+#listing.mosaic .item .item-check {
+  position: absolute;
+  top: 0.4em;
+  right: 0.4em;
+  z-index: 1;
+  width: 2em;
+  height: 2em;
+  margin: 0;
+}
+
+#listing.mosaic:not(.gallery) .item div:last-of-type {
+  padding-right: 2em;
+}
+
+/* Touch screens have no hover: the column shows once a long press (or a
+   tap, depending on the click setting) has selected something. */
+
+/* "Select all" heads the ring column; the icon column's width follows, so
+   "Nome" lines up with the names. */
+#listing.list .item.header .item-check--all {
+  opacity: 1;
+  margin-right: 3.35em;
+}
+
+#listing.list
+  .item.header
+  .item-check--all[aria-checked="mixed"]
+  .item-check__tick,
+#listing.list
+  .item.header
+  .item-check--all[aria-checked="true"]
+  .item-check__tick {
+  stroke: var(--iconSecondary);
+}
+
+#listing.list
+  .item.header
+  .item-check--all[aria-checked="mixed"]
+  .item-check__ring,
+#listing.list
+  .item.header
+  .item-check--all[aria-checked="true"]
+  .item-check__ring {
+  fill: var(--blue);
+  stroke: var(--blue);
+}
+
+#listing:not(.list) .item.header .item-check--all {
+  display: none;
+}
+
+/* Grid cells that only exist for assistive tech (ListingItem.vue): they wrap
+   the ring and the ⋮ without becoming a box, so the row's layout and every
+   selector above stay as they were. */
+#listing .item .item-cell {
+  display: contents;
+}
+
+/* An image whose thumbnail fails to load (vue-lazyload sets lazy="error")
+   shows its type icon instead of nothing (ListingItem.vue). */
+#listing .item .item-icon--fallback {
+  display: none;
+}
+
+#listing .item img[lazy="error"] {
+  display: none;
+}
+
+#listing .item img[lazy="error"] + .item-icon--fallback {
+  display: inline-block;
+}
+
+/* An empty folder's two ways to fill it, side by side. */
+.empty-folder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em;
+  margin-top: 0.5em;
+}
+
+/* "Pasta sincronizada · Em dia" at the right of the toolbar row. */
+.folder-sync-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0.35em 0.75em;
+  border-radius: 1em;
+  background: var(--surfaceSecondary);
+  color: var(--textSecondary);
+  font-size: 0.9em;
+  text-decoration: none;
+}
+
+.folder-sync-chip:hover {
+  background: var(--divider);
+}
+
+.folder-sync-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-sync-chip__state {
+  color: var(--textPrimary);
+}
+
+.folder-sync-chip__state::before {
+  content: "· ";
+}
+
+/* Tags after a row's name: "Não sincroniza" (the synced folder's "Itens
+   ignorados"), "Compartilhada" (I shared it) and "de ana" (someone else's). */
+#listing .item .name .item-tag {
+  display: inline-block;
+  margin-left: 0.6em;
+  padding: 0 0.45em;
+  border: 1px solid var(--borderPrimary);
+  border-radius: 4px;
+  color: var(--textPrimary);
+  font-size: 0.75em;
+  font-weight: 500;
+  /* Centered on the name: the old baseline nudge left it ~6 px high. */
+  line-height: 1.25;
+  vertical-align: middle;
+  position: relative;
+  top: -1px;
+  white-space: nowrap;
+}
+
+.folder-sync-chip i {
+  font-size: 1.2em;
+}
+
+.folder-sync-chip--ok i {
+  color: var(--realce);
+}
+
+.folder-sync-chip--busy i,
+.folder-sync-chip--attention i {
+  color: var(--destaque);
+}
+
+.folder-sync-chip--error i {
+  color: var(--dark-red);
+}
+
+/* Phones: the state alone next to Novo; with a selection the actions need
+   the whole row. */
+@media (max-width: 736px) {
+  .folder-sync-chip--selecting {
+    display: none;
+  }
+
+  .folder-sync-chip span:not(.folder-sync-chip__state) {
+    display: none;
+  }
+
+  .folder-sync-chip__state::before {
+    content: none;
+  }
+}
+
+/* Touch screens: the row's ⋮ and selection ring get a full 44px target
+   (32px was easy to miss with a thumb, next to a row that opens). */
+/* Touch screens and phone widths (a narrow window may have no touch):
+   44 px targets for the row's ⋮, the select ring, the path links and the
+   sync chip — they measured 25–32 px. */
+@media (pointer: coarse), (max-width: 738px) {
+  .breadcrumbs span a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75em;
+    padding: 0 0.4em;
+  }
+
+  .folder-sync-chip {
+    min-height: 2.75em;
+  }
+
+  #listing .item .item-check {
+    width: 2.75em;
+    height: 2.75em;
+  }
+}
+
+/* Keyboard focus on a sort header: inside its own box — the 2 px outline
+   outside was clipped by the header row to a sliver. */
+#listing.list .header p:focus-visible {
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* On a selected row (the brand blue) the tag takes the row's own text
+   colour: the muted grey measured 2.2:1 there. */
+/* Phones: a long name wraps, and a tag wrapped with it started its line
+   0.6em in, out of line with the name. The tags take their own line,
+   flush with the name. */
+@media (max-width: 738px) {
+  #listing .item .name .item-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em 0.4em;
+    margin-top: 0.2em;
+  }
+
+  #listing .item .name .item-tag {
+    margin-left: 0;
+    top: 0;
+  }
+}
+
+#listing .item[aria-selected="true"] .name .item-tag {
+  color: inherit;
+  border-color: currentColor;
+}
+
+/* Phones: the chip keeps what matters — the state and what doesn't sync;
+   "Pasta sincronizada" / "Dentro de …" goes (the full text is the chip's
+   title and accessible name). It used to be cut to "Em …". */
+@media (max-width: 738px) {
+  .folder-sync-chip__where {
+    display: none;
+  }
+
+  /* The two states wrap rather than both being cut ("Em … 1 item não
+     sincro…"). */
+  .folder-sync-chip {
+    flex-wrap: wrap;
+    row-gap: 0.1em;
+    border-radius: 8px;
+  }
+
+  .folder-sync-chip span {
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .folder-sync-chip__state:first-of-type::before {
+    content: none;
+  }
+}

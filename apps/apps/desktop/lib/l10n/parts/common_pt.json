@@ -1,0 +1,22 @@
+{
+  "appTitle": "File Browser Sync",
+  "commonCancel": "Cancelar",
+  "commonClose": "Fechar",
+  "commonTryAgain": "Tentar de novo",
+  "commonLoading": "Carregando…",
+  "prefsTitle": "Preferências",
+  "prefsStartOnLogin": "Iniciar com o sistema",
+  "prefsNotifyOnSyncError": "Notificar quando a sincronização falhar",
+  "prefsCloseWindow": "Ao fechar a janela",
+  "prefsCloseAsk": "Perguntar",
+  "prefsCloseBackground": "Continuar em segundo plano",
+  "prefsCloseQuit": "Fechar o app",
+  "prefsTheme": "Tema",
+  "prefsThemeSystem": "Automático",
+  "prefsThemeLight": "Claro",
+  "prefsThemeDark": "Escuro",
+  "prefsLanguage": "Idioma",
+  "prefsLanguageSystem": "Automático",
+  "prefsLanguagePt": "Português",
+  "prefsLanguageEn": "English"
+}

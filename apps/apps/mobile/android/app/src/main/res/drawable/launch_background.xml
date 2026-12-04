@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash while Flutter starts: the brand colour and the product mark, the
+     same as the launcher icon — not Flutter's default white. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/splash_glyph" />
+    </item>
+</layer-list>

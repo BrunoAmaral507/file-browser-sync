@@ -1,0 +1,136 @@
+# File Browser Sync — the whole server (web UI, API and the patched Syncthing)
+# as a single image, built by the Dockerfile at the repository root — or taken
+# ready-made from Docker Hub (see `image:` below).
+#
+#   docker compose up -d --build
+#   docker compose logs -f
+#
+# The UI lives at http://127.0.0.1:8880 — the literal address, not "localhost":
+# on Windows "localhost" resolves to ::1 first and Docker Desktop publishes
+# IPv4 only, so the browser hangs on the IPv6 attempt. On the LAN, the host's
+# own address answers too. Comes back up on its own after a boot.
+#
+# Everything the server keeps is an ordinary folder on this host, under ./data.
+# Point any of them elsewhere by changing the left-hand side of the mount — an
+# external disk, for instance:  /mnt/photos:/srv
+#
+# Those folders have to be writable by UID 1000, the user the image runs as.
+# That is already the case when you deploy as the host's first account; if it
+# is not, run once:  sudo chown -R 1000:1000 data
+
+name: file-browser-sync
+
+services:
+  server:
+    container_name: file-browser-sync
+    # Built here. To skip compiling, use the published image instead: put
+    #   image: brunoamaral507/file-browser-sync:1.0.0
+    # on this line and delete the `build: .` line below.
+    image: file-browser-sync:local
+    build: .
+    restart: unless-stopped
+    logging:
+      # Docker's default keeps every line forever, and the log of a first
+      # boot has the generated admin password in it. 50 MB is weeks here.
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    ports:
+      # Behind a reverse proxy, drop this and let the proxy reach the container
+      # by name on a shared network (file-browser-sync:80) — a container IP
+      # changes on every recreate.
+      - "8880:80"
+      # Sync traffic for the desktop app: Syncthing's own protocol on its own
+      # port, which a reverse proxy does not carry. Optional — when the app
+      # cannot reach this port it syncs through the web address instead
+      # (HTTPS tunnel, GET /api/sync/tunnel), only slower. The Android app
+      # never uses it. Both lines: QUIC listens on the same number over UDP.
+      #
+      # FB_SYNC_PORT is interpolated into all three places at once — the two
+      # published ports and the server's own setting — because the apps read
+      # the port out of the server's configuration and dial it directly
+      # (GET /api/sync/server-device): publishing a host port that differs
+      # from the one inside would send every device to a port nothing
+      # answers on. Change it in ONE place, the environment:
+      #   FB_SYNC_PORT=22001 docker compose up -d
+      # which is what a machine with its own Syncthing already on 22000
+      # needs (Docker refuses to start the container at all when it cannot
+      # publish). 443 is the other useful value — see the ALPN section of
+      # docs/decisoes/fork-e-sync.md before trying to share it with HTTPS.
+      - "${FB_SYNC_PORT:-22000}:${FB_SYNC_PORT:-22000}/tcp"
+      - "${FB_SYNC_PORT:-22000}:${FB_SYNC_PORT:-22000}/udp"
+    # Nothing in here ever needs a capability: the server is a static binary
+    # running as UID 1000, and the port it binds inside the container (80) is
+    # unprivileged there because Docker sets ip_unprivileged_port_start=0.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # A ceiling, not a reservation: enough for the index of a large library
+    # plus a scan, and small enough that a runaway cannot take the host with
+    # it. Raise it if the Syncthing log starts showing the OOM killer.
+    mem_limit: 2g
+    volumes:
+      # Server settings.
+      - ./data/config:/config
+      # The bbolt database, plus Syncthing's identity and state. Lose this and
+      # every paired device stops recognising this server.
+      - ./data/database:/database
+      # The users' files. In production this is where an external disk goes.
+      - ./data/files:/srv
+      # App installers offered on the Devices page (scripts/publish-apps.sh).
+      - ./dist/apps:/apps:ro
+      # Automatic backups. In production, point this at ANOTHER disk: a backup
+      # on the disk that failed is not a backup.
+      - ./backups:/backups
+    environment:
+      # The only thing worth setting per deployment. Old versions and conflict
+      # copies are named after the local time, and so is the computer syncing
+      # with them — with different zones the same version ends up with two
+      # names. Everything else about the server's layout is fixed in the
+      # Dockerfile, because the paths above are what the image expects.
+      - TZ=America/Sao_Paulo
+      # The port above, told to the sync engine itself. Keep the two in
+      # step — that is the whole reason this is one variable.
+      - FB_SYNC_PORT=${FB_SYNC_PORT:-22000}
+      #
+      # Let the sync engine use Syncthing's global discovery servers and
+      # its public relay pool again. Off by default: with the port above
+      # published, nothing needs them to find this server, and all they add
+      # is this server's device ID and addresses announced to machines
+      # nobody here runs — and, over a relay, every byte of every file
+      # passing through one. Turn it on ONLY if the sync port genuinely
+      # cannot be reached from outside (no port forwarding, CGNAT), where
+      # the alternative is no remote sync at all. Crash and usage reports
+      # to the Syncthing project stay off either way.
+      # - FB_SYNC_PUBLIC_SERVERS=true
+      #
+      # Behind a reverse proxy (Nginx Proxy Manager, Traefik, Caddy), put its
+      # address here as IPs or CIDRs, comma-separated. Without it the server
+      # ignores X-Forwarded-For and every visitor looks like the proxy: the
+      # login rate limit becomes one bucket shared by everyone, and the audit
+      # trail records the proxy instead of whoever acted.
+      # - FB_TRUSTED_PROXIES=172.18.0.0/16
+      #
+      # Where the desktop app should dial the sync port, when that is NOT the
+      # web address — for example when the web sits behind Cloudflare's proxy
+      # or a tunnel, which do not carry Syncthing's protocol. Optional: without
+      # it the app syncs through the HTTPS tunnel. Use a second name pointed
+      # straight at this server (in Cloudflare, a DNS-only record — the grey
+      # cloud) with the sync port forwarded there. A bare host takes the port
+      # above; "host:port" and "tcp://host:port" are used exactly as written.
+      # - FB_SYNC_ADDRESS=sync.example.com
+      #
+      # The first account, created only on the very first boot, while the
+      # database does not exist yet. Leaving both out makes an "admin" with
+      # a random password, printed once in `docker compose logs`. The
+      # password needs at least 12 characters; plain text is hashed on that
+      # first boot, and a bcrypt hash is taken as is. Changing these later
+      # does nothing — change the password in the web UI.
+      # - FB_USERNAME=admin
+      # - FB_PASSWORD=change-me-please
+
+networks:
+  default:
+    name: file-browser-sync

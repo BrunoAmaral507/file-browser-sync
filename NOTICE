@@ -1,0 +1,45 @@
+File Browser Sync
+Copyright 2026 File Browser Sync Contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It is an independent project: it does not track, fetch from or depend on the
+repositories listed below. It was built on top of them, and contains their code:
+
+-------------------------------------------------------------------------------
+server/ — derived from File Browser
+-------------------------------------------------------------------------------
+https://github.com/filebrowser/filebrowser
+Copyright 2018 File Browser Contributors
+Licensed under the Apache License, Version 2.0 (see server/LICENSE).
+
+The code in server/ started from File Browser's July 2026 source and has been
+modified by this project: the sync, quota, versioning, trash, sharing, group
+and backup modules (sync/, syncthingmgr/, quota/, retention/, grants/,
+groups/, sharing/, backup/) are new, and many of the original files — the HTTP
+API, the storage layer and the Vue web interface among them — were changed.
+File Browser's own documentation, CI configuration and release tooling were
+removed. This product is not affiliated with or endorsed by the File Browser
+project.
+
+-------------------------------------------------------------------------------
+third_party/syncthing/ — Syncthing
+-------------------------------------------------------------------------------
+https://github.com/syncthing/syncthing
+Copyright (C) The Syncthing Authors (see third_party/syncthing/AUTHORS)
+Licensed under the Mozilla Public License, Version 2.0
+(see third_party/syncthing/LICENSE).
+
+third_party/syncthing/ holds Syncthing's source at tag v2.1.7, unmodified
+(only its GitHub workflow folder was left out). This project's changes to it
+are kept separately in patches/syncthing/*.patch, applied while building; the
+resulting binary reports its version as v2.1.7+fbsyncN. Those patches are
+covered by the same Mozilla Public License, Version 2.0. "Syncthing" is a
+trademark of the Syncthing Foundation; this product is not affiliated with or
+endorsed by it.
+
+-------------------------------------------------------------------------------
+server/docker/alpine/JSON.sh — JSON.sh
+-------------------------------------------------------------------------------
+https://github.com/dominictarr/JSON.sh
+Dual licensed under the MIT License and the Apache License, Version 2.0.
+Included unmodified apart from a header comment.

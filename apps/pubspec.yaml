@@ -1,0 +1,12 @@
+name: fbsync_apps_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.13.1
+
+workspace:
+  - packages/lv_ui
+  - packages/lv_api_client
+  - packages/lv_sync_engine
+  - apps/desktop
+  - apps/mobile

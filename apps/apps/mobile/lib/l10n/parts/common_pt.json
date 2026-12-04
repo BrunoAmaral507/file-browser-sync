@@ -1,0 +1,37 @@
+{
+  "commonCancel": "Cancelar",
+  "commonRetry": "Tentar de novo",
+  "commonBack": "Voltar",
+  "commonOptions": "Opções",
+  "commonNotNow": "Agora não",
+  "commonContinue": "Continuar",
+  "commonOpen": "Abrir",
+  "commonRefresh": "Atualizar",
+  "commonAllow": "Permitir",
+  "drawerOpen": "Abrir menu",
+  "navFiles": "Arquivos",
+  "navServerFiles": "Arquivos do servidor",
+  "navTrash": "Lixeira",
+  "navSync": "Outros aparelhos",
+  "navAccount": "Minha conta",
+  "accountTitle": "Minha conta",
+  "accountLogout": "Sair da conta",
+  "accountLogoutTitle": "Sair da conta?",
+  "accountLogoutMessage": "Você sai da conta \"{username}\" neste celular. O backup de fotos e as pastas sincronizadas param até você entrar de novo.",
+  "@accountLogoutMessage": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "accountLogoutConfirm": "Sair",
+  "prefsTheme": "Tema",
+  "prefsThemeSystem": "Automático",
+  "prefsThemeLight": "Claro",
+  "prefsThemeDark": "Escuro",
+  "prefsLanguage": "Idioma",
+  "prefsLanguageSystem": "Automático",
+  "prefsLanguagePt": "Português",
+  "prefsLanguageEn": "English"
+}

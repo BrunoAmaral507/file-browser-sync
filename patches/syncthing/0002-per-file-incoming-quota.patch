@@ -1,0 +1,210 @@
+Patch nosso sobre o Syncthing v2.1.3 (third_party/syncthing/ continua intocado;
+scripts/build-syncthing.sh e o Dockerfile aplicam este arquivo numa cópia temporária antes de compilar).
+
+Problema: a cota de um usuário é da aplicação, e o que chega pelo Syncthing não
+passa por ela. O contorno era segurar a pasta inteira como "sendonly" quando o
+que estava para baixar não cabia — tudo ou nada: um arquivo grande travava os
+pequenos, e com a pasta segurada as exclusões vindas dos aparelhos não se
+aplicavam mais, o que obrigou a reimplementá-las à mão
+(server/sync/quotamonitor.go).
+
+Correção: FolderConfiguration ganha maxIncomingBytes, um orçamento que o dono da
+pasta atualiza de fora, e o laço do puller recusa, arquivo a arquivo, o que não
+couber no que sobra — o que não cabe é o único pulado, e os menores atrás dele
+baixam. 0 (o padrão) é sem orçamento, então o binário sem a nossa configuração
+se comporta exatamente como o original.
+
+Duas decisões que não são óbvias no diff:
+
+- restart:"false" no campo: sem isso toda atualização do orçamento reiniciaria a
+  pasta, e o servidor atualiza a cada passada. Em troca, o objeto da pasta em
+  execução não recebe o valor novo — por isso o puller lê o orçamento ao vivo do
+  config.Wrapper, uma vez por iteração.
+- O orçamento é debitado quando o arquivo é aceito, não quando os bytes caem no
+  disco (que é assíncrono): errar para menos é o lado seguro de um limite.
+
+Testes: TestCheckIncomingQuota (lib/config) e
+TestPullSkipsOnlyWhatDoesNotFitTheIncomingQuota (lib/model, prova o
+comportamento no puller de verdade). Os dois falham sem a correção.
+
+diff --git a/lib/config/folderconfiguration.go b/lib/config/folderconfiguration.go
+index 58c244e..ebbd591 100644
+--- a/lib/config/folderconfiguration.go
++++ b/lib/config/folderconfiguration.go
+@@ -61,6 +61,7 @@ type FolderConfiguration struct {
+ 	IgnorePerms             bool                        `json:"ignorePerms" xml:"ignorePerms,attr"`
+ 	AutoNormalize           bool                        `json:"autoNormalize" xml:"autoNormalize,attr" default:"true"`
+ 	MinDiskFree             Size                        `json:"minDiskFree" xml:"minDiskFree" default:"1 %"`
++	MaxIncomingBytes        int64                       `json:"maxIncomingBytes" xml:"maxIncomingBytes,attr,omitempty" restart:"false"`
+ 	Versioning              VersioningConfiguration     `json:"versioning" xml:"versioning"`
+ 	Copiers                 int                         `json:"copiers" xml:"copiers"`
+ 	PullerMaxPendingKiB     int                         `json:"pullerMaxPendingKiB" xml:"pullerMaxPendingKiB"`
+@@ -357,6 +358,29 @@ func (f *FolderConfiguration) SharedWith(device protocol.DeviceID) bool {
+ 	return ok
+ }
+ 
++// ErrIncomingQuota is what CheckIncomingQuota returns when the file does
++// not fit in what the folder is still allowed to receive.
++var ErrIncomingQuota = errors.New("incoming quota exceeded")
++
++// CheckIncomingQuota reports whether req more bytes may be pulled into a
++// folder with this budget, given that accepted bytes have already been
++// accepted in the same pull iteration. The budget is MaxIncomingBytes,
++// which whoever owns the folder from the outside refreshes between pulls;
++// 0 (the default) means no budget, so a Syncthing nobody configured this
++// way behaves exactly as it did before.
++//
++// Unlike MinDiskFree, which is about the disk, this is a limit its owner
++// imposes on the folder — and it is applied per file: the file that does
++// not fit is the only one skipped, and the smaller ones queued behind it
++// still get pulled.
++func CheckIncomingQuota(budget, accepted, req int64) error {
++	if budget <= 0 || accepted+req <= budget {
++		return nil
++	}
++	left := max(budget-accepted, 0)
++	return fmt.Errorf("%w: %d bytes may still be received, this file needs %d", ErrIncomingQuota, left, req)
++}
++
+ func (f *FolderConfiguration) CheckAvailableSpace(req uint64) error {
+ 	val := f.MinDiskFree.BaseValue()
+ 	if val <= 0 {
+diff --git a/lib/config/folderconfiguration_test.go b/lib/config/folderconfiguration_test.go
+new file mode 100644
+index 0000000..a42cde3
+--- /dev/null
++++ b/lib/config/folderconfiguration_test.go
+@@ -0,0 +1,44 @@
++// Copyright (C) 2014 The Syncthing Authors.
++//
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this file,
++// You can obtain one at https://mozilla.org/MPL/2.0/.
++
++package config
++
++import (
++	"errors"
++	"testing"
++)
++
++func TestCheckIncomingQuota(t *testing.T) {
++	cases := []struct {
++		name                  string
++		budget, accepted, req int64
++		ok                    bool
++	}{
++		{"no budget means no limit", 0, 0, 1 << 40, true},
++		{"a negative budget is no budget either", -1, 0, 1 << 40, true},
++		{"it fits", 100, 0, 100, true},
++		{"it fits beside what was accepted", 100, 40, 60, true},
++		{"one byte too many", 100, 0, 101, false},
++		{"one byte too many together", 100, 41, 60, false},
++		{"nothing left", 100, 100, 1, false},
++	}
++	for _, tc := range cases {
++		t.Run(tc.name, func(t *testing.T) {
++			err := CheckIncomingQuota(tc.budget, tc.accepted, tc.req)
++			if tc.ok && err != nil {
++				t.Fatalf("rejected what fits: %v", err)
++			}
++			if !tc.ok {
++				if err == nil {
++					t.Fatal("accepted what does not fit")
++				}
++				if !errors.Is(err, ErrIncomingQuota) {
++					t.Fatalf("not an ErrIncomingQuota: %v", err)
++				}
++			}
++		})
++	}
++}
+diff --git a/lib/model/folder_sendrecv.go b/lib/model/folder_sendrecv.go
+index 316cb8b..f41eaf5 100644
+--- a/lib/model/folder_sendrecv.go
++++ b/lib/model/folder_sendrecv.go
+@@ -433,6 +433,17 @@ loop:
+ 
+ 	// Process the file queue.
+ 
++	// How much this folder may still receive, if anyone set a budget. Read
++	// live and once per iteration: MaxIncomingBytes is restart:"false", so
++	// whoever refreshes it between pulls does not restart the folder — and
++	// this folder's own embedded copy of the config stays at the value it
++	// started with.
++	var incomingQuota int64
++	if live, ok := f.model.cfg.Folder(f.folderID); ok {
++		incomingQuota = live.MaxIncomingBytes
++	}
++	var acceptedBytes int64
++
+ nextFile:
+ 	for {
+ 		select {
+@@ -506,6 +517,17 @@ nextFile:
+ 			continue
+ 		}
+ 
++		// And that it fits in what the folder's owner still allows it to
++		// receive. Charged on acceptance rather than on the bytes actually
++		// landing, which happens asynchronously: erring towards pulling
++		// less is the safe direction for a limit.
++		if err := config.CheckIncomingQuota(incomingQuota, acceptedBytes, fi.Size); err != nil {
++			f.newPullError(fileName, err)
++			f.queue.Done(fileName)
++			continue
++		}
++		acceptedBytes += fi.Size
++
+ 		if err := f.handleFile(ctx, fi, copyChan); err != nil {
+ 			f.newPullError(fileName, err)
+ 		}
+diff --git a/lib/model/folder_sendrecv_test.go b/lib/model/folder_sendrecv_test.go
+index 1daba2c..f934061 100644
+--- a/lib/model/folder_sendrecv_test.go
++++ b/lib/model/folder_sendrecv_test.go
+@@ -1328,3 +1328,44 @@ func startCopier(ctx context.Context, f *sendReceiveFolder, pullChan chan<- pull
+ 	})
+ 	return copyChan, wg
+ }
++
++// A folder given a budget pulls what fits and skips only what does not —
++// the whole point of checking per file rather than holding the folder.
++func TestPullSkipsOnlyWhatDoesNotFitTheIncomingQuota(t *testing.T) {
++	m, f := setupSendReceiveFolder(t)
++	fc := addFakeConn(m, device1, f.ID)
++
++	fcfg, ok := m.cfg.Folder(f.ID)
++	if !ok {
++		t.Fatal("folder config missing")
++	}
++	fcfg.MaxIncomingBytes = 50
++	setFolder(t, m.cfg, fcfg)
++
++	fc.addFile("small", 0o644, protocol.FileInfoTypeFile, []byte(strings.Repeat("s", 10)))
++	fc.addFile("big", 0o644, protocol.FileInfoTypeFile, []byte(strings.Repeat("b", 100)))
++	fc.sendIndexUpdate()
++
++	scanChan := make(chan string, 10)
++	if _, err := f.pullerIteration(t.Context(), scanChan); err != nil {
++		t.Fatal(err)
++	}
++
++	if _, err := f.mtimefs.Lstat("small"); err != nil {
++		t.Errorf("the file that fits was not pulled: %v", err)
++	}
++	if _, err := f.mtimefs.Lstat("big"); !fs.IsNotExist(err) {
++		t.Errorf("the file that does not fit was pulled anyway (Lstat err = %v)", err)
++	}
++
++	// pullerIteration leaves its errors here; promoting them to Errors() is
++	// the job of pull(), which this test does not go through.
++	f.errorsMut.Lock()
++	defer f.errorsMut.Unlock()
++	if _, ok := f.tempPullErrors["small"]; ok {
++		t.Errorf("the file that fits was reported as an error: %v", f.tempPullErrors["small"])
++	}
++	if got := f.tempPullErrors["big"]; !strings.Contains(got, config.ErrIncomingQuota.Error()) {
++		t.Errorf("no incoming-quota error for the file that does not fit, got %q", got)
++	}
++}

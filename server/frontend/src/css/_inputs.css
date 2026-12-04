@@ -1,0 +1,53 @@
+.input {
+  background: var(--surfacePrimary);
+  color: var(--textSecondary);
+  border: 1px solid var(--borderPrimary);
+  border-radius: 0.25em;
+  padding: 0.5em 1em;
+  transition: 0.2s ease all;
+  margin: 0;
+}
+
+/* Browser default placeholder grey is ~3.5:1 on the dark card; mudo passes
+   4.5:1 in both themes. */
+.input::placeholder {
+  color: var(--textPrimary);
+  opacity: 1;
+}
+
+.input:hover {
+  border-color: var(--borderSecondary);
+}
+
+.input:focus {
+  border-color: var(--blue);
+  border-width: 1.5px;
+}
+
+.input--block {
+  margin-bottom: 0.5em;
+  display: block;
+  width: 100%;
+}
+
+.input--textarea {
+  line-height: 1.15;
+  font-family: monospace;
+  min-height: 10em;
+  resize: vertical;
+}
+
+.input--red {
+  background: var(--input-red) !important;
+}
+
+.input--green {
+  background: var(--input-green) !important;
+}
+
+/* A small number (copies to keep…) doesn't need the full width of the card. */
+.input.input--number {
+  display: block;
+  width: 8em;
+  max-width: 100%;
+}

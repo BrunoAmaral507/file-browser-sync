@@ -1,0 +1,109 @@
+{
+  "phoneTitle": "Arquivos",
+  "phoneEmpty": "Nenhuma pasta sincronizada neste celular ainda.\n\nO que você sincronizar aqui fica disponível mesmo sem internet. As pastas da sua conta que não estão aqui ficam em Outros aparelhos.",
+  "phoneFolderEmpty": "Nenhum arquivo nesta pasta, neste celular.",
+  "phoneFolderLoadFailed": "Não foi possível ler esta pasta do celular. {error}",
+  "@phoneFolderLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneNeedsAccess": "Para mostrar os arquivos desta pasta, o app precisa do acesso a todos os arquivos do celular.",
+  "phoneOpenFolder": "Abrir \"{name}\" neste celular",
+  "@phoneOpenFolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneStopHere": "Parar de sincronizar neste celular",
+  "phoneStopHereTitle": "Parar de sincronizar neste celular?",
+  "phoneStopHereMessage": "\"{name}\" deixa de sincronizar neste celular e volta para Outros aparelhos. Nenhum arquivo é apagado — nem os que já estão aqui, nem os do servidor, nem nos seus outros aparelhos.",
+  "@phoneStopHereMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneStopHereConfirm": "Parar aqui",
+  "phoneStopHereDone": "\"{name}\" não sincroniza mais neste celular.",
+  "@phoneStopHereDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneRemoveFromServer": "Remover a pasta da sincronização",
+  "phoneItemOptions": "Opções de \"{name}\"",
+  "@phoneItemOptions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneRename": "Renomear",
+  "phoneNewName": "Novo nome",
+  "phoneRenameInvalid": "Use um nome sem \"/\" e que não comece com ponto.",
+  "phoneRenameExists": "Já existe \"{name}\" aqui.",
+  "@phoneRenameExists": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDelete": "Excluir",
+  "phoneDeleteTitle": "Excluir \"{name}\"?",
+  "@phoneDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDeleteFileMessage": "Sai deste celular e do servidor, onde fica na Lixeira.",
+  "phoneDeleteFolderMessage": "A pasta sai deste celular com tudo o que tem dentro, e do servidor também, onde os arquivos ficam na Lixeira.",
+  "phoneActionFailed": "Não foi possível: {name}",
+  "@phoneActionFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneNestedTitle": "Esta pasta já sincroniza",
+  "phoneNestedMessage": "Ela fica dentro de \"{name}\" (ou contém essa pasta), que já sincroniza neste celular. Tudo o que está nela já vai para o servidor por \"{name}\". Duas sincronizações na mesma pasta mandariam cada arquivo para dois lugares, e uma exclusão voltaria pela outra.",
+  "@phoneNestedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneNestedOk": "Entendi",
+  "phoneAdd": "Adicionar",
+  "phoneNewFolder": "Nova pasta",
+  "phoneNewFile": "Novo arquivo",
+  "phoneNewFileDefault": "Novo arquivo.txt",
+  "phoneCreate": "Criar",
+  "phoneCopying": "Copiando para a pasta…",
+  "phoneCopyFiles": "Copiar arquivos para cá",
+  "phoneCopyFolder": "Copiar uma pasta para cá",
+  "phoneCopyHint": "Uma cópia — o original fica onde está. Vai para o servidor na sincronização.",
+  "phoneCopied": "{count, plural, =0{{count} itens copiados} =1{1 item copiado} other{{count} itens copiados}}. Sincronizando…",
+  "@phoneCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneCopyIntoItself": "Não dá para copiar uma pasta para dentro dela mesma.",
+  "phoneName": "Nome"
+}

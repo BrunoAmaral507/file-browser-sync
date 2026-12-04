@@ -1,0 +1,66 @@
+name: fbsync_desktop
+description: "File Browser Sync — app desktop, Windows/Linux."
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.13.1
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Idioma do app (pt-BR / English): ARB em lib/l10n, gerado pelo gen-l10n.
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+
+  lv_ui: any
+  lv_api_client: any
+  lv_sync_engine: any
+
+  # sha256 do endereço do servidor, pra dar a cada servidor logado seu
+  # próprio homeDir de Syncthing local — ver session_provider.dart.
+  crypto: ^3.0.3
+  flutter_riverpod: ^2.6.1
+  flutter_secure_storage: ^11.2.0
+  # Pinned: 3.x saved the session under a garbage xdg:schema (a dangling
+  # pointer, "stable per app build, but not the intended one" — a new build
+  # could stop finding the saved login). 4.0.0-beta.1 fixes it and carries
+  # old items forward on first read, deleting nothing. Move to 4.0.0 stable
+  # when it ships. 11.1.1+ of the main package accepts 4.x.
+  flutter_secure_storage_linux: 4.0.0-beta.1
+  go_router: ^14.6.2
+  path_provider: ^2.1.5
+  # Kept in lockstep with apps/mobile's file_picker version — this is a
+  # single Dart workspace, so both apps must agree on one resolved version
+  # (mobile needs >=12 for an Android compileSdk conflict; see its pubspec).
+  file_picker: ^12.1.1
+  tray_manager: ^0.8.0
+  package_info_plus: ^10.2.2
+  # Toast do Windows (WinRT) com botões de ação — o equivalente do
+  # notify-send no Linux. Só o pacote da plataforma, não o guarda-chuva:
+  # é plugin FFI/CMake e registra o próprio AppUserModelId em HKCU, então o
+  # toast funciona em app não empacotado, inclusive em `flutter run`.
+  flutter_local_notifications_windows: ^3.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  # MockClient for widget tests that talk to a fake server.
+  http: ^1.2.0
+  # Os dois, porque as suites de integracao escolhem a implementacao pelo
+  # sistema em que rodam (`flutter test` nao passa pelo registrant de
+  # plugins, entao ninguem a registra sozinho).
+  path_provider_linux: ^2.2.2
+  path_provider_windows: ^2.3.0
+  path_provider_platform_interface: ^2.1.3
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    # Tray icon per sync summary tone (see desktop/background_controller.dart).
+    - assets/tray/

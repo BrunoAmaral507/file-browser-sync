@@ -1,0 +1,18 @@
+{
+  "filesRoot": "Server files",
+  "filesOpening": "Opening {name}",
+  "filesNoAppToOpen": "No app on this phone opens \"{name}\".",
+  "filesCannotOpen": "Could not open \"{name}\".",
+  "filesCannotDownload": "Could not download \"{name}\". {error}",
+  "filesLoadFailed": "Could not open this folder. {error}",
+  "filesEmpty": "This folder is empty.",
+  "filesSharedBy": "Shared by {owner}",
+  "filesChangedHere": "You changed \"{name}\" on this phone.",
+  "filesChangedHereHint": "The copy opened here is temporary. Without sending it, the change doesn't reach the server or your other devices.",
+  "filesSendBack": "Send to the server",
+  "filesSendBackDone": "\"{name}\" was updated on the server.",
+  "filesSendBackFailed": "\"{name}\" could not be sent. {error}",
+  "shareOneBody": "{owner} shared “{name}” with you.",
+  "shareManyBody": "{count, plural, =1{1 new item was shared with you.} other{{count} new items were shared with you.}}",
+  "shareOpen": "View"
+}

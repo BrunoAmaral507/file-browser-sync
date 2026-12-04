@@ -1,0 +1,9 @@
+# This repository is built and run on Linux (the server in Docker, the
+# packaging scripts, the Syncthing patches) even when it is edited on Windows:
+# nothing here may acquire CRLF. Without this file, a checkout on a machine
+# with core.autocrlf=true (the Git for Windows default) converts every text
+# file and breaks both the scripts' shebang and patch application.
+* text=auto eol=lf
+
+# git apply compares byte for byte: a converted patch no longer applies.
+*.patch -text

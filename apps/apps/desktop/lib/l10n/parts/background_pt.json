@@ -1,0 +1,126 @@
+{
+  "trayOpen": "Abrir File Browser Sync",
+  "trayChecking": "Verificando…",
+  "trayPauseAll": "Pausar toda a sincronização",
+  "trayResumeAll": "Retomar toda a sincronização",
+  "trayQuit": "Fechar o app (a sincronização para)",
+  "trayTooltipStatus": "File Browser Sync — {headline}",
+  "closeAskTitle": "Continuar sincronizando?",
+  "closeAskBody": "O File Browser Sync pode continuar sincronizando sem a janela aberta. Para vê-lo de novo, abra o app pelo menu de aplicativos.",
+  "closeAskRemember": "Não perguntar de novo",
+  "closeAskRememberHint": "Dá para mudar em Conta → Preferências.",
+  "notifBackgroundTitle": "O File Browser Sync continua sincronizando",
+  "notifBackgroundBody": "A janela foi fechada, mas seus arquivos seguem sincronizando. Para parar de vez, use \"Fechar o app\" na aba Conta (ou no ícone da bandeja).",
+  "notifProblemTitle": "File Browser Sync: {headline}",
+  "notifProblemBody": "Abra o app para ver o que aconteceu.",
+  "notifSyncErrorTitle": "Erro de sincronização",
+  "notifSyncErrorFolder": "Pasta",
+  "notifSyncErrorSomeFolder": "uma pasta",
+  "notifSyncErrorMany": "{count} erros de sincronização em {folder}",
+  "@notifSyncErrorMany": {
+    "placeholders": {
+      "count": {},
+      "folder": {}
+    }
+  },
+  "placeholderSignInTitle": "Não foi possível baixar",
+  "placeholderSignInBody": "Entre no File Browser Sync (abra o app) para baixar arquivos que estão só no servidor.",
+  "placeholderDownloadingTitle": "Baixando {name}",
+  "placeholderDownloadingBody": "{size} — abre sozinho quando terminar.",
+  "placeholderNotVirtualTitle": "Não foi possível abrir \"{name}\"",
+  "placeholderNotVirtualBody": "Ele não está numa pasta com arquivos virtuais neste computador.",
+  "placeholderFailedTitle": "Não foi possível baixar \"{name}\"",
+  "placeholderFailedBody": "Confira a conexão com o servidor e tente de novo. {error}",
+  "onDemandFolderNotHere": "pasta não está neste computador",
+  "onDemandGoneFromServer": "\"{name}\" não está mais no servidor",
+  "onDemandTimeout": "download demorou demais",
+  "shareOneTitle": "Compartilhado com você",
+  "shareOneBody": "{owner} compartilhou “{name}” com você. Sincronize para ter neste computador.",
+  "@shareOneBody": {
+    "placeholders": {
+      "owner": {},
+      "name": {}
+    }
+  },
+  "shareManyTitle": "Compartilhados com você",
+  "shareManyBody": "{count} itens novos foram compartilhados com você. Sincronize os que quiser ter neste computador.",
+  "shareViewOnWeb": "Ver na web",
+  "shareSync": "Sincronizar",
+  "trashQuotaTitle": "Cota quase cheia",
+  "trashQuotaBody": "{files, plural, =0{{files} arquivos apagados neste computador ({size}) foram} =1{1 arquivo apagado neste computador ({size}) foi} other{{files} arquivos apagados neste computador ({size}) foram}} para a Lixeira, que continua ocupando sua cota (usa {used} de {total}). Esvazie a Lixeira para liberar espaço.",
+  "@trashQuotaBody": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "trashQuotaOpen": "Abrir Lixeira",
+  "updateNotifTitle": "Nova versão do File Browser Sync",
+  "updateNotifBody": "A versão {version} está disponível.",
+  "updateNotifAction": "Atualizar",
+  "updateDebOpened": "O instalador do sistema abriu com o pacote (salvo em ~/Downloads). Depois de instalar, feche e abra o app.",
+  "updateDebCancelled": "A instalação foi cancelada ou não deu certo. O pacote ficou em ~/Downloads/{name}.",
+  "updateDownloadFailed": "Não foi possível baixar. {error}",
+  "eventOnThisDevice": "neste computador",
+  "eventOnServer": "no servidor",
+  "eventItemFailed": "Falha ao sincronizar {item} {where}: {error}",
+  "@eventItemFailed": {
+    "placeholders": {
+      "item": {},
+      "where": {},
+      "error": {}
+    }
+  },
+  "eventDeleted": "Apagado {where}",
+  "eventReceivedHere": "Recebido neste computador",
+  "eventUpdatedOnServer": "Atualizado no servidor",
+  "eventSyncDone": "Sincronização concluída",
+  "eventFolderError": "Erro ao sincronizar {item} {where}: {error}",
+  "@eventFolderError": {
+    "placeholders": {
+      "item": {},
+      "where": {},
+      "error": {}
+    }
+  },
+  "transferSending": "Enviando {done} de {total}",
+  "@transferSending": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "transferReceiving": "Recebendo {done} de {total}",
+  "@transferReceiving": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "transferFilesLeft": "{count, plural, =0{faltam {count} arquivos} =1{falta 1 arquivo} other{faltam {count} arquivos}}",
+  "@transferFilesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncBinaryMissing": "o componente de sincronização (data/{binary}) não está junto do app — reinstale o app. Em desenvolvimento: rode {script} ou defina FBSYNC_SYNCTHING_BINARY.",
+  "@syncBinaryMissing": {
+    "placeholders": {
+      "binary": {},
+      "script": {}
+    }
+  },
+  "syncServerNoDeviceId": "servidor não reportou seu Device ID de sincronização"
+}

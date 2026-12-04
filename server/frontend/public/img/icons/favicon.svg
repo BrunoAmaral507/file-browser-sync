@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>File Browser Sync</title>
+  <circle cx="24" cy="24" r="24" fill="#3D5A73"/>
+  <path transform="translate(11.2 11.4) scale(1.07)" fill="#fff" d="M3 19V6c0-.55-.45-1-1-1s-1 .45-1 1v13c0 1.1.9 2 2 2h14c.55 0 1-.45 1-1s-.45-1-1-1H3zM21 4h-6l-1.41-1.41C13.21 2.21 12.7 2 12.17 2H7c-1.1 0-1.99.9-1.99 2L5 15c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"/>
+</svg>

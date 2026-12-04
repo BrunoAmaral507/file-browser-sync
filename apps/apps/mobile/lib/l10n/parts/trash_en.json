@@ -1,0 +1,19 @@
+{
+  "trashTitle": "Trash",
+  "trashEmptyTooltip": "Empty trash",
+  "trashLoadFailed": "Could not load the trash. {error}",
+  "trashNothingHere": "The trash is empty. When you delete a file — on this phone, on another device or on the web — it shows up here and can be restored.",
+  "trashRestore": "Restore",
+  "trashRestored": "\"{name}\" restored.",
+  "trashPurge": "Delete permanently",
+  "trashPurgeTitle": "Delete permanently?",
+  "trashPurgeMessage": "\"{name}\" and every saved version of it will be deleted permanently. This cannot be undone.",
+  "trashPurged": "\"{name}\" deleted permanently.",
+  "trashEmptyTitle": "Empty the trash?",
+  "trashEmptyMessage": "{count, plural, =1{The file in the trash will be deleted permanently. This cannot be undone. Older versions of files that still exist stay saved.} other{The {count} files in the trash will be deleted permanently. This cannot be undone. Older versions of files that still exist stay saved.}}",
+  "trashEmptyConfirm": "Empty",
+  "trashEmptied": "Trash emptied.",
+  "trashDeletedAt": "deleted {when}",
+  "trashQuotaWarning": "Your quota is nearly full (using {used} of {total}). The Trash still takes up space: empty it, or permanently delete what you no longer need.",
+  "trashRuleByAdmin": "{rule} Set by the administrator."
+}

@@ -1,0 +1,77 @@
+:root {
+  --blue: #3D5A73;
+  --dark-blue: #2E4A61;
+  --red: #B3402E;
+  --dark-red: #8C3323;
+  --moon-grey: #F5F6F7;
+  /* Sync-state semantics only (status badges), mirroring the desktop app's
+     colorScheme.secondary/tertiary in sync_status_icon.dart — never chrome. */
+  --realce: #2F6B5D;
+  --destaque: #8C661F;
+
+  --icon-red: #da4453;
+  --icon-orange: #f47750;
+  --icon-yellow: #fdbc4b;
+  --icon-green: #2ecc71;
+  --icon-blue: #1d99f3;
+  --icon-violet: #9b59b6;
+
+  --input-red: rgb(252, 208, 205);
+  --input-green: rgb(201, 242, 218);
+
+  --item-selected: white;
+
+  --action: #586470;
+
+  --background: #F5F6F7;
+  --surfacePrimary: #FFFFFF;
+  --surfaceSecondary: #E2E5E9;
+  --surfaceContainerLow: color-mix(in srgb, var(--surfacePrimary) 96.5%, var(--textSecondary) 3.5%);
+  /* Content cards. Light: the 3.5% mix above sits almost exactly on the
+     page background (#F5F6F7), so cards vanished; a white card with a hair
+     border separates them. Dark already separates by tone. */
+  --cardBackground: var(--surfacePrimary);
+  --cardBorder: rgba(27, 34, 42, 0.08);
+  --divider: rgba(0, 0, 0, 0.05);
+  --iconPrimary: var(--icon-blue);
+  --iconSecondary: rgb(255, 255, 255);
+  --iconTertiary: rgb(204, 204, 204);
+  --textPrimary: #586470;
+  --textSecondary: #1B222A;
+  --hover: rgba(0, 0, 0, 0.1);
+  --borderPrimary: rgba(0, 0, 0, 0.1);
+  --borderSecondary: rgba(0, 0, 0, 0.2);
+  --dividerPrimary: rgba(255, 255, 255, 0.4);
+  --dividerSecondary: rgba(255, 255, 255, 0.9);
+}
+
+:root.dark {
+  --blue: #4A6C88;
+  --dark-blue: #8FA9BD;
+  --dark-red: #D98F82;
+  --realce: #6FA593;
+  --destaque: #C9A15E;
+
+  --input-red: rgb(115, 48, 45);
+  --input-green: rgb(20, 122, 65);
+
+  --action: #9AA5B1;
+
+  --background: #131A20;
+  --surfacePrimary: #1A2229;
+  --surfaceSecondary: #2A333C;
+  --surfaceContainerLow: color-mix(in srgb, var(--surfacePrimary) 96.5%, var(--textSecondary) 3.5%);
+  --cardBackground: var(--surfaceContainerLow);
+  --cardBorder: transparent;
+  --textPrimary: #9AA5B1;
+  --textSecondary: #E7EBEE;
+  --divider: rgba(255, 255, 255, 0.12);
+  --iconPrimary: rgb(255, 255, 255);
+  --iconSecondary: rgb(255, 255, 255);
+  --iconTertiary: rgb(255, 255, 255);
+  --hover: rgba(255, 255, 255, 0.1);
+  --borderPrimary: rgba(255, 255, 255, 0.05);
+  --borderSecondary: rgba(255, 255, 255, 0.15);
+  --dividerPrimary: rgba(30, 30, 30, 0.4);
+  --dividerSecondary: rgba(30, 30, 30, 0.6);
+}

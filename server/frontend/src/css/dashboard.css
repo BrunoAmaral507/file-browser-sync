@@ -1,0 +1,661 @@
+.dashboard {
+  margin: 1em 0;
+}
+
+.dashboard .row {
+  display: flex;
+  margin: 0 -0.5em;
+  flex-wrap: wrap;
+}
+
+html[dir="rtl"] .dashboard .row {
+  margin-right: 16em;
+}
+
+.dashboard .row .column {
+  display: flex;
+  /* Several cards in one column (Administração → Geral: Backup, then the
+     global settings) stack; side by side they touched and stretched. */
+  flex-direction: column;
+  padding: 0 0.5em;
+  width: 50%;
+}
+
+.dashboard .row .column .card {
+  /* Cards side by side share a height; the actions sit at the bottom of
+     each, level with the neighbour's — Preferências' Salvar used to float
+     mid-card above an empty gap, beside Trocar senha's at the bottom. */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Only a card alone in its column stretches to its neighbour's height. */
+.dashboard .row .column > .card:only-child {
+  flex-grow: 1;
+}
+
+.dashboard .row .column .card > .card-action {
+  margin-top: auto;
+}
+
+/* Single-list pages (Sync, Lixeira, Atividade…): the whole content
+   area, like Arquivos and Administração — every page shares one frame,
+   aligned left, so moving between sections never shifts the tabs or the
+   card. (They used to be capped at 60em and centred, which made some
+   pages sit in the middle and others fill the width.) Reading text keeps
+   its own measure (75ch / 60ch rules). */
+.dashboard .row .column.column--wide {
+  width: 100%;
+}
+
+@media (max-width: 1200px) {
+  .dashboard .row .column {
+    width: 100%;
+  }
+}
+
+a {
+  color: inherit;
+}
+
+.dashboard p label {
+  margin-bottom: 0.2em;
+  display: block;
+  font-size: 0.875em;
+  font-weight: 500;
+  color: var(--textPrimary);
+}
+
+/* A checkbox's label is the option itself, not a caption above a field. */
+.dashboard p label.checkbox-row {
+  display: inline-flex;
+  margin-bottom: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+/* Help text under a heading in a form (Permissões, Regras) keeps a
+   readable measure on a wide card. */
+.dashboard .card-content p.small {
+  max-width: 75ch;
+}
+
+li code,
+p code {
+  background: var(--divider);
+  padding: 0.1em;
+  border-radius: 0.2em;
+}
+
+.small {
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+
+/* Long upstream help texts in settings forms ran ~128 characters per line. */
+.dashboard .card-content p.small,
+.dashboard .card-content p > .small {
+  max-width: 75ch;
+}
+
+.dashboard .card-content label {
+  line-height: 1.4;
+}
+
+.dashboard #nav {
+  display: flex;
+  padding-bottom: 1em;
+  overflow: auto;
+}
+
+.dashboard #nav .wrapper {
+  display: flex;
+  flex-grow: 1;
+  border-bottom: 2px solid var(--divider);
+}
+
+html[dir="rtl"] .dashboard #nav .wrapper {
+  margin-right: 16em;
+}
+
+.dashboard #nav ul {
+  list-style: none;
+  display: flex;
+  color: var(--action);
+  font-weight: 500;
+  padding: 0;
+  margin: 0 0 -2px 0;
+  /* Tabs (Perfil, Links compartilhados…) read as small print at 0.8em. */
+  font-size: 0.95em;
+  text-align: center;
+  justify-content: left;
+}
+
+.dashboard #nav ul li {
+  position: relative;
+  padding: 1.5em 2em;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: 0.1s ease-in-out all;
+}
+
+/* Phones: the sync folder's tabs (Visão geral … Configurações) were wider
+   than the screen, the last one cut off behind a scrollbar. Tighter tabs
+   fit; whatever still doesn't scrolls sideways without a visible bar. */
+@media (max-width: 600px) {
+  .dashboard #nav {
+    scrollbar-width: none;
+  }
+
+  .dashboard #nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dashboard #nav ul li {
+    padding: 1.1em 0.6em;
+  }
+
+  /* More tabs behind an edge: it fades (utils/tabScroll.ts). */
+  .dashboard #nav.nav--more-end {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5em), transparent);
+  }
+
+  .dashboard #nav.nav--more-start {
+    mask-image: linear-gradient(to left, #000 calc(100% - 2.5em), transparent);
+  }
+
+  .dashboard #nav.nav--more-start.nav--more-end {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 2.5em,
+      #000 calc(100% - 2.5em),
+      transparent
+    );
+  }
+}
+
+.dashboard #nav ul li:hover {
+  background: var(--surfaceSecondary);
+}
+
+.dashboard #nav ul li.active {
+  border-color: var(--blue);
+  color: var(--dark-blue);
+  font-weight: 700;
+}
+
+.dashboard #nav i {
+  font-size: 1em;
+  vertical-align: middle;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+/* --iconTertiary is pure white in dark mode: a glaring line between rows.
+   --borderPrimary is the subtle themed divider used everywhere else. */
+table tr {
+  border-bottom: 1px solid var(--borderPrimary);
+}
+
+table tr:last-child {
+  border: 0;
+}
+
+table th {
+  font-weight: 500;
+  color: var(--textSecondary);
+  text-align: left;
+}
+
+/* A gutter after every column, not just at the edges: without it two
+   headers ran together on a narrow screen ("AdministradorPasta raiz"). */
+table th,
+table td {
+  padding: 0.5em 1em 0.5em 0;
+}
+
+table td.small {
+  width: 1em;
+}
+
+table tr > *:first-child {
+  padding-left: 1em;
+}
+
+html[dir="rtl"] table tr > * {
+  padding-left: unset;
+  padding-right: 1em;
+  text-align: right;
+  direction: ltr;
+}
+
+table tr > *:last-child {
+  padding-right: 1em;
+}
+
+.card {
+  position: relative;
+  margin: 0 0 1rem 0;
+  /* Per-theme card tokens (design/build-tokens.mjs): white + hair border in
+     light, tonal surface in dark. */
+  background: var(--cardBackground);
+  border: 1px solid var(--cardBorder);
+  color: var(--textSecondary);
+  border-radius: 0.5em;
+  overflow: auto;
+}
+
+.card.floating {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 25em;
+  width: 90%;
+  max-height: 95%;
+  background: var(--surfacePrimary);
+  /* Unlike a content card, this sits over a dimmed backdrop (#modal-background
+     in BaseModal.vue) — the same role a Material Dialog plays, which keeps
+     its elevation even in a flat design (see app_theme.dart's dialogTheme,
+     which only overrides shape, never elevation, unlike its cardTheme). */
+  box-shadow:
+    0 2px 2px 0 rgba(0, 0, 0, 0.14),
+    0 1px 5px 0 rgba(0, 0, 0, 0.12),
+    0 3px 1px -2px rgba(0, 0, 0, 0.2);
+  /* animation-duration: 0.3s;
+  animation-fill-mode: forwards; */
+}
+
+.card > * > *:first-child {
+  margin-top: 0;
+}
+
+.card > * > *:last-child {
+  margin-bottom: 0;
+}
+
+.card .card-title {
+  padding: 1.5em 1em 1em;
+  display: flex;
+}
+
+.card .card-title > *:first-child {
+  margin-right: auto;
+}
+
+/* Sub-page titles sit right next to their back arrow, not flushed to the
+   far edge by the rule above. */
+.card .card-title.card-title--back {
+  align-items: center;
+}
+
+.card .card-title.card-title--back > *:first-child {
+  margin-right: 0.5em;
+}
+
+.card .card-title.card-title--back > h2 {
+  margin: 0 auto 0 0;
+}
+
+html[dir="rtl"] .card .card-title > *:first-child {
+  margin-right: 0;
+  text-align: right;
+}
+
+.card > div {
+  padding: 1em 1em;
+}
+
+.card > div:first-child {
+  padding-top: 1.5em;
+}
+
+.card > div:last-child {
+  padding-bottom: 1.5em;
+}
+
+.card .card-title * {
+  margin: 0;
+}
+
+.card .card-action {
+  text-align: right;
+}
+
+body.rtl .card .card-action {
+  text-align: left;
+}
+
+.card .card-content.full {
+  padding-bottom: 0;
+  overflow: auto;
+}
+
+.card h2 {
+  font-weight: 500;
+}
+
+/* Every card and page title (Usuários, Preferências, "2 pastas", Lixeira,
+   dialogs…) on one step of the scale (docs/DESIGN.md: title ≈ 1.2em): the
+   browser's own h2 (1.5em) made them the largest text on the screen, out of
+   step with the tabs and the content. */
+.card .card-title h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.card h3 {
+  color: var(--textPrimary);
+  font-size: 1em;
+  font-weight: 500;
+  margin: 2em 0 1em;
+}
+
+.card-content table {
+  margin: 0 -1em;
+  width: calc(100% + 2em);
+}
+
+.card code {
+  word-wrap: break-word;
+}
+
+.card#download {
+  max-width: 15em;
+}
+
+.card#share input,
+.card#share select,
+.card#share input::-webkit-inner-spin-button,
+.card#share input::-webkit-outer-spin-button {
+  background: var(--surfacePrimary);
+  color: var(--textSecondary);
+}
+
+.card#share ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.card#share ul li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card#share ul li a {
+  color: var(--blue);
+  cursor: pointer;
+  margin-right: auto;
+}
+
+.card#share ul li .action i {
+  font-size: 1em;
+}
+
+.card#share ul li input,
+.card#share ul li select {
+  padding: 0.2em;
+  margin-right: 0.5em;
+  border: 1px solid var(--borderPrimary);
+}
+
+.card#share .action.copy-clipboard::after {
+  content: "Copied!";
+  position: absolute;
+  left: -25%;
+  width: 150%;
+  font-size: 0.6em;
+  text-align: center;
+  background: #44a6f5;
+  color: #fff;
+  padding: 0.5em 0.2em;
+  border-radius: 0.4em;
+  top: -2em;
+  transition: 0.1s ease opacity;
+  opacity: 0;
+}
+
+.card#share .action.copy-clipboard.active::after {
+  opacity: 1;
+}
+
+.card#share .input-group {
+  display: flex;
+}
+
+.card#share .input-group * {
+  border: none;
+}
+
+.card#share .input-group input {
+  flex: 1;
+}
+
+.overlay {
+  background-color: rgba(0, 0, 0, 0.5);
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  z-index: 9999;
+  visibility: hidden;
+  opacity: 0;
+  animation: 0.1s show forwards;
+}
+
+/* * * * * * * * * * * * * * * *
+ *        PROMPT - MOVE        *
+ * * * * * * * * * * * * * * * */
+
+.file-list {
+  max-height: 50vh;
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.file-list li {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  user-select: none;
+  border-radius: 0.2em;
+  padding: 0.3em;
+}
+
+.file-list-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.file-list-synced {
+  font-size: 1.1em;
+  margin: 0 0.35em;
+  color: var(--realce);
+}
+
+.file-list li[aria-selected="true"] .file-list-synced {
+  color: inherit;
+}
+
+.file-list-enter {
+  flex: none;
+  color: inherit;
+}
+
+.file-list-path {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 2.5em;
+  margin-bottom: 0.35em;
+  overflow-wrap: anywhere;
+}
+
+.file-list-dest {
+  margin: 0.75em 0 0;
+}
+
+.file-list-empty {
+  margin: 0.5em 0 0;
+  color: var(--textPrimary);
+}
+
+.file-list li[aria-selected="true"] {
+  background: var(--blue) !important;
+  color: var(--iconSecondary) !important;
+  transition: 0.1s ease all;
+}
+
+.file-list li:hover {
+  background: var(--surfaceSecondary);
+  cursor: pointer;
+}
+
+.file-list li:before {
+  content: "folder";
+  color: var(--textPrimary);
+  vertical-align: middle;
+  line-height: 1.4;
+  font-family: "Material Icons";
+  font-size: 1.75em;
+  margin-right: 0.25em;
+}
+
+.file-list li[aria-selected="true"]:before {
+  color: var(--iconSecondary);
+}
+
+.help {
+  max-width: 24em;
+}
+
+.help ul {
+  padding: 0;
+  margin: 1em 0;
+  list-style: none;
+}
+
+@keyframes show {
+  0% {
+    visibility: hidden;
+    opacity: 0;
+  }
+  1% {
+    visibility: visible;
+    opacity: 0;
+  }
+  100% {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+.collapsible {
+  border-top: 1px solid var(--borderPrimary);
+}
+
+.collapsible:last-of-type {
+  border-bottom: 1px solid var(--borderPrimary);
+}
+
+.collapsible > input {
+  display: none;
+}
+
+.collapsible > label {
+  padding: 1em 0;
+  cursor: pointer;
+  border-right: 0;
+  border-left: 0;
+  display: flex;
+  justify-content: space-between;
+}
+
+.collapsible > label * {
+  margin: 0;
+  color: var(--textPrimary);
+}
+
+.collapsible > label i {
+  transition: 0.2s ease transform;
+  user-select: none;
+}
+
+.collapsible .collapse {
+  max-height: 0;
+  overflow: hidden;
+  transition: 0.2s ease all;
+}
+
+.collapsible > input:checked ~ .collapse {
+  padding-top: 1em;
+  padding-bottom: 1em;
+  max-height: 20em;
+}
+
+.collapsible > input:checked ~ label i {
+  transform: rotate(180deg);
+}
+
+.card .collapsible {
+  width: calc(100% + 2em);
+  margin: 0 -1em;
+}
+
+.card .collapsible > label {
+  padding: 1em;
+}
+
+.card .collapsible .collapse {
+  padding: 0 1em;
+}
+
+.card .card-action.full {
+  padding-top: 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.card .card-action.full .action {
+  flex: 1;
+  padding: 2em;
+  border-radius: 0.2em;
+  border: 1px solid var(--borderPrimary);
+  text-align: center;
+}
+
+.card .card-action.full .action {
+  margin: 0 0.25em 0.5em;
+}
+
+.card .card-action.full .action i {
+  display: block;
+  padding: 0;
+  margin-bottom: 0.25em;
+  font-size: 4em;
+}
+
+.card .card-action.full .action .title {
+  font-size: 1.5em;
+  font-weight: 500;
+}
+
+/*** RTL - Fix disk usage information (in english) ***/
+html[dir="rtl"] .credits {
+  text-align: right;
+  direction: ltr;
+}

@@ -1,0 +1,93 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Build output — everything here is produced by scripts/ or by Docker.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# The Syncthing binary (scripts/build-syncthing.sh|.ps1) and the app packages
+# (scripts/package-*.sh|.ps1, scripts/publish-apps.sh). Hundreds of megabytes.
+/dist/*
+# ...except the folder compose bind-mounts read-only: in a fresh clone Docker
+# would otherwise create it as root, and publish-apps.sh could not write there.
+!/dist/apps/
+/dist/apps/*
+!/dist/apps/.gitkeep
+
+# Flutter/Dart. In a working checkout this grows past 3 GB.
+# Scoped to apps/ on purpose: a bare "build/" would also exclude
+# third_party/syncthing/lib/build/, which is Syncthing source, not build output.
+/apps/**/build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Per-platform Flutter engine copy (desktop/{linux,windows}/flutter).
+**/flutter/ephemeral/
+
+# The web frontend's dependencies, and any other node_modules.
+node_modules/
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Instance data — real content, not code. Never commit.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Automatic server backups (compose.yaml → ./backups). They hold the database
+# with the user accounts and the server's sync identity.
+# The folder itself is tracked (empty): in a fresh clone Docker would create it
+# as root, and the server — running as UID 1000 — would fail to write a backup
+# with no error beyond a log line.
+/backups/*
+!/backups/.gitkeep
+
+# The server's own data (compose.yaml mounts ./data into the container). The
+# three folders are tracked so a fresh clone already has them owned by the
+# account that cloned; what the server writes inside them never is.
+# The placeholder is .fbsync-keep, not .gitkeep: data/files is the storage root
+# users browse, and the server hides only this name (a .gitkeep in a user's own
+# project must stay visible).
+/data/*/*
+!/data/*/.fbsync-keep
+
+# The filebrowser database, if the binary is ever run outside the container.
+*.db
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Secrets. Already covered by apps/apps/mobile/android/.gitignore — repeated
+# here deliberately: publishing the release keystore cannot be undone, and
+# losing it makes it impossible to ship an update under the same identity.
+# ─────────────────────────────────────────────────────────────────────────────
+key.properties
+*.jks
+*.keystore
+
+# Per-machine Compose overrides: the paths, resource ceilings and proxy network
+# of one particular host. The committed compose.yaml stays the product default.
+compose.override.yaml
+compose.override.yml
+
+# Compose reads .env automatically if present; nothing here needs it, but a
+# stray one must never be committed.
+.env
+.env.local
+.env.*.local
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Tooling output
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Working files of the design tooling, the design-system definition included:
+# useful locally, not part of what gets published.
+.impeccable/
+
+# Instructions for AI coding agents. They stay on the machine that uses them —
+# the engineering notes in them are written for whoever is working here, not for
+# someone reading the published repository.
+/CLAUDE.md
+.claude/
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Local environment
+# ─────────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/

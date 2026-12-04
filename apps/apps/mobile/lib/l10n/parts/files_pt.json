@@ -1,0 +1,104 @@
+{
+  "filesRoot": "Arquivos do servidor",
+  "filesOpening": "Abrindo {name}",
+  "@filesOpening": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesNoAppToOpen": "Nenhum app deste celular abre \"{name}\".",
+  "@filesNoAppToOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesCannotOpen": "Não foi possível abrir \"{name}\".",
+  "@filesCannotOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesCannotDownload": "Não foi possível baixar \"{name}\". {error}",
+  "@filesCannotDownload": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "filesLoadFailed": "Não foi possível abrir esta pasta. {error}",
+  "@filesLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "filesEmpty": "Esta pasta está vazia.",
+  "filesSharedBy": "Compartilhada por {owner}",
+  "@filesSharedBy": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "filesChangedHere": "Você alterou \"{name}\" neste celular.",
+  "@filesChangedHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesChangedHereHint": "A cópia aberta aqui é temporária. Sem enviar, a alteração não chega ao servidor nem aos seus outros aparelhos.",
+  "filesSendBack": "Enviar ao servidor",
+  "filesSendBackDone": "\"{name}\" foi atualizado no servidor.",
+  "@filesSendBackDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesSendBackFailed": "Não foi possível enviar \"{name}\". {error}",
+  "@filesSendBackFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shareOneBody": "{owner} compartilhou “{name}” com você.",
+  "@shareOneBody": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareManyBody": "{count, plural, =0{{count} itens novos foram compartilhados com você.} =1{1 item novo foi compartilhado com você.} other{{count} itens novos foram compartilhados com você.}}",
+  "@shareManyBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareOpen": "Ver"
+}

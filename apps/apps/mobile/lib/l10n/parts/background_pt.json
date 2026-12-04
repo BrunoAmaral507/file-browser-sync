@@ -1,0 +1,34 @@
+{
+  "bgFailureTitle": "A sincronização não está acontecendo",
+  "bgFailureBody": "As últimas {count} tentativas falharam. Abra o app para entrar de novo ou conferir o servidor.",
+  "@bgFailureBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bgFailureBodyWithReason": "As últimas {count} tentativas falharam. Último erro: {reason}",
+  "@bgFailureBodyWithReason": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "bgChannelName": "Problemas na sincronização",
+  "bgChannelDescription": "Avisa quando a sincronização em segundo plano falha seguidamente.",
+  "engineFolderMissing": "Pasta local não encontrada.",
+  "engineServerReadFailed": "Não foi possível ler a pasta no servidor: {error}",
+  "@engineServerReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "engineStorageChanged": "A pasta local está vazia e não tinha o marcador esperado — provável troca de armazenamento (ex: cartão SD removido). Sincronização pausada por segurança."
+}

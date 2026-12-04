@@ -1,0 +1,16 @@
+name: lv_sync_engine
+description: Motor de sincronização local do app desktop, que sobe e fala com um Syncthing próprio.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.1
+
+resolution: workspace
+
+dependencies:
+  http: ^1.2.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6

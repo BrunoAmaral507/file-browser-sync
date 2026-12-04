@@ -1,0 +1,93 @@
+Patch nosso sobre o Syncthing v2.1.3 (third_party/syncthing/ continua intocado;
+scripts/build-syncthing.sh e o Dockerfile aplicam este arquivo numa cópia temporária antes de compilar).
+
+Problema: RenameOrCopy faz "copiar e depois apagar o original" quando renomear
+falha. Se apagar o original também falha (ex.: pasta com sticky bit e arquivo de
+outro usuário), a cópia ficava para trás e o erro era retornado. No versionador
+"simple", cada nova tentativa do Syncthing deixava mais uma cópia em .stversions,
+e o limite de versões nunca era aplicado, porque a limpeza só roda depois de um
+arquivamento bem-sucedido. Reproduzido ao vivo em 2026-10-14 (13 cópias com
+limite 5).
+
+Correção: se apagar o original falhar, apagar a cópia recém-criada e retornar o
+erro. Teste: TestRenameOrCopyLeavesNoCopyWhenTheOriginalCannotBeRemoved (falha
+sem a correção).
+
+diff --git a/lib/osutil/osutil.go b/lib/osutil/osutil.go
+index c70afdf92..06505f70a 100644
+--- a/lib/osutil/osutil.go
++++ b/lib/osutil/osutil.go
+@@ -65,9 +65,19 @@ func RenameOrCopy(method fs.CopyRangeMethod, src, dst fs.Filesystem, from, to st
+ 			return err
+ 		}
+ 
+-		return withPreparedTarget(src, from, from, func() error {
++		err = withPreparedTarget(src, from, from, func() error {
+ 			return src.Remove(from)
+ 		})
++		if err != nil {
++			// The original can't be removed (e.g. a sticky directory holding
++			// a file owned by another user). Undo the copy so the move fails
++			// cleanly: otherwise every retry leaves one more copy behind, and
++			// the versioner never reaches its cleanup after a failed
++			// archive, so its keep limit doesn't hold them in check either.
++			_ = dst.Remove(to)
++			return err
++		}
++		return nil
+ 	})
+ }
+ 
+diff --git a/lib/osutil/osutil_test.go b/lib/osutil/osutil_test.go
+index 81cc4e1c5..bad48fed9 100644
+--- a/lib/osutil/osutil_test.go
++++ b/lib/osutil/osutil_test.go
+@@ -7,6 +7,7 @@
+ package osutil_test
+ 
+ import (
++	"errors"
+ 	"io"
+ 	"path/filepath"
+ 	"strings"
+@@ -167,3 +168,40 @@ func TestIPFromString(t *testing.T) {
+ 		}
+ 	}
+ }
++
++// undeletableFs refuses to rename or remove anything — like a sticky
++// directory holding a file owned by another user. It reports a different
++// filesystem type so RenameOrCopy goes straight to copy-and-delete.
++type undeletableFs struct {
++	fs.Filesystem
++}
++
++func (undeletableFs) Type() fs.FilesystemType { return fs.FilesystemTypeBasic }
++
++func (undeletableFs) Rename(_, _ string) error { return errors.New("operation not permitted") }
++
++func (undeletableFs) Remove(_ string) error { return errors.New("operation not permitted") }
++
++func TestRenameOrCopyLeavesNoCopyWhenTheOriginalCannotBeRemoved(t *testing.T) {
++	src := undeletableFs{fs.NewFilesystem(fs.FilesystemTypeFake, rand.String(32)+"?content=true")}
++	dst := fs.NewFilesystem(fs.FilesystemTypeFake, rand.String(32)+"?content=true")
++
++	fd, err := src.Create("file")
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, err := fd.Write([]byte("content")); err != nil {
++		t.Fatal(err)
++	}
++	_ = fd.Close()
++
++	if err := osutil.RenameOrCopy(fs.CopyRangeMethodStandard, src, dst, "file", "new"); err == nil {
++		t.Fatal("RenameOrCopy succeeded although the original could not be removed")
++	}
++	if _, err := dst.Lstat("new"); !fs.IsNotExist(err) {
++		t.Fatalf("the copy was left behind at the destination (Lstat err = %v)", err)
++	}
++	if _, err := src.Lstat("file"); err != nil {
++		t.Fatalf("the original is gone: %v", err)
++	}
++}

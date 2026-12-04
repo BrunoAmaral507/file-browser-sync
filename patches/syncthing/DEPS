@@ -1,0 +1,4 @@
+# Security fixes not yet in Syncthing's own go.mod (see scripts/build-syncthing.sh).
+# Drop a line once BASE_VERSION already requires that version or newer.
+# GO-2026-6603/6610/6611/6612/6617 (HTTP/2), found by govulncheck on 2026-12-02.
+golang.org/x/net@v0.63.0

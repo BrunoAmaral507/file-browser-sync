@@ -1,0 +1,22 @@
+{
+  "appTitle": "File Browser Sync",
+  "commonCancel": "Cancel",
+  "commonClose": "Close",
+  "commonTryAgain": "Try again",
+  "commonLoading": "Loading…",
+  "prefsTitle": "Preferences",
+  "prefsStartOnLogin": "Start with the system",
+  "prefsNotifyOnSyncError": "Notify when syncing fails",
+  "prefsCloseWindow": "When closing the window",
+  "prefsCloseAsk": "Ask",
+  "prefsCloseBackground": "Keep running in the background",
+  "prefsCloseQuit": "Quit the app",
+  "prefsTheme": "Theme",
+  "prefsThemeSystem": "Automatic",
+  "prefsThemeLight": "Light",
+  "prefsThemeDark": "Dark",
+  "prefsLanguage": "Language",
+  "prefsLanguageSystem": "Automatic",
+  "prefsLanguagePt": "Português",
+  "prefsLanguageEn": "English"
+}

@@ -1,0 +1,323 @@
+{
+  "historyCannotOpenFileManager": "Não foi possível abrir o gerenciador de arquivos.",
+  "historyOpenFolder": "Abrir a pasta",
+  "historyShowInFolder": "Mostrar na pasta",
+  "historyRefreshTooltip": "Atualizar (F5)",
+  "syncErrorsTitle": "Erros de sincronização",
+  "syncErrorsLoadFailed": "Não foi possível carregar os erros desta pasta. {reason}",
+  "@syncErrorsLoadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncErrorsEmpty": "Nenhum erro de sincronização nesta pasta.",
+  "syncErrorsWholeFolder": "A pasta inteira",
+  "syncErrorsOnThisComputer": "Neste computador: {reason}",
+  "@syncErrorsOnThisComputer": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncErrorsOnServer": "No servidor: {reason}",
+  "@syncErrorsOnServer": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "historyRestored": "\"{name}\" restaurado.",
+  "@historyRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyRestore": "Restaurar",
+  "historySetByAdmin": "{rule} Definido pelo administrador.",
+  "@historySetByAdmin": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "historyVersionCount": "{count, plural, =0{{count} versões} =1{1 versão} other{{count} versões}}",
+  "@historyVersionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashTitle": "Lixeira",
+  "trashPurgeTitle": "Excluir definitivamente?",
+  "trashPurgeMessage": "\"{name}\" e todas as versões guardadas dele serão excluídos definitivamente. Isso não pode ser desfeito.",
+  "@trashPurgeMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trashPurge": "Excluir definitivamente",
+  "trashPurged": "\"{name}\" excluído definitivamente.",
+  "@trashPurged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trashEmptyTitle": "Esvaziar a lixeira?",
+  "trashEmptyMessage": "{count, plural, =1{O arquivo da lixeira será excluído} other{Os {count} arquivos da lixeira serão excluídos}} definitivamente. Isso não pode ser desfeito. Versões antigas de arquivos que ainda existem continuam guardadas.",
+  "@trashEmptyMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashEmpty": "Esvaziar lixeira",
+  "trashEmptied": "Lixeira esvaziada.",
+  "trashLoadFailed": "Não foi possível carregar a lixeira. {reason}",
+  "@trashLoadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "trashEmptyState": "A lixeira está vazia. O que você apagar, neste computador ou na web, aparece aqui e pode ser restaurado.",
+  "trashDeletedAgo": "apagado {ago}",
+  "@trashDeletedAgo": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsRestoreTitle": "Restaurar esta versão?",
+  "versionsRestoreMessage": "\"{path}\" volta para a versão de {date}. O conteúdo atual fica guardado em \"Versões anteriores\".",
+  "@versionsRestoreMessage": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsTitle": "Versões anteriores",
+  "versionsLoadFailed": "Não foi possível carregar as versões anteriores. {reason}",
+  "@versionsLoadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsEmptyFolder": "Nenhuma versão antiga guardada nesta pasta.",
+  "versionsEmptyFile": "Este arquivo ainda não tem versões anteriores. Quando ele mudar, a versão de antes fica guardada aqui.",
+  "versionsSearchHint": "Procurar um arquivo",
+  "versionsRule": "{rule} {usage} Definido pelo administrador. Arquivos apagados também aparecem na Lixeira.",
+  "@versionsRule": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      },
+      "usage": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsNoMatch": "Nenhum arquivo com esse nome tem versões antigas.",
+  "versionsDeletedFromFolder": "Apagado da pasta",
+  "versionsLatest": "mais recente {ago}",
+  "@versionsLatest": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsCannotOpenFile": "Não foi possível abrir este arquivo neste computador. Ele pode ainda estar chegando; tente de novo em instantes.",
+  "conflictsEditedHere": "Editada neste computador",
+  "conflictsEditedElsewhere": "Editada em outro lugar",
+  "conflictsKeepCopyTitle": "Ficar com a cópia em conflito?",
+  "conflictsKeepCurrentTitle": "Ficar com a versão atual?",
+  "conflictsKeepCopyMessage": "A cópia em conflito passa a ser a versão atual de \"{name}\". A versão atual de agora fica guardada em \"Versões antigas\".",
+  "@conflictsKeepCopyMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsKeepCurrentMessage": "A cópia em conflito de \"{name}\" sai da pasta e fica guardada em \"Versões anteriores\". A versão atual continua como está.",
+  "@conflictsKeepCurrentMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsKeepCopy": "Ficar com a cópia",
+  "conflictsKeepCurrent": "Ficar com a versão atual",
+  "conflictsResolved": "Conflito de \"{name}\" resolvido.",
+  "@conflictsResolved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsTitle": "Conflitos",
+  "conflictsLoadFailed": "Não foi possível carregar os conflitos. {reason}",
+  "@conflictsLoadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsEmpty": "Nenhum conflito nesta pasta.",
+  "conflictsIntro": "O mesmo arquivo foi alterado em dois lugares antes de sincronizar, então as duas versões foram guardadas. Compare e escolha com qual ficar.",
+  "conflictsCurrentVersion": "Versão atual",
+  "conflictsOriginalMissing": "O arquivo original não existe mais.",
+  "conflictsCopy": "Cópia em conflito",
+  "conflictsCopyUnreadable": "Não foi possível ler a cópia.",
+  "conflictsKeepConflictingCopy": "Ficar com a cópia em conflito",
+  "conflictsNewerBy": "Mais recente · {later}",
+  "@conflictsNewerBy": {
+    "placeholders": {
+      "later": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsModifiedAt": "Alterado em {date}",
+  "@conflictsModifiedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsOpen": "Abrir",
+  "conflictsEmptyFile": "Arquivo vazio",
+  "conflictsLinesOnlyHere": "{count, plural, =0{Nenhuma linha diferente da outra versão} =1{1 linha só nesta versão (em destaque)} other{{count} linhas só nesta versão (em destaque)}}",
+  "@conflictsLinesOnlyHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityTitle": "Atividade recente",
+  "activityProblemsOnly": "Só problemas",
+  "activityAllDays": "Todos os dias",
+  "activityAllFolders": "Todas as pastas",
+  "activityUnavailable": "Não foi possível acompanhar a atividade agora. Ela volta sozinha quando a sincronização deste computador estiver pronta.",
+  "activityNoProblems": "Nenhum problema registrado aqui. Tudo certo.",
+  "activityNoMatch": "Nenhuma atividade com estes filtros.",
+  "activityEmpty": "Nenhuma atividade nos últimos 14 dias.\nMudanças em pastas sincronizadas aparecem aqui em tempo real.",
+  "activityFolder": "Pasta",
+  "activityTimes": "{text} · {count} vezes",
+  "@activityTimes": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityFromTo": "{folder} · das {from} às {to}",
+  "@activityFromTo": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCount": "{count, plural, =0{{count} atividades} =1{1 atividade} other{{count} atividades}}",
+  "@activityCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityProblemCount": "{count, plural, =0{{count} problemas} =1{1 problema} other{{count} problemas}}",
+  "@activityProblemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityToday": "Hoje",
+  "activityYesterday": "Ontem",
+  "activityWeekday": "{day, select, 1{segunda-feira} 2{terça-feira} 3{quarta-feira} 4{quinta-feira} 5{sexta-feira} 6{sábado} other{domingo}}",
+  "@activityWeekday": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "activityMonth": "{month, select, 1{janeiro} 2{fevereiro} 3{março} 4{abril} 5{maio} 6{junho} 7{julho} 8{agosto} 9{setembro} 10{outubro} 11{novembro} other{dezembro}}",
+  "@activityMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDate": "{weekday}, {day} de {month}",
+  "@activityDate": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDateWithYear": "{weekday}, {day} de {month} de {year}",
+  "@activityDateWithYear": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDefaultFolder": "Pasta sincronizada"
+}

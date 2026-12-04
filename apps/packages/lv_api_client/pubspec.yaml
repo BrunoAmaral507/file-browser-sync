@@ -1,0 +1,17 @@
+name: lv_api_client
+description: Cliente HTTP para a API do backend (fork do filebrowser + domínio de sincronização).
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.1
+
+resolution: workspace
+
+dependencies:
+  http: ^1.2.0
+  web_socket_channel: ^3.0.1
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6

@@ -1,0 +1,309 @@
+{
+  "stateIdle": "Em dia",
+  "stateScanning": "Verificando alterações",
+  "stateScanWaiting": "Aguardando verificação",
+  "stateSyncPreparing": "Preparando sincronização",
+  "stateSyncWaiting": "Aguardando sincronização",
+  "stateSyncing": "Sincronizando",
+  "stateError": "Erro",
+  "stateDiskMissing": "Disco ausente",
+  "stateQuotaFull": "Cota cheia",
+  "statePaused": "Pausada",
+  "stateFileErrors": "{count, plural, =0{{count} arquivos com erro} =1{1 arquivo com erro} other{{count} arquivos com erro}}",
+  "@stateFileErrors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stateConflicts": "{count, plural, =0{{count} conflitos} =1{1 conflito} other{{count} conflitos}}",
+  "@stateConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stateChecking": "Verificando estado…",
+  "stateUnavailable": "Estado indisponível",
+  "panelShowDetails": "Ver detalhes",
+  "panelHideDetails": "Ocultar detalhes",
+  "updateBannerLater": "Depois",
+  "updateBannerDownloading": "Baixando a versão {version}…",
+  "@updateBannerDownloading": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateBannerDownloadingPct": "Baixando a versão {version}… {percent}%",
+  "@updateBannerDownloadingPct": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateBannerInstalling": "Instalando a versão {version}. O app fecha e abre sozinho na versão nova.",
+  "@updateBannerInstalling": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateBannerInstalled": "Versão {version} instalada. Reinicie o app para usar.",
+  "@updateBannerInstalled": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateBannerRestartNow": "Reiniciar agora",
+  "updateBannerAvailable": "Nova versão {version} disponível.",
+  "@updateBannerAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateBannerUpdate": "Atualizar",
+  "shellSyncFolder": "Sincronizar pasta",
+  "shellSyncFolderTooltip": "Sincronizar pasta (Ctrl+N)",
+  "shellTabSync": "Sincronização",
+  "shellTabActivity": "Atividade",
+  "shellTabTrash": "Lixeira",
+  "shellTabAccount": "Conta",
+  "loginWrongCredentials": "Usuário ou senha incorretos.",
+  "loginCannotConnect": "Não foi possível conectar ao servidor.",
+  "loginSubtitle": "Acesse e sincronize seus arquivos",
+  "loginServer": "Endereço do servidor",
+  "loginServerHint": "https://nuvem.minhacasa.com",
+  "loginUser": "Usuário",
+  "loginPassword": "Senha",
+  "loginShowPassword": "Mostrar senha",
+  "loginHidePassword": "Ocultar senha",
+  "loginRequired": "Obrigatório",
+  "loginRemember": "Permanecer conectado",
+  "loginSubmit": "Entrar",
+  "loginOpeningSession": "Abrindo sua sessão…",
+  "loginOpeningAt": "em {server}",
+  "@loginOpeningAt": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "loginServerSlow": "O servidor está demorando para responder.",
+  "loginRestoreUnreachable": "Não foi possível conectar a {server}. Sua sessão continua salva.",
+  "@loginRestoreUnreachable": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "accountLogoutTitle": "Sair da conta?",
+  "accountLogoutBody": "A sincronização deste computador para até você entrar de novo. Nenhum arquivo é apagado, aqui nem no servidor.",
+  "accountLogout": "Sair da conta",
+  "accountQuitTitle": "Fechar o File Browser Sync?",
+  "accountQuitBody": "A sincronização deste computador para até você abrir o app de novo. Para só esconder a janela e continuar sincronizando, feche a janela pelo ×.",
+  "accountAutostartFailed": "Não foi possível mudar \"Iniciar com o sistema\". {error}",
+  "@accountAutostartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "accountEngineTitle": "Sincronização neste computador",
+  "accountEngineStatus": "Situação",
+  "accountEngineNotStarted": "Não iniciou",
+  "accountEngineActive": "Ativa",
+  "accountEngineStarting": "Iniciando…",
+  "accountEngineFailedHelp": "A sincronização deste computador não conseguiu iniciar. Feche e abra o app de novo; se continuar, os detalhes técnicos abaixo ajudam no diagnóstico.",
+  "accountDevicesLoadFailed": "Não foi possível carregar os dispositivos",
+  "accountDevicesEmpty": "Nenhum dispositivo pareado ainda.",
+  "accountThisComputer": "{name} (este computador)",
+  "@accountThisComputer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDevicePairedOn": "Pareado em {date}",
+  "@accountDevicePairedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDevicesTitle": "Dispositivos pareados",
+  "accountDevicesAndroidNote": "O app Android envia e baixa arquivos direto pelo servidor, por isso não aparece nesta lista.",
+  "accountSpaceTitle": "Espaço",
+  "accountQuotaFullHelp": "Com a cota cheia, o que você adicionar ou alterar nas pastas espera até haver espaço; apagar continua funcionando. Para liberar, apague o que não precisa e esvazie a Lixeira (aba Lixeira).",
+  "accountRetentionTitle": "Versões antigas e lixeira",
+  "accountRetentionUsage": "{usage} {count, plural, =0{{count} arquivos apagados} =1{1 arquivo apagado} other{{count} arquivos apagados}} na lixeira. Definido pelo administrador.",
+  "@accountRetentionUsage": {
+    "placeholders": {
+      "usage": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountTechnicalDetails": "Detalhes técnicos",
+  "accountDeviceId": "Identificador deste computador",
+  "accountStartError": "Erro ao iniciar",
+  "newFolderPickLocalTitle": "Escolha a pasta deste computador",
+  "newFolderServerSize": "A pasta no servidor tem {size} em {count, plural, =0{{count} arquivos} =1{1 arquivo} other{{count} arquivos}}.",
+  "@newFolderServerSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newFolderServerSizePartial": "A pasta no servidor tem mais de {size} (mais de {count, plural, =0{{count} arquivos} =1{1 arquivo} other{{count} arquivos}}).",
+  "@newFolderServerSizePartial": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newFolderHintEmpty": "Escolha uma pasta existente ou digite o nome de uma nova.",
+  "newFolderHintChecking": "Verificando no servidor…",
+  "newFolderHintExists": "Pasta existente no servidor: o conteúdo dos dois lados será juntado.",
+  "newFolderHintWillCreate": "Será criada no servidor.",
+  "newFolderHintIsFile": "Já existe um arquivo com esse nome no servidor.",
+  "newFolderHintSynced": "Essa pasta (ou uma pasta dentro dela) já está sincronizada.",
+  "newFolderIntro": "A pasta deste computador e a do servidor passam a ter o mesmo conteúdo, e cada mudança vai sozinha para o outro lado.",
+  "newFolderOnThisComputer": "Neste computador",
+  "newFolderChooseLocal": "Escolher pasta…",
+  "newFolderChangeLocal": "Trocar…",
+  "newFolderNoLocal": "Nenhuma pasta escolhida",
+  "newFolderOnServer": "No servidor",
+  "newFolderServerFolder": "Pasta no servidor",
+  "newFolderServerFolderHint": "ex: Documentos/Projetos",
+  "newFolderBrowse": "Procurar…",
+  "newFolderMode": "Modo",
+  "newFolderThisDevice": "computador",
+  "newFolderFilesHere": "Arquivos neste computador",
+  "newFolderLocalFiles": "Arquivos locais",
+  "newFolderVirtualFiles": "Arquivos virtuais",
+  "newFolderVirtualHelp": "Os arquivos aparecem aqui sem ocupar espaço (como \"nome.fbsync\") e são baixados quando você abre um deles com dois cliques. O que você criar ou abrir aqui sincroniza normalmente.",
+  "newFolderLocalHelp": "Todos os arquivos da pasta são baixados para este computador e funcionam sem internet.",
+  "newFolderAdvanced": "Opções avançadas",
+  "newFolderLabel": "Nome na lista",
+  "newFolderLabelHelp": "Como a pasta aparece na lista do app. Por padrão, o mesmo nome da pasta no servidor.",
+  "newFolderIgnored": "Itens ignorados (opcional)",
+  "newFolderIgnoredHelp": "Um item por linha. Exemplos: *.tmp ignora todo arquivo .tmp; node_modules deixa de fora essa pasta onde ela estiver. Dá para mudar depois pelo menu ⋮ da pasta.",
+  "newFolderMissingLocal": "Falta escolher a pasta deste computador.",
+  "newFolderMissingServer": "Falta escolher a pasta no servidor.",
+  "newFolderSubmit": "Sincronizar",
+  "newFolderNameEmpty": "Digite um nome para a pasta.",
+  "newFolderNameSlash": "O nome não pode ter \"/\".",
+  "pickerHome": "Início",
+  "pickerEmpty": "Nenhuma pasta aqui dentro.",
+  "pickerSharedCanEdit": "Compartilhada por {owner} · Pode editar",
+  "@pickerSharedCanEdit": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "pickerSharedCanView": "Compartilhada por {owner} · Pode ver",
+  "@pickerSharedCanView": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "pickerAlreadySynced": "Já sincronizada",
+  "pickerNewFolderName": "Nome da nova pasta",
+  "pickerCreate": "Criar",
+  "pickerNewFolderHere": "Nova pasta aqui",
+  "pickerEnterFolder": "Entre numa pasta para poder usá-la.",
+  "pickerThisSynced": "Esta pasta (ou uma pasta dentro dela) já está sincronizada.",
+  "pickerUseThis": "Usar esta pasta",
+  "pickerUse": "Usar \"{name}\"",
+  "@pickerUse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "otherDevicesTitle": "Na sua conta, em outros aparelhos",
+  "otherDevicesLoadFailed": "Não foi possível listar as pastas da sua conta. {error}",
+  "@otherDevicesLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "otherDevicesPickFolder": "Escolha onde guardar \"{name}\" neste computador.",
+  "@otherDevicesPickFolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "otherDevicesDone": "\"{name}\" agora sincroniza neste computador.",
+  "@otherDevicesDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "otherDevicesFailed": "Não foi possível sincronizar \"{name}\" neste computador. {error}",
+  "@otherDevicesFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "otherDevicesAdoptTitle": "Sincronizar \"{name}\" neste computador",
+  "@otherDevicesAdoptTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "otherDevicesAdoptLocalHint": "Caminho da pasta neste computador",
+  "otherDevicesAdoptLocalMissing": "Essa pasta não existe neste computador.",
+  "otherDevicesAdoptSubmit": "Sincronizar aqui",
+  "accountAppVersion": "Versão do app",
+  "loginPlainHttpWarning": "Sem criptografia: a senha atravessaria a internet aberta. Use https://.",
+  "pickFolderUnavailable": "O seletor de pastas deste sistema não abriu. Digite o caminho da pasta:",
+  "pickFolderUse": "Usar esta pasta"
+}

@@ -1,0 +1,10 @@
+{
+  "bgFailureTitle": "Syncing is not happening",
+  "bgFailureBody": "The last {count} attempts failed. Open the app to sign in again or check the server.",
+  "bgFailureBodyWithReason": "The last {count} attempts failed. Last error: {reason}",
+  "bgChannelName": "Syncing problems",
+  "bgChannelDescription": "Warns when background syncing fails repeatedly.",
+  "engineFolderMissing": "Local folder not found.",
+  "engineServerReadFailed": "Could not read the folder on the server: {error}",
+  "engineStorageChanged": "The local folder is empty and did not have the expected marker — the storage was probably swapped (e.g. an SD card removed). Syncing paused as a precaution."
+}

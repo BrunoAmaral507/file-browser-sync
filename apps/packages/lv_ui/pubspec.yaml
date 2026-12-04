@@ -1,0 +1,16 @@
+name: lv_ui
+description: Design system compartilhado (paleta/temas) entre os apps desktop e mobile.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.1
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

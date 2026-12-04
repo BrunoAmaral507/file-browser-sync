@@ -1,0 +1,6 @@
+# O compose de verdade fica na raiz do projeto (../compose.yaml): ele compila
+# tudo dentro do Docker — frontend, este backend e o Syncthing com os patches
+# de ../patches/syncthing. Este arquivo só o inclui, para `docker compose up
+# -d --build` funcionar também a partir desta pasta.
+include:
+  - ../compose.yaml

@@ -1,0 +1,102 @@
+{
+  "ignoredTitle": "Itens ignorados",
+  "ignoredAdvanced": "Opções avançadas",
+  "ignoredHelp": "Um item por linha. Exemplos: *.tmp ignora todo arquivo .tmp; node_modules deixa de fora essa pasta onde ela estiver. Vale para a pasta em todos os aparelhos. Nada é apagado: o que for ignorado só para de sincronizar.",
+  "ignoredLabel": "Itens ignorados",
+  "ignoredBadLine": "O celular não entende esta linha: {line}",
+  "@ignoredBadLine": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "ignoredSave": "Salvar",
+  "ignoreUnsupported": "A linha \"{line}\" de Itens ignorados não funciona no celular, então esta pasta não sincroniza aqui até ela ser mudada. Nada foi enviado nem apagado.",
+  "@ignoreUnsupported": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsTitle": "Conflitos",
+  "conflictsIntro": "O mesmo arquivo foi alterado em dois lugares antes de sincronizar, então as duas versões foram guardadas. Escolha com qual ficar.",
+  "conflictsEmpty": "Nenhum conflito nesta pasta.",
+  "conflictsCurrent": "Versão atual",
+  "conflictsCopy": "Cópia em conflito",
+  "conflictsMissing": "O arquivo original não existe mais.",
+  "conflictsUnreadable": "Não foi possível ler a cópia.",
+  "conflictsSide": "Alterado em {date} · {size}",
+  "@conflictsSide": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsKeepCurrent": "Ficar com a atual",
+  "conflictsKeepCopy": "Ficar com a cópia",
+  "conflictsKeepCurrentTitle": "Ficar com a versão atual?",
+  "conflictsKeepCopyTitle": "Ficar com a cópia em conflito?",
+  "conflictsKeepCurrentMessage": "A cópia em conflito de \"{name}\" sai da pasta e fica guardada em Versões antigas. A versão atual continua como está.",
+  "@conflictsKeepCurrentMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsKeepCopyMessage": "A cópia em conflito passa a ser a versão atual de \"{name}\". A versão atual de agora fica guardada em Versões antigas.",
+  "@conflictsKeepCopyMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsResolved": "Conflito de \"{name}\" resolvido.",
+  "@conflictsResolved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsTitle": "Versões antigas",
+  "versionsEmpty": "Nenhuma versão antiga nesta pasta. Elas aparecem quando um arquivo é alterado ou apagado.",
+  "versionsSearch": "Procurar por nome",
+  "versionsNoMatch": "Nenhum arquivo com esse nome.",
+  "versionsCount": "{count, plural, =0{{count} versões} =1{1 versão} other{{count} versões}}",
+  "@versionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsDeleted": "apagado da pasta",
+  "versionsRestoreTitle": "Restaurar esta versão?",
+  "versionsRestoreMessage": "\"{name}\" volta a ser como era em {date}. O conteúdo de agora fica guardado como versão antiga.",
+  "@versionsRestoreMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsRestored": "\"{name}\" restaurado.",
+  "@versionsRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}

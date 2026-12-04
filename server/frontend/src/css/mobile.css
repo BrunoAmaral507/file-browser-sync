@@ -1,0 +1,248 @@
+@media (max-width: 1024px) {
+  nav {
+    width: 10em;
+  }
+}
+
+@media (max-width: 1024px) {
+  main {
+    width: calc(100% - 13em);
+  }
+}
+
+@media (max-width: 736px) {
+  body {
+    padding-bottom: 5em;
+  }
+  /* The header hides the same columns the rows do: it used to keep
+     "Tamanho" (and on small phones "Última modificação") over cells that
+     were gone. */
+  #listing.list .item.header .name {
+    margin-right: 0;
+    width: 60%;
+  }
+  #listing.list .item.header .size {
+    display: none;
+  }
+  #listing.list .item.header .modified {
+    width: auto;
+  }
+  #listing.list .item.header p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #more {
+    display: inherit;
+  }
+  header .overlay {
+    width: 100%;
+    height: 100%;
+    background-color: var(--borderPrimary);
+  }
+  #dropdown {
+    position: fixed;
+    top: 1em;
+    right: 1em;
+    display: block;
+    background: var(--surfaceSecondary);
+    border-radius: 0.5em;
+    overflow: hidden;
+    box-shadow: 0 0 5px var(--borderPrimary);
+    transform: scale(0);
+    transition: 0.1s ease-in-out transform;
+    transform-origin: top right;
+    z-index: 99999;
+  }
+
+  html[dir="rtl"] #dropdown {
+    right: unset;
+    left: 1em;
+    transform-origin: top left;
+  }
+
+  #dropdown > div {
+    display: block;
+  }
+  #dropdown.active {
+    transform: scale(1);
+  }
+  #dropdown .action {
+    display: flex;
+    align-items: center;
+    border-radius: 0;
+    width: 100%;
+  }
+  #dropdown .action span:not(.counter) {
+    display: inline-block;
+    padding: 0.4em;
+  }
+  #dropdown .counter {
+    left: 2.25em;
+  }
+  #file-selection {
+    position: fixed;
+    bottom: 1em;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    background: var(--surfaceSecondary);
+    box-shadow:
+      rgba(0, 0, 0, 0.06) 0px 1px 3px,
+      rgba(0, 0, 0, 0.12) 0px 1px 2px;
+    width: 95%;
+    max-width: 20em;
+    z-index: 1;
+  }
+  #file-selection .action {
+    border-radius: 50%;
+    width: auto;
+  }
+  #file-selection > span {
+    display: inline-block;
+    margin-left: 1em;
+    color: var(--textPrimary);
+    margin-right: auto;
+  }
+  #file-selection .action span {
+    display: none;
+  }
+  nav {
+    top: 0;
+    z-index: 99999;
+    background: var(--surfaceContainerLow);
+    height: 100vh;
+    width: 16em;
+    overflow-y: auto;
+    box-shadow: 0 0 5px var(--borderPrimary);
+    left: 0;
+    /* transform, not left: animating left lays the page out on every frame,
+       which a phone can fall behind on mid-slide; transform does not. */
+    transform: translateX(-17em);
+  }
+
+  html[dir="rtl"] nav {
+    left: unset;
+    right: 0;
+    transform: translateX(17em);
+  }
+  /* Slides in, but leaves at once: a menu item opens its page right away, and a
+     drawer still sliding out over the new page read as the two overlapping. */
+  nav.active {
+    transform: none;
+    transition: 0.2s ease-out transform;
+  }
+
+  .shell__divider {
+    height: 12px;
+  }
+
+  header .search-button,
+  header .menu-button {
+    display: inherit;
+  }
+  /* ≡, house and avatar sat a little right of the edge. */
+  header {
+    padding-left: 0.25em;
+  }
+  header img {
+    display: none;
+  }
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    height: 4em;
+    padding: 0 1em;
+    border-bottom: 1px solid var(--divider);
+    color: var(--textPrimary);
+    font-weight: 500;
+    font-size: 1.1em;
+  }
+  .sidebar-brand img {
+    display: block;
+    height: 2.2em;
+  }
+  header .home-link__icon {
+    display: inline-block;
+    padding: 0.4em;
+    margin-right: 0.5em;
+    color: var(--action);
+  }
+  #listing {
+    margin-bottom: 5em;
+  }
+
+  html[dir="rtl"] #listing {
+    margin-right: unset;
+  }
+
+  html[dir="rtl"] .breadcrumbs {
+    transform: translateX(16em);
+  }
+
+  html[dir="rtl"] #nav .wrapper {
+    margin-right: unset;
+  }
+
+  html[dir="rtl"] .dashboard .row {
+    margin-right: unset;
+  }
+
+  main {
+    margin: 0 1em;
+    width: calc(100% - 2em);
+  }
+  #search {
+    display: none;
+  }
+  #search.active {
+    display: block;
+  }
+}
+
+@media (max-width: 450px) {
+  #listing.list .item.header {
+    padding: 0.75em 0.5em;
+  }
+  #listing.list .item.header .modified {
+    display: none;
+  }
+  #listing.list .item.header .name {
+    width: 100%;
+  }
+}
+
+/* Phones: size and date move under the name instead of disappearing —
+   "3,83 MiB · há 2 h" was the only way to tell two files apart without
+   opening them. Folders keep just the date (their size is a dash). */
+@media (max-width: 736px) {
+  #listing.list .item:not(.header) div:last-of-type {
+    flex-wrap: wrap;
+    align-content: center;
+  }
+  #listing.list .item:not(.header) .name {
+    width: 100%;
+  }
+  #listing.list .item:not(.header) .size,
+  #listing.list .item:not(.header) .modified {
+    display: inline;
+    width: auto;
+    font-size: 0.8em;
+  }
+  /* The muted grey, but never on a selected row: that one is filled with
+     --blue and sets its own text color, which this used to override --
+     "33 B · há um dia" turned dark-on-dark and vanished (listing.css does
+     the same for .name, with inherit). */
+  #listing.list .item:not(.header):not([aria-selected="true"]) .size,
+  #listing.list .item:not(.header):not([aria-selected="true"]) .modified {
+    color: var(--textPrimary);
+  }
+  #listing.list .item:not(.header) .size::after {
+    content: " · ";
+  }
+  #listing.list .item[data-dir="true"]:not(.header) .size {
+    display: none;
+  }
+}

@@ -1,0 +1,98 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- "Acesso a todos os arquivos" (Android 11+): synced phone folders are
+         read and written as plain files, and media folders (DCIM/Camera,
+         Pictures…) refuse that to anything less — the folder picker's
+         document permission is not enough there. Asked for before picking a
+         folder (lib/src/sync/storage_access.dart). -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <!-- "Nova versão disponível → Atualizar": hands the APK the server offers
+         to Android's installer (lib/src/widgets/update_banner.dart). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Telling the user the background sync has been failing (Android 13+
+         asks for it at runtime; see lib/src/sync/sync_failure_notice.dart).
+         Without any notice, a sync stopped for days leaves no trace outside
+         `adb logcat`. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Keeps a transfer going with the screen off (TransferService.kt). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <application
+        android:label="File Browser Sync"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="true">
+        <!-- O estado deste app nao vai para o Google, e por tres motivos,
+             nao por preferencia:
+
+             1. A metade util nao funciona aqui. O sync_state.json ate e
+                elegivel, mas o Auto Backup so restaura em configuracao de
+                aparelho novo ou instalacao pela Play Store, e este app e um
+                APK que o proprio servidor entrega ao instalador do Android.
+                Reinstalar por sideload nunca dispara um restore.
+             2. A metade das credenciais so atrapalha. O
+                flutter_secure_storage grava cifrado sob chave do Keystore,
+                que nao e exportada: depois de um restore os valores sao
+                indecifraveis, e login() relanca se nao conseguir gravar.
+             3. Restore entre aparelhos e perigoso num app de sincronizacao.
+                O sync_state.json guarda caminhos absolutos e as impressoes
+                dos arquivos da ultima passada; restaurado noutro celular,
+                um caminho que por acaso exista aponta a sincronizacao para
+                uma pasta sem relacao, e uma linha-base velha afirma que
+                arquivos existiam — o que propaga exclusoes que ninguem
+                pediu.
+
+             A recuperacao depois de uma reinstalacao e o marcador dentro da
+             propria pasta (sync_marker.dart), que e sempre atual e local a
+             este aparelho. -->
+        <!-- Autohospedado: o servidor do usuário pode não ter TLS (ex: acesso
+             só dentro da rede local), igual ao app desktop — ver
+             lv_api_client AuthApi.connect(), que tenta https e cai pra http. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".TransferService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"/>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+    </queries>
+</manifest>

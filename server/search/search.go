@@ -1,0 +1,95 @@
+package search
+
+import (
+	"context"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+
+	"github.com/spf13/afero"
+
+	"github.com/brunoamaral507/file-browser-sync/server/rules"
+)
+
+type searchOptions struct {
+	CaseSensitive bool
+	Conditions    []condition
+	Terms         []string
+}
+
+// Search searches for a query in a fs.
+func Search(ctx context.Context,
+	fs afero.Fs, scope, query string, checker rules.Checker, found func(path string, f os.FileInfo) error) error {
+	search := parseSearch(query)
+
+	scope = filepath.ToSlash(filepath.Clean(scope))
+	scope = path.Join("/", scope)
+
+	return afero.Walk(fs, scope, func(fPath string, f os.FileInfo, _ error) error {
+		if ctx.Err() != nil {
+			return context.Cause(ctx)
+		}
+		fPath = filepath.ToSlash(filepath.Clean(fPath))
+		fPath = path.Join("/", fPath)
+		relativePath := strings.TrimPrefix(fPath, scope)
+		relativePath = strings.TrimPrefix(relativePath, "/")
+
+		if fPath == scope {
+			return nil
+		}
+
+		// Old versions and the Lixeira (sync/versionarchive.go,
+		// sync/hometrash.go): hidden from listings, so from search too — a
+		// deleted file must not turn up as a result inside a hidden folder.
+		if f != nil && f.IsDir() && f.Name() == ".stversions" {
+			return filepath.SkipDir
+		}
+		// The sync engine's own files, hidden from listings too
+		// (files/file.go): the marker, the ignore list, downloads in flight;
+		// and the deployment's placeholder that keeps data/files in git.
+		if f != nil && (f.Name() == ".stfolder" || f.Name() == ".stignore" ||
+			f.Name() == ".fbsync-keep" ||
+			(strings.HasPrefix(f.Name(), ".syncthing.") && strings.HasSuffix(f.Name(), ".tmp"))) {
+			if f.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+
+		if !checker.Check(fPath) {
+			return nil
+		}
+
+		if len(search.Conditions) > 0 {
+			match := false
+
+			for _, t := range search.Conditions {
+				if t(fPath) {
+					match = true
+					break
+				}
+			}
+
+			if !match {
+				return nil
+			}
+		}
+
+		if len(search.Terms) > 0 {
+			for _, term := range search.Terms {
+				_, fileName := path.Split(fPath)
+				if !search.CaseSensitive {
+					fileName = strings.ToLower(fileName)
+					term = strings.ToLower(term)
+				}
+				if strings.Contains(fileName, term) {
+					return found(relativePath, f)
+				}
+			}
+			return nil
+		}
+
+		return found(relativePath, f)
+	})
+}

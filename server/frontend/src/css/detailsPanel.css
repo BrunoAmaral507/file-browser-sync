@@ -1,0 +1,191 @@
+.details-panel {
+  position: fixed;
+  top: 4em;
+  right: 0;
+  bottom: 0;
+  width: 320px;
+  max-width: 100%;
+  overflow-y: auto;
+  background: var(--surfacePrimary);
+  border-left: 1px solid var(--borderPrimary);
+  box-shadow: 0 0 5px var(--borderPrimary);
+  /* Above the sticky "Nome/Tamanho" listing header (z-index 999), which
+     otherwise draws over the panel's preview icon. */
+  z-index: 1000;
+  padding: 1em;
+}
+
+/* Opened from a file's preview: level with #previewer (9999) and later in
+   the DOM (Files.vue), so it paints over the black backdrop instead of
+   opening, invisibly, underneath it. Prompts (10000) stay on top. */
+.details-panel--over-preview {
+  z-index: 9999;
+}
+
+.details-panel-close {
+  float: right;
+}
+
+.details-panel-header {
+  clear: both;
+  text-align: center;
+  margin-bottom: 1em;
+}
+
+.details-panel-preview {
+  width: 6em;
+  height: 6em;
+  margin: 0 auto 0.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.details-panel-preview i {
+  font-size: 4em;
+}
+
+.details-panel-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 0.2em;
+}
+
+.details-panel-header h2 {
+  font-size: 1.1em;
+  margin: 0;
+}
+
+.details-panel-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--borderPrimary);
+  margin-bottom: 1em;
+}
+
+.details-panel-tabs button {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0.5em;
+  cursor: pointer;
+  color: var(--textSecondary);
+}
+
+.details-panel-tabs button.active {
+  color: var(--textPrimary);
+  border-bottom-color: var(--blue);
+  font-weight: bold;
+}
+
+.details-panel-content p {
+  word-break: break-word;
+}
+
+/* Sync status of a synced folder (DetailsPanel.vue) — set apart from the
+   generic metadata by a divider, since it is the product's own promise. */
+.details-panel-sync {
+  margin: 0 0 1em;
+  padding-bottom: 1em;
+  border-bottom: 1px solid var(--borderPrimary);
+}
+
+.details-panel-sync h3 {
+  margin: 0 0 0.5em;
+  font-size: 0.8em;
+  font-weight: 500;
+  color: var(--textPrimary);
+}
+
+.details-panel-sync p {
+  margin: 0.4em 0 0;
+}
+
+.details-panel-sync-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1em;
+}
+
+.details-panel-sync-links a {
+  color: var(--dark-blue);
+  font-weight: 500;
+}
+
+.details-panel-sync-links a:hover {
+  text-decoration: underline;
+}
+
+.details-panel-shares {
+  list-style: none;
+  margin: 0 0 1em;
+  padding: 0;
+}
+
+.details-panel-shares li {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  padding: 0.4em 0;
+  border-bottom: 1px solid var(--borderPrimary);
+}
+
+.details-panel-shares li span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+.details-panel-shares li i {
+  font-size: 1.1em;
+}
+
+.details-panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5em;
+  margin-top: 0.5em;
+}
+
+/* Desktop: the listing makes room for the panel instead of sliding under
+   it (the panel used to cover the "Última modificação" column). On narrow
+   screens the panel still overlays, as a sheet. */
+@media (min-width: 737px) {
+  /* padding, not margin: #listing has an explicit width, and with the
+     global border-box sizing padding is what actually narrows its rows. */
+  #listing.with-details,
+  #listing-toolbar.with-details {
+    padding-right: 320px;
+  }
+}
+
+.details-panel-checksums {
+  margin-top: 1em;
+  padding-top: 0.75em;
+  border-top: 1px solid var(--borderPrimary);
+}
+
+.details-panel-checksums summary {
+  cursor: pointer;
+  color: var(--textPrimary);
+  font-weight: 500;
+}
+
+.details-panel-checksums p {
+  margin: 0.5em 0 0;
+  word-break: break-all;
+}
+
+/* A short note under a field's label ("0 = não expira"). */
+.details-panel-hint {
+  display: block;
+  color: var(--textPrimary);
+}
+
+/* A link inside a sentence of the panel ("saia do grupo") reads as one. */
+.details-panel-sync p.small a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

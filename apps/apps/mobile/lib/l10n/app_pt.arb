@@ -1,0 +1,917 @@
+{
+  "@@locale": "pt",
+  "bgFailureTitle": "A sincronização não está acontecendo",
+  "bgFailureBody": "As últimas {count} tentativas falharam. Abra o app para entrar de novo ou conferir o servidor.",
+  "@bgFailureBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bgFailureBodyWithReason": "As últimas {count} tentativas falharam. Último erro: {reason}",
+  "@bgFailureBodyWithReason": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "bgChannelName": "Problemas na sincronização",
+  "bgChannelDescription": "Avisa quando a sincronização em segundo plano falha seguidamente.",
+  "engineFolderMissing": "Pasta local não encontrada.",
+  "engineServerReadFailed": "Não foi possível ler a pasta no servidor: {error}",
+  "@engineServerReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "engineStorageChanged": "A pasta local está vazia e não tinha o marcador esperado — provável troca de armazenamento (ex: cartão SD removido). Sincronização pausada por segurança.",
+  "commonCancel": "Cancelar",
+  "commonRetry": "Tentar de novo",
+  "commonBack": "Voltar",
+  "commonOptions": "Opções",
+  "commonNotNow": "Agora não",
+  "commonContinue": "Continuar",
+  "commonOpen": "Abrir",
+  "commonRefresh": "Atualizar",
+  "commonAllow": "Permitir",
+  "drawerOpen": "Abrir menu",
+  "navFiles": "Arquivos",
+  "navServerFiles": "Arquivos do servidor",
+  "navTrash": "Lixeira",
+  "navSync": "Outros aparelhos",
+  "navAccount": "Minha conta",
+  "accountTitle": "Minha conta",
+  "accountLogout": "Sair da conta",
+  "accountLogoutTitle": "Sair da conta?",
+  "accountLogoutMessage": "Você sai da conta \"{username}\" neste celular. O backup de fotos e as pastas sincronizadas param até você entrar de novo.",
+  "@accountLogoutMessage": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "accountLogoutConfirm": "Sair",
+  "prefsTheme": "Tema",
+  "prefsThemeSystem": "Automático",
+  "prefsThemeLight": "Claro",
+  "prefsThemeDark": "Escuro",
+  "prefsLanguage": "Idioma",
+  "prefsLanguageSystem": "Automático",
+  "prefsLanguagePt": "Português",
+  "prefsLanguageEn": "English",
+  "filesRoot": "Arquivos do servidor",
+  "filesOpening": "Abrindo {name}",
+  "@filesOpening": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesNoAppToOpen": "Nenhum app deste celular abre \"{name}\".",
+  "@filesNoAppToOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesCannotOpen": "Não foi possível abrir \"{name}\".",
+  "@filesCannotOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesCannotDownload": "Não foi possível baixar \"{name}\". {error}",
+  "@filesCannotDownload": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "filesLoadFailed": "Não foi possível abrir esta pasta. {error}",
+  "@filesLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "filesEmpty": "Esta pasta está vazia.",
+  "filesSharedBy": "Compartilhada por {owner}",
+  "@filesSharedBy": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "filesChangedHere": "Você alterou \"{name}\" neste celular.",
+  "@filesChangedHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesChangedHereHint": "A cópia aberta aqui é temporária. Sem enviar, a alteração não chega ao servidor nem aos seus outros aparelhos.",
+  "filesSendBack": "Enviar ao servidor",
+  "filesSendBackDone": "\"{name}\" foi atualizado no servidor.",
+  "@filesSendBackDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesSendBackFailed": "Não foi possível enviar \"{name}\". {error}",
+  "@filesSendBackFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shareOneBody": "{owner} compartilhou “{name}” com você.",
+  "@shareOneBody": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareManyBody": "{count, plural, =0{{count} itens novos foram compartilhados com você.} =1{1 item novo foi compartilhado com você.} other{{count} itens novos foram compartilhados com você.}}",
+  "@shareManyBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareOpen": "Ver",
+  "ignoredTitle": "Itens ignorados",
+  "ignoredAdvanced": "Opções avançadas",
+  "ignoredHelp": "Um item por linha. Exemplos: *.tmp ignora todo arquivo .tmp; node_modules deixa de fora essa pasta onde ela estiver. Vale para a pasta em todos os aparelhos. Nada é apagado: o que for ignorado só para de sincronizar.",
+  "ignoredLabel": "Itens ignorados",
+  "ignoredBadLine": "O celular não entende esta linha: {line}",
+  "@ignoredBadLine": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "ignoredSave": "Salvar",
+  "ignoreUnsupported": "A linha \"{line}\" de Itens ignorados não funciona no celular, então esta pasta não sincroniza aqui até ela ser mudada. Nada foi enviado nem apagado.",
+  "@ignoreUnsupported": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsTitle": "Conflitos",
+  "conflictsIntro": "O mesmo arquivo foi alterado em dois lugares antes de sincronizar, então as duas versões foram guardadas. Escolha com qual ficar.",
+  "conflictsEmpty": "Nenhum conflito nesta pasta.",
+  "conflictsCurrent": "Versão atual",
+  "conflictsCopy": "Cópia em conflito",
+  "conflictsMissing": "O arquivo original não existe mais.",
+  "conflictsUnreadable": "Não foi possível ler a cópia.",
+  "conflictsSide": "Alterado em {date} · {size}",
+  "@conflictsSide": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsKeepCurrent": "Ficar com a atual",
+  "conflictsKeepCopy": "Ficar com a cópia",
+  "conflictsKeepCurrentTitle": "Ficar com a versão atual?",
+  "conflictsKeepCopyTitle": "Ficar com a cópia em conflito?",
+  "conflictsKeepCurrentMessage": "A cópia em conflito de \"{name}\" sai da pasta e fica guardada em Versões antigas. A versão atual continua como está.",
+  "@conflictsKeepCurrentMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsKeepCopyMessage": "A cópia em conflito passa a ser a versão atual de \"{name}\". A versão atual de agora fica guardada em Versões antigas.",
+  "@conflictsKeepCopyMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsResolved": "Conflito de \"{name}\" resolvido.",
+  "@conflictsResolved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsTitle": "Versões antigas",
+  "versionsEmpty": "Nenhuma versão antiga nesta pasta. Elas aparecem quando um arquivo é alterado ou apagado.",
+  "versionsSearch": "Procurar por nome",
+  "versionsNoMatch": "Nenhum arquivo com esse nome.",
+  "versionsCount": "{count, plural, =0{{count} versões} =1{1 versão} other{{count} versões}}",
+  "@versionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionsDeleted": "apagado da pasta",
+  "versionsRestoreTitle": "Restaurar esta versão?",
+  "versionsRestoreMessage": "\"{name}\" volta a ser como era em {date}. O conteúdo de agora fica guardado como versão antiga.",
+  "@versionsRestoreMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "versionsRestored": "\"{name}\" restaurado.",
+  "@versionsRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loginSubtitle": "Entre com a conta do seu servidor.",
+  "loginServerLabel": "Endereço do servidor",
+  "loginServerRequired": "Informe o endereço do servidor.",
+  "loginUserLabel": "Usuário",
+  "loginUserRequired": "Informe o usuário.",
+  "loginPasswordLabel": "Senha",
+  "loginShowPassword": "Mostrar senha",
+  "loginHidePassword": "Esconder senha",
+  "loginPasswordRequired": "Informe a senha.",
+  "loginSubmit": "Entrar",
+  "loginBadCredentials": "Usuário ou senha incorretos.",
+  "loginCannotConnect": "Não foi possível conectar ao servidor. Confira o endereço e a rede e tente de novo.",
+  "loginOpening": "Abrindo sua sessão…",
+  "loginOpeningAt": "em {server}",
+  "@loginOpeningAt": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "loginSlowServer": "O servidor está demorando para responder.",
+  "loginReopenHint": "Confira a rede. Enquanto isso, o backup em segundo plano continua tentando sozinho.",
+  "loginOtherAccount": "Entrar com outra conta",
+  "sessionReopenFailed": "Não foi possível conectar a {server}. Sua sessão continua salva.",
+  "@sessionReopenFailed": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "loginPlainHttpWarning": "Sem criptografia: a senha atravessaria a internet aberta. Use https://.",
+  "phoneTitle": "Arquivos",
+  "phoneEmpty": "Nenhuma pasta sincronizada neste celular ainda.\n\nO que você sincronizar aqui fica disponível mesmo sem internet. As pastas da sua conta que não estão aqui ficam em Outros aparelhos.",
+  "phoneFolderEmpty": "Nenhum arquivo nesta pasta, neste celular.",
+  "phoneFolderLoadFailed": "Não foi possível ler esta pasta do celular. {error}",
+  "@phoneFolderLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneNeedsAccess": "Para mostrar os arquivos desta pasta, o app precisa do acesso a todos os arquivos do celular.",
+  "phoneOpenFolder": "Abrir \"{name}\" neste celular",
+  "@phoneOpenFolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneStopHere": "Parar de sincronizar neste celular",
+  "phoneStopHereTitle": "Parar de sincronizar neste celular?",
+  "phoneStopHereMessage": "\"{name}\" deixa de sincronizar neste celular e volta para Outros aparelhos. Nenhum arquivo é apagado — nem os que já estão aqui, nem os do servidor, nem nos seus outros aparelhos.",
+  "@phoneStopHereMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneStopHereConfirm": "Parar aqui",
+  "phoneStopHereDone": "\"{name}\" não sincroniza mais neste celular.",
+  "@phoneStopHereDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneRemoveFromServer": "Remover a pasta da sincronização",
+  "phoneItemOptions": "Opções de \"{name}\"",
+  "@phoneItemOptions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneRename": "Renomear",
+  "phoneNewName": "Novo nome",
+  "phoneRenameInvalid": "Use um nome sem \"/\" e que não comece com ponto.",
+  "phoneRenameExists": "Já existe \"{name}\" aqui.",
+  "@phoneRenameExists": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDelete": "Excluir",
+  "phoneDeleteTitle": "Excluir \"{name}\"?",
+  "@phoneDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDeleteFileMessage": "Sai deste celular e do servidor, onde fica na Lixeira.",
+  "phoneDeleteFolderMessage": "A pasta sai deste celular com tudo o que tem dentro, e do servidor também, onde os arquivos ficam na Lixeira.",
+  "phoneActionFailed": "Não foi possível: {name}",
+  "@phoneActionFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneNestedTitle": "Esta pasta já sincroniza",
+  "phoneNestedMessage": "Ela fica dentro de \"{name}\" (ou contém essa pasta), que já sincroniza neste celular. Tudo o que está nela já vai para o servidor por \"{name}\". Duas sincronizações na mesma pasta mandariam cada arquivo para dois lugares, e uma exclusão voltaria pela outra.",
+  "@phoneNestedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneNestedOk": "Entendi",
+  "phoneAdd": "Adicionar",
+  "phoneNewFolder": "Nova pasta",
+  "phoneNewFile": "Novo arquivo",
+  "phoneNewFileDefault": "Novo arquivo.txt",
+  "phoneCreate": "Criar",
+  "phoneCopying": "Copiando para a pasta…",
+  "phoneCopyFiles": "Copiar arquivos para cá",
+  "phoneCopyFolder": "Copiar uma pasta para cá",
+  "phoneCopyHint": "Uma cópia — o original fica onde está. Vai para o servidor na sincronização.",
+  "phoneCopied": "{count, plural, =0{{count} itens copiados} =1{1 item copiado} other{{count} itens copiados}}. Sincronizando…",
+  "@phoneCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneCopyIntoItself": "Não dá para copiar uma pasta para dentro dela mesma.",
+  "phoneName": "Nome",
+  "syncTitle": "Outros aparelhos",
+  "syncAllNow": "Sincronizar tudo agora",
+  "syncNewFolder": "Nova pasta",
+  "syncNewFolderTooltip": "Sincronizar uma pasta deste celular",
+  "syncLoadFailed": "Não foi possível carregar as pastas. {error}",
+  "@syncLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFolderResult": "{name}: {result}",
+  "@syncFolderResult": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFolderDenied": "\"{name}\": {reason}",
+  "@syncFolderDenied": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFolderFailed": "Não foi possível sincronizar \"{name}\". {error}",
+  "@syncFolderFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAllFailed": "Não foi possível sincronizar. {error}",
+  "@syncAllFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAllDoneNothing": "Sincronização concluída. Já estava tudo em dia.",
+  "syncAllDone": "{count, plural, =0{Sincronização concluída: {count} arquivos.} =1{Sincronização concluída: 1 arquivo.} other{Sincronização concluída: {count} arquivos.}}",
+  "@syncAllDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSummaryNothing": "já estava tudo em dia.",
+  "syncSummaryUploaded": "{count, plural, =0{{count} enviados} =1{1 enviado} other{{count} enviados}}",
+  "@syncSummaryUploaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSummaryDownloaded": "{count, plural, =0{{count} recebidos} =1{1 recebido} other{{count} recebidos}}",
+  "@syncSummaryDownloaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSummaryDeletedLocally": "{count, plural, =0{{count} removidos no celular} =1{1 removido no celular} other{{count} removidos no celular}}",
+  "@syncSummaryDeletedLocally": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSummaryDeletedRemotely": "{count, plural, =0{{count} removidos no servidor} =1{1 removido no servidor} other{{count} removidos no servidor}}",
+  "@syncSummaryDeletedRemotely": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSummaryConflicts": "{count, plural, =0{{count} conflitos} =1{1 conflito} other{{count} conflitos}}",
+  "@syncSummaryConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSummaryFailed": "{count, plural, =0{{count} falhas} =1{1 falha} other{{count} falhas}}",
+  "@syncSummaryFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPauseFailed": "Não foi possível pausar \"{name}\". {error}",
+  "@syncPauseFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncResumeFailed": "Não foi possível retomar \"{name}\". {error}",
+  "@syncResumeFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStopTitle": "Parar de sincronizar?",
+  "syncStopMessage": "\"{name}\" deixa de ser sincronizada. Nenhum arquivo é apagado, nem neste celular nem no servidor.",
+  "@syncStopMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStop": "Parar de sincronizar",
+  "syncStopFailed": "Não foi possível parar de sincronizar \"{name}\". {error}",
+  "@syncStopFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPickFolderTitle": "Escolha a pasta do celular para sincronizar",
+  "syncCreateFailed": "Não foi possível criar a pasta. {error}",
+  "@syncCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncInternalStorage": "Armazenamento interno",
+  "syncInProgress": "Sincronizando…",
+  "syncSharedBy": "Compartilhada por {owner}",
+  "@syncSharedBy": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNowTooltip": "Sincronizar \"{name}\" agora",
+  "@syncNowTooltip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncMoreOptionsFor": "Mais opções de \"{name}\"",
+  "@syncMoreOptionsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncResume": "Retomar",
+  "syncPause": "Pausar",
+  "syncOpenTrash": "Abrir Lixeira",
+  "syncNewFolderTitle": "Nova pasta sincronizada",
+  "syncOnPhone": "No celular",
+  "syncNameLabel": "Nome",
+  "syncServerFolderLabel": "Pasta no servidor",
+  "syncServerFolderHint": "ex: Fotos",
+  "syncServerFolderHelper": "Dentro de \"Meus arquivos\". É criada se não existir.",
+  "syncModeLabel": "Modo",
+  "syncCreate": "Criar",
+  "syncDeviceWord": "celular",
+  "statusDiskMissing": "Disco ausente",
+  "statusPaused": "Pausada",
+  "statusWaitingFirst": "Aguardando a primeira sincronização",
+  "statusLastFailed": "Erro na última sincronização",
+  "statusUpToDate": "Em dia",
+  "updateAvailable": "Nova versão {version} disponível.",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateInstallerFailed": "O instalador não abriu: {message}",
+  "@updateInstallerFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDownloadFailed": "Não foi possível baixar. {error}",
+  "@updateDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "updateAction": "Atualizar",
+  "storageAccessTitle": "Permitir acesso às pastas",
+  "storageAccessMessage": "Para sincronizar uma pasta do celular — inclusive a da câmera — o Android pede a permissão \"Acesso a todos os arquivos\".\n\nNa tela que vai abrir, ligue a opção para o File Browser Sync e volte para o app.",
+  "storageAccessOpenSettings": "Abrir ajustes",
+  "storageAccessDenied": "Sem permissão para ler a pasta do celular. Permita \"Acesso a todos os arquivos\" para o File Browser Sync nos ajustes do Android.",
+  "syncHereDone": "\"{name}\" agora sincroniza neste celular.",
+  "@syncHereDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncHereFailed": "Não foi possível sincronizar \"{name}\" neste celular. {error}",
+  "@syncHereFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncHerePickFolder": "Escolha onde guardar \"{name}\" neste celular.",
+  "@syncHerePickFolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncHereMeasuring": "Vendo o tamanho no servidor…",
+  "syncHereServerSize": "São {size} em {count, plural, =0{{count} arquivos} =1{1 arquivo} other{{count} arquivos}}, e tudo isso vai ser baixado para este celular.",
+  "@syncHereServerSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncHereServerSizePartial": "São mais de {size} (mais de {count, plural, =0{{count} arquivos} =1{1 arquivo} other{{count} arquivos}}), e tudo isso vai ser baixado para este celular.",
+  "@syncHereServerSizePartial": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResumeDone": "Sincronização de \"{name}\" retomada: {count, plural, =0{{count} arquivos já estavam} =1{1 arquivo já estava} other{{count} arquivos já estavam}} em dia. Nada foi apagado.",
+  "@syncResumeDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResumeChecked": "{count, plural, =0{{count} arquivos serão conferidos} =1{1 arquivo será conferido} other{{count} arquivos serão conferidos}}.",
+  "@syncResumeChecked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncScanning": "Procurando pastas que já sincronizavam neste celular…",
+  "syncResumeHere": "Retomar aqui",
+  "syncFoundHere": "Já sincronizava aqui: {path}",
+  "@syncFoundHere": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFolderInUseTitle": "Esta pasta do celular já está em uso",
+  "syncFolderInUseMessage": "Ela já sincroniza com \"{other}\". Duas sincronizações na mesma pasta podem misturar e duplicar arquivos.",
+  "@syncFolderInUseMessage": {
+    "placeholders": {
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFolderOtherName": "outra pasta da sua conta",
+  "syncMarkedForOtherTitle": "Esta pasta é de outra sincronização",
+  "syncMarkedForOtherMessage": "Ela já foi sincronizada com \"{other}\". Continuar vai misturar as duas.",
+  "@syncMarkedForOtherMessage": {
+    "placeholders": {
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "syncOtherServerTitle": "Esta pasta veio de outro servidor",
+  "syncOtherServerMessage": "Ela foi sincronizada com {server}. Continuar começa do zero, sem aproveitar o que já está aqui.",
+  "@syncOtherServerMessage": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLinkAnyway": "Usar mesmo assim",
+  "statusWaitingConnection": "Aguardando conexão",
+  "syncOffline": "Sem conexão com o servidor. A sincronização continua quando ela voltar.",
+  "syncAllProblem": "Não sincronizou tudo em: {folders}. {reason}",
+  "@syncAllProblem": {
+    "placeholders": {
+      "folders": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "activityQueued": "Na fila",
+  "activityUploading": "Enviando {file}",
+  "@activityUploading": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDownloading": "Recebendo {file}",
+  "@activityDownloading": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "activityAmount": "{done} de {total}",
+  "@activityAmount": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "transferChannel": "Sincronização em andamento",
+  "updateDownloading": "Baixando a versão {version}…",
+  "@updateDownloading": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDownloadingPct": "Baixando a versão {version}… {percent}%",
+  "@updateDownloadingPct": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "transferDoneTitle": "Sincronização concluída",
+  "transferDoneSent": "Enviado: {name}",
+  "@transferDoneSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "transferDoneReceived": "Recebido: {name}",
+  "@transferDoneReceived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "transferDoneMany": "{count} arquivos sincronizados",
+  "@transferDoneMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashTitle": "Lixeira",
+  "trashEmptyTooltip": "Esvaziar lixeira",
+  "trashLoadFailed": "Não foi possível carregar a lixeira. {error}",
+  "@trashLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "trashNothingHere": "A lixeira está vazia. Quando você apagar um arquivo — no celular, em outro aparelho ou na web —, ele aparece aqui e pode ser restaurado.",
+  "trashRestore": "Restaurar",
+  "trashRestored": "\"{name}\" restaurado.",
+  "@trashRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trashPurge": "Excluir definitivamente",
+  "trashPurgeTitle": "Excluir definitivamente?",
+  "trashPurgeMessage": "\"{name}\" e todas as versões guardadas dele serão excluídos definitivamente. Isso não pode ser desfeito.",
+  "@trashPurgeMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trashPurged": "\"{name}\" excluído definitivamente.",
+  "@trashPurged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trashEmptyTitle": "Esvaziar a lixeira?",
+  "trashEmptyMessage": "{count, plural, =1{O arquivo da lixeira será excluído definitivamente. Isso não pode ser desfeito. Versões antigas de arquivos que ainda existem continuam guardadas.} other{Os {count} arquivos da lixeira serão excluídos definitivamente. Isso não pode ser desfeito. Versões antigas de arquivos que ainda existem continuam guardadas.}}",
+  "@trashEmptyMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashEmptyConfirm": "Esvaziar",
+  "trashEmptied": "Lixeira esvaziada.",
+  "trashDeletedAt": "apagado {when}",
+  "@trashDeletedAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "trashQuotaWarning": "Sua cota está quase cheia (usa {used} de {total}). A Lixeira continua ocupando espaço: esvazie-a ou exclua definitivamente o que não precisa mais.",
+  "@trashQuotaWarning": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "trashRuleByAdmin": "{rule} Definido pelo administrador.",
+  "@trashRuleByAdmin": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  }
+}

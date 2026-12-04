@@ -1,0 +1,43 @@
+{
+  "trashTitle": "Lixeira",
+  "trashEmptyTooltip": "Esvaziar lixeira",
+  "trashLoadFailed": "Não foi possível carregar a lixeira. {error}",
+  "@trashLoadFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "trashNothingHere": "A lixeira está vazia. Quando você apagar um arquivo — no celular, em outro aparelho ou na web —, ele aparece aqui e pode ser restaurado.",
+  "trashRestore": "Restaurar",
+  "trashRestored": "\"{name}\" restaurado.",
+  "@trashRestored": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "trashPurge": "Excluir definitivamente",
+  "trashPurgeTitle": "Excluir definitivamente?",
+  "trashPurgeMessage": "\"{name}\" e todas as versões guardadas dele serão excluídos definitivamente. Isso não pode ser desfeito.",
+  "@trashPurgeMessage": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "trashPurged": "\"{name}\" excluído definitivamente.",
+  "@trashPurged": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "trashEmptyTitle": "Esvaziar a lixeira?",
+  "trashEmptyMessage": "{count, plural, =1{O arquivo da lixeira será excluído definitivamente. Isso não pode ser desfeito. Versões antigas de arquivos que ainda existem continuam guardadas.} other{Os {count} arquivos da lixeira serão excluídos definitivamente. Isso não pode ser desfeito. Versões antigas de arquivos que ainda existem continuam guardadas.}}",
+  "@trashEmptyMessage": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "trashEmptyConfirm": "Esvaziar",
+  "trashEmptied": "Lixeira esvaziada.",
+  "trashDeletedAt": "apagado {when}",
+  "@trashDeletedAt": {
+    "placeholders": { "when": { "type": "String" } }
+  },
+  "trashQuotaWarning": "Sua cota está quase cheia (usa {used} de {total}). A Lixeira continua ocupando espaço: esvazie-a ou exclua definitivamente o que não precisa mais.",
+  "@trashQuotaWarning": {
+    "placeholders": { "used": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "trashRuleByAdmin": "{rule} Definido pelo administrador.",
+  "@trashRuleByAdmin": {
+    "placeholders": { "rule": { "type": "String" } }
+  }
+}
