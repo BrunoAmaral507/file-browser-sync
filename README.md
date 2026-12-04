@@ -95,18 +95,22 @@ deleted"; the disk monitor records it and tells the administrator.
 
 ## Running the server
 
-Docker is all you need — the frontend, the backend and Syncthing are compiled
-inside the image, at pinned versions (Node 24, Go 1.26).
+Docker is all you need. `compose.yaml` uses the ready-made image from Docker Hub
+([`brunoamaral507/file-browser-sync`](https://hub.docker.com/r/brunoamaral507/file-browser-sync),
+linux/amd64):
 
 ```bash
-docker compose up -d --build     # first run: about 3 minutes
+docker compose up -d
 docker compose logs -f
 ```
 
-**Without compiling:** the same image is on Docker Hub
-([`brunoamaral507/file-browser-sync`](https://hub.docker.com/r/brunoamaral507/file-browser-sync),
-linux/amd64). In `compose.yaml`, set `image: brunoamaral507/file-browser-sync:1.0.0`,
-remove the `build: .` line, and run `docker compose up -d`.
+**To compile it yourself** instead, from this folder:
+`docker compose up -d --build` (about 3 minutes the first time; the frontend,
+the backend and Syncthing are built inside Docker, at pinned versions — Node
+24, Go 1.26).
+
+**To update:** change the version on the `image:` line of `compose.yaml`, then
+`docker compose pull && docker compose up -d`.
 
 The UI lives at **http://127.0.0.1:8880** (or the host's address on your
 network).

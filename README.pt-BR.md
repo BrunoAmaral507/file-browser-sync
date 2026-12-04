@@ -100,18 +100,22 @@ monitor de disco registra e avisa o administrador.
 
 ## Rodando o servidor
 
-Só o Docker é necessário — o frontend, o backend e o Syncthing são compilados
-dentro da imagem, com versões fixadas (Node 24, Go 1.26).
+Só o Docker é necessário. O `compose.yaml` usa a imagem pronta do Docker Hub
+([`brunoamaral507/file-browser-sync`](https://hub.docker.com/r/brunoamaral507/file-browser-sync),
+linux/amd64):
 
 ```bash
-docker compose up -d --build     # primeira vez: cerca de 3 minutos
+docker compose up -d
 docker compose logs -f
 ```
 
-**Sem compilar:** a mesma imagem está no Docker Hub
-([`brunoamaral507/file-browser-sync`](https://hub.docker.com/r/brunoamaral507/file-browser-sync),
-linux/amd64). No `compose.yaml`, troque para `image: brunoamaral507/file-browser-sync:1.0.0`,
-apague a linha `build: .` e rode `docker compose up -d`.
+**Para compilar você mesmo**, a partir desta pasta: `docker compose up -d
+--build` (cerca de 3 minutos na primeira vez; o frontend, o backend e o
+Syncthing são compilados dentro do Docker, com versões fixadas — Node 24, Go
+1.26).
+
+**Para atualizar:** troque a versão na linha `image:` do `compose.yaml` e rode
+`docker compose pull && docker compose up -d`.
 
 A interface fica em **http://127.0.0.1:8880** (ou no endereço da máquina na
 sua rede).
