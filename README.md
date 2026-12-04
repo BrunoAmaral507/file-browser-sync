@@ -1,101 +1,106 @@
 # File Browser Sync
 
-**English** · [Português](README.pt-BR.md)
+**Português** · [English](README.en.md)
 
-Your own file server, at home or on a server you rent: open your files in the
-browser, and keep folders of your computer and phone in sync with it. It does
-two things — **manage files and keep them in sync** — and tries to do both well,
-with little memory and CPU.
+O seu próprio servidor de arquivos, em casa ou num servidor alugado: abra seus
+arquivos pelo navegador e mantenha pastas do computador e do celular
+sincronizadas com ele. Faz duas coisas — **gerenciar arquivos e mantê-los
+sincronizados** — e procura fazer as duas bem, gastando pouca memória e CPU.
 
-- **Your files stay files.** They live in ordinary folders on your disks, never
-  inside a database. The same folders can be shared over Samba, backed up with
-  any tool, or used by other programs at the same time.
-- **The web** lets you browse, upload, preview, search and share — with people
-  of the same server or with a public link.
-- **The computer app** (Windows and Linux) keeps the folders you choose in sync
-  both ways, in the background, sending only the parts of a file that changed.
-- **The Android app** syncs **any folder of the phone you pick**, both ways — not
-  just the camera — including big files that resume where they stopped.
-- **Nothing gets lost by accident:** deleting goes to a Trash, overwriting keeps
-  the old version, and a disk that goes missing pauses sync instead of being
-  read as "everything was deleted".
-- **One container** runs it all: the web, the API and the sync engine.
+- **Seus arquivos continuam sendo arquivos.** Ficam em pastas comuns nos seus
+  discos, nunca dentro de um banco de dados. As mesmas pastas podem ser
+  compartilhadas por Samba, copiadas por qualquer ferramenta de backup ou usadas
+  por outros programas ao mesmo tempo.
+- **A web** permite navegar, enviar, visualizar, buscar e compartilhar — com
+  pessoas do mesmo servidor ou por link público.
+- **O app do computador** (Windows e Linux) mantém as pastas que você escolher
+  sincronizadas nos dois sentidos, em segundo plano, enviando só as partes do
+  arquivo que mudaram.
+- **O app do Android** sincroniza **qualquer pasta do celular que você
+  escolher**, nos dois sentidos — não só a câmera —, inclusive arquivos grandes,
+  que continuam de onde pararam.
+- **Nada se perde por engano:** excluir vai para a Lixeira, sobrescrever guarda a
+  versão anterior, e um disco que some pausa a sincronização em vez de ser lido
+  como "apagaram tudo".
+- **Um contêiner só** roda tudo: a web, a API e o motor de sincronização.
 
-**Status: 1.0.** In daily use on a home server with Windows, Linux and Android
-clients. It is a small project: keep a copy of your files outside it (see
-*Backups* below) and report problems through the issue tracker. Security
-reports: see [SECURITY.md](SECURITY.md).
+**Situação: 1.0.** Em uso diário num servidor doméstico, com clientes Windows,
+Linux e Android. É um projeto pequeno: mantenha uma cópia dos seus arquivos fora dele
+(veja *Backups* abaixo) e relate problemas pelas issues. Falhas de segurança:
+veja [SECURITY.md](SECURITY.md).
 
 ---
 
-## How it works
+## Como funciona
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│  Server — a single container                                     │
+│  Servidor — um único container                                   │
 │                                                                  │
-│   filebrowser (Go + bbolt)  ──►  Syncthing (hidden sidecar)      │
-│   web, API, quotas, versions     REST API on a unix socket       │
+│   filebrowser (Go + bbolt)  ──►  Syncthing (sidecar oculto)      │
+│   web, API, cotas, versões       API REST num socket unix        │
 │                 │                                                │
-│                 └──►  real files in /srv (disks under /mnt)      │
+│                 └──►  arquivos reais em /srv (discos em /mnt)    │
 └──────────────────────────────────────────────────────────────────┘
         ▲                      ▲                        ▲
         │ HTTP                 │ Syncthing (P2P)        │ HTTP
-     browser               desktop app               Android app
-     (Vue 3)          (Flutter + local Syncthing)  (Flutter, polling)
+     navegador             app desktop               app Android
+     (Vue 3)          (Flutter + Syncthing local)  (Flutter, polling)
 ```
 
-**Syncthing** is the sync engine, and it stays out of sight: it is never
-imported as a library, always run as a subprocess behind its local REST API.
-None of its vocabulary (devices, folder IDs, indexes) reaches the user — the
-product translates all of it into its own folders, devices, progress and
-conflicts.
+O **Syncthing** é o motor de sincronização, e fica fora de vista: nunca é
+importado como biblioteca, sempre roda como subprocesso atrás da API REST local
+dele. Nada do vocabulário dele (dispositivos, IDs de pasta, índices) chega ao
+usuário — o produto traduz tudo para pastas, dispositivos, progresso e
+conflitos próprios.
 
-The **desktop app** runs its own Syncthing and syncs for real, peer to peer with
-the server. The **Android app** runs no Syncthing: it syncs through the
-product's own API (upload and polling, comparing snapshots), with the same
-folder model and the same modes.
+O **app desktop** roda o seu próprio Syncthing e sincroniza de verdade, P2P com
+o servidor. O **app Android** não roda Syncthing: sincroniza pela API do próprio
+produto (upload e polling, comparando snapshots), com o mesmo modelo de pastas e
+os mesmos modos.
 
-## Features
+## Recursos
 
-**Files (web)** — browse, upload (resumable, over tus), search, preview. Public
-links with a password. Share a folder or a single file **with people and
-groups**: whatever is shared with you shows up among your own files as an
-ordinary folder, and counts against the quota of whoever shared it.
+**Arquivos (web)** — navegar, enviar (retomável, via tus), buscar,
+pré-visualizar. Links públicos com senha. Compartilhar uma pasta ou um arquivo
+**com pessoas e grupos**: o que compartilham com você aparece entre os seus
+próprios arquivos como uma pasta comum, e conta na cota de quem compartilhou.
 
-**Sync** — folders in three modes (two-way, send-only, receive-only). Device
-pairing uses a short-lived opaque code: the real Device ID is never exposed.
-Real transfer progress, conflict resolution, per-subfolder "don't download on
-this computer", and **on-demand files** (only what you open gets downloaded).
+**Sincronização** — pastas em três modos (bidirecional, somente envio, somente
+recepção). O pareamento de dispositivo usa um código opaco de curta duração: o
+Device ID real nunca é exposto. Progresso real de transferência, resolução de
+conflitos, "não baixar neste computador" por subpasta e **arquivos sob demanda**
+(só o que você abrir é baixado).
 
-**Versions and Trash** — every deletion goes to the Trash, including outside
-synced folders. How much is kept is the administrator's policy (per file, by
-age, by bytes, by percentage of the quota), not the folder's. Every destructive
-write through the API archives first — and fails rather than overwriting
-something it could not version.
+**Versões e Lixeira** — toda exclusão vai para a Lixeira, inclusive fora de
+pastas sincronizadas. Quanto se guarda é política do administrador (por arquivo,
+por idade, por bytes, por porcentagem da cota), não da pasta. Toda escrita
+destrutiva pela API arquiva antes — e falha em vez de sobrescrever algo que não
+conseguiu versionar.
 
-**Quotas** — per user, enforced in the application and never by the filesystem.
-Incoming data from Syncthing is checked **file by file before it downloads**: a
-file that would not fit is refused, instead of blowing past the quota and
-complaining afterwards.
+**Cotas** — por usuário, aplicadas na aplicação e nunca pelo sistema de
+arquivos. O que chega pelo Syncthing é conferido **arquivo por arquivo antes de
+baixar**: o que não couber é recusado, em vez de estourar a cota e reclamar
+depois.
 
-**Administration** — users, groups, quotas, retention, an audit trail of every
-sync mutation, alerts for unmounted disks, and a daily **automatic backup** (the
-database, Syncthing's identity and the settings, with rotation — **not** the
-users' files, which live on the disks and need a copy of their own).
+**Administração** — usuários, grupos, cotas, retenção, auditoria de toda mutação
+de sincronização, alertas de disco desmontado e **backup automático** diário (o
+banco, a identidade do Syncthing e as configurações, com rotação — **não** os
+arquivos dos usuários, que ficam nos discos e precisam de uma cópia à parte).
 
-**Apps** — desktop for Windows and Linux (tray icon, keeps syncing with the
-window closed, starts with the system, bundled Syncthing, new-version notice and
-in-app update) and Android (phone folders — syncing folders is all it does).
-The server itself hands out the installers, on its Devices page.
+**Apps** — desktop para Windows e Linux (ícone na área de notificação, segue
+sincronizando com a janela fechada, inicia com o sistema, Syncthing embutido,
+aviso e instalação de versão nova) e Android (pastas do aparelho — ele
+sincroniza pastas, e só). O próprio servidor entrega os instaladores, na tela
+Dispositivos.
 
-**Guards against data loss** — a folder missing its `.stfolder` marker (an
-external disk that went away) is paused rather than read as "everything was
-deleted"; the disk monitor records it and tells the administrator.
+**Proteções contra perda** — uma pasta sem o marcador `.stfolder` (um disco
+externo que sumiu) é pausada em vez de interpretada como "apagaram tudo"; o
+monitor de disco registra e avisa o administrador.
 
-## Running the server
+## Rodando o servidor
 
-Docker is all you need. `compose.yaml` uses the ready-made image from Docker Hub
+Só o Docker é necessário. O `compose.yaml` usa a imagem pronta do Docker Hub
 ([`brunoamaral507/file-browser-sync`](https://hub.docker.com/r/brunoamaral507/file-browser-sync),
 linux/amd64):
 
@@ -104,166 +109,169 @@ docker compose up -d
 docker compose logs -f
 ```
 
-**To compile it yourself** instead, from this folder:
-`docker compose up -d --build` (about 3 minutes the first time; the frontend,
-the backend and Syncthing are built inside Docker, at pinned versions — Node
-24, Go 1.26).
+**Para compilar você mesmo**, a partir desta pasta: `docker compose up -d
+--build` (cerca de 3 minutos na primeira vez; o frontend, o backend e o
+Syncthing são compilados dentro do Docker, com versões fixadas — Node 24, Go
+1.26).
 
-**To update:** change the version on the `image:` line of `compose.yaml`, then
+**Para atualizar:** troque a versão na linha `image:` do `compose.yaml` e rode
 `docker compose pull && docker compose up -d`.
 
-The UI lives at **http://127.0.0.1:8880** (or the host's address on your
-network).
+A interface fica em **http://127.0.0.1:8880** (ou no endereço da máquina na
+sua rede).
 
-**First sign-in:** the first boot creates an `admin` account with a random
-password and prints it once in the log (`docker compose logs | grep -i
-password`). Change it in the web UI right away. To choose them yourself, set
-`FB_USERNAME`/`FB_PASSWORD` in `compose.yaml` *before* the first boot (at least
-12 characters; afterwards they are ignored).
+**Primeiro acesso:** a primeira inicialização cria a conta `admin` com uma senha
+aleatória e a mostra uma vez no log (`docker compose logs | grep -i password`).
+Troque-a pela web logo em seguida. Para escolher usuário e senha, preencha
+`FB_USERNAME`/`FB_PASSWORD` no `compose.yaml` *antes* da primeira vez (mínimo
+de 12 caracteres; depois disso eles são ignorados).
 
-Everything the server keeps lives in plain folders under `./data`: the
-settings, the database holding Syncthing's identity, and the users' files.
-Point any of them at an external disk by editing the left-hand side of the
-mount in `compose.yaml` (`/mnt/photos:/srv`, say), and set `TZ` there to the
-zone your computers use — old versions and conflict copies are named after the
-local time, so a different zone produces two names for the same version.
+Tudo o que o servidor guarda vive em pastas comuns sob `./data`: as
+configurações, o banco com a identidade do Syncthing e os arquivos dos usuários.
+Aponte qualquer uma delas para um disco externo editando o lado esquerdo do
+mount no `compose.yaml` (`/mnt/fotos:/srv`, por exemplo), e ajuste o `TZ` ali
+para o fuso dos seus computadores — as versões antigas e as cópias de conflito
+são nomeadas pela hora local, então um fuso diferente gera dois nomes para a
+mesma versão.
 
-Those folders have to be writable by UID 1000, the user the image runs as. That
-is already true when you deploy as the host's first account; otherwise run
-`sudo chown -R 1000:1000 data` once.
+Essas pastas precisam ser graváveis pelo UID 1000, o usuário com que a imagem
+roda. Isso já vale quando você faz o deploy com a primeira conta da máquina;
+caso contrário, rode `sudo chown -R 1000:1000 data` uma vez.
 
 ### Backups
 
-The server backs itself up every day to `./backups`: the database, Syncthing's
-identity and the settings. **Not the users' files**: those live on your disks
-and need a copy of their own (another disk, another machine). Point
-`./backups` at **another** disk too — a backup on the disk that failed is not a
-backup. Versions and the Trash protect against mistakes, not against a dead
-disk.
+O servidor faz backup de si mesmo todo dia em `./backups`: o banco, a
+identidade do Syncthing e as configurações. **Não os arquivos dos usuários**:
+eles ficam nos seus discos e precisam de uma cópia própria (outro disco, outra
+máquina). Aponte `./backups` para **outro** disco também — backup no disco que
+falhou não é backup. Versões e Lixeira protegem contra engano, não contra disco
+que morre.
 
-### Putting it on the internet
+### Colocando na internet
 
-Expose it **only over HTTPS**, through a reverse proxy (Nginx Proxy Manager,
-Caddy, Traefik) or a tunnel (Cloudflare Tunnel). Then:
+Exponha **só por HTTPS**, por um proxy reverso (Nginx Proxy Manager, Caddy,
+Traefik) ou um túnel (Cloudflare Tunnel). Depois:
 
-- Set `FB_TRUSTED_PROXIES` in `compose.yaml` to the proxy's address. Without
-  it every visitor looks like the proxy, and the login rate limit becomes one
-  bucket shared by everyone.
-- Sync needs nothing else: when the sync port (22000) cannot be reached, the
-  desktop app carries its sync connection inside the same HTTPS address.
-  Opening 22000 on the router is optional (direct is a little faster), and the
-  Android app never needs it: it only speaks HTTPS.
-- The apps never fall back to plain `http://` on their own for a server outside
-  your network, and they warn if you type `http://` for one.
-- Leave sign-up off (the default) unless you want strangers creating accounts,
-  and leave the command runner off (also the default).
+- Preencha `FB_TRUSTED_PROXIES` no `compose.yaml` com o endereço do proxy. Sem
+  isso todo visitante parece ser o proxy, e o limite de tentativas de login vira
+  um balde só, dividido por todo mundo.
+- A sincronização não precisa de mais nada: quando a porta de sync (22000) não
+  é alcançável, o app do computador leva a conexão de sincronização por dentro
+  do mesmo endereço HTTPS. Abrir a 22000 no roteador é opcional (direto é um
+  pouco mais rápido), e o Android nunca precisa dela: ele só fala HTTPS.
+- Os apps nunca caem sozinhos para `http://` puro com um servidor fora da sua
+  rede, e avisam se você digitar `http://` para um.
+- Deixe o cadastro desligado (o padrão), a menos que queira desconhecidos
+  criando contas, e o executor de comandos também desligado (o padrão).
 
-## Getting the apps
+## Instalando os apps
 
-The server hands out the installers on its **Devices** page, and the apps look
-for new versions there: they never talk to anything but your server. To fill
-that page, download the installers from this repository's **Releases** into
-`dist/apps/`, next to `compose.yaml` (no restart needed):
+O servidor oferece os instaladores na página **Dispositivos**, e os apps
+procuram versão nova ali: eles nunca falam com nada além do seu servidor. Para
+preencher essa página, baixe os instaladores da página **Releases** deste
+repositório para `dist/apps/`, ao lado do `compose.yaml` (não precisa
+reiniciar):
 
-| App | File |
+| App | Arquivo |
 |---|---|
-| Android | `file-browser-sync-<version>.apk` |
-| Windows | `File-Browser-Sync-<version>-setup.exe` |
-| Linux | `file-browser-sync_<version>_amd64.deb` or `File-Browser-Sync-<version>-x86_64.AppImage` |
+| Android | `file-browser-sync-<versão>.apk` |
+| Windows | `File-Browser-Sync-<versão>-setup.exe` |
+| Linux | `file-browser-sync_<versão>_amd64.deb` ou `File-Browser-Sync-<versão>-x86_64.AppImage` |
 
-On Android, allow installing from your browser or file manager when asked, and
-then "All files access" for the folders you sync. On Windows the installer is
-per user and needs no administrator rights. Every later version is offered
-inside the apps, one tap away.
+No Android, permita instalar pelo navegador ou gerenciador de arquivos quando
+ele pedir e depois "Acesso a todos os arquivos" para as pastas que sincronizar.
+No Windows o instalador é por usuário e não pede administrador. As versões
+seguintes aparecem dentro dos apps, a um toque.
 
-## The apps
+## Os apps
 
-A Flutter workspace under `apps/` (a Dart native workspace, no Melos): shared
-`packages/` plus `apps/desktop` (Windows and Linux) and `apps/mobile` (Android).
+Um workspace Flutter em `apps/` (workspace nativo do Dart, sem Melos): os
+`packages/` compartilhados mais `apps/desktop` (Windows e Linux) e `apps/mobile`
+(Android).
 
 ```bash
-# the Syncthing binary the desktop app bundles
+# o binário do Syncthing que o app desktop embute
 scripts/build-syncthing.sh                      # Linux
-powershell -File scripts\build-syncthing.ps1    # Windows (builds in a Go container)
+powershell -File scripts\build-syncthing.ps1    # Windows (compila num container Go)
 
-# packages
+# pacotes
 scripts/package-linux.sh                        # .deb
 scripts/package-linux-appimage.sh               # AppImage
-powershell -File scripts\package-windows.ps1    # .exe installer (Inno Setup)
+powershell -File scripts\package-windows.ps1    # instalador .exe (Inno Setup)
 cd apps/apps/mobile && flutter build apk --release
 
-scripts/publish-apps.sh                         # publishes to dist/apps (served at /api/apps/)
+scripts/publish-apps.sh                         # publica em dist/apps (servido em /api/apps/)
 ```
 
-One system dependency for the desktop app, because of the keychain:
-`libsecret-1-dev` on Linux, the **ATL** component of Visual Studio on Windows.
+Uma dependência de sistema para o app desktop, por causa do chaveiro:
+`libsecret-1-dev` no Linux, o componente **ATL** do Visual Studio no Windows.
 
-The integration tests talk to a real server rather than a mock, so they are
-skipped by default. To run them, point `FB_TEST_USER` and `FB_TEST_PASSWORD` at
-an account on a server at `localhost:8880` and pass `--run-skipped`.
+Os testes de integração falam com um servidor real, não com um mock, então são
+pulados por padrão. Para rodá-los, aponte `FB_TEST_USER` e `FB_TEST_PASSWORD`
+para uma conta num servidor em `localhost:8880` e passe `--run-skipped`.
 
-## Repository layout
+## Estrutura do repositório
 
 ```
-server/             the server (Go + Vue 3), derived from File Browser — the web
-                    UI, the API and this product's modules: sync/,
-                    syncthingmgr/, quota/, grants/, groups/, sharing/,
-                    retention/, backup/
+server/             o servidor (Go + Vue 3), derivado do File Browser — a web, a
+                    API e os módulos deste produto: sync/, syncthingmgr/,
+                    quota/, grants/, groups/, sharing/, retention/, backup/
 third_party/
-  syncthing/        Syncthing's source at tag v2.1.7, unmodified
-patches/syncthing/  our Syncthing fixes, applied at build time only
-apps/               the Flutter workspace: desktop (Windows/Linux) and Android
-design/tokens/      the single source for the palette (generates the web's CSS
-                    and the apps' Dart)
-scripts/            binary builds, packaging, publishing, restore
-docs/               architecture, roadmap, and one decision per file under
+  syncthing/        o código do Syncthing na tag v2.1.7, sem alterações
+patches/syncthing/  nossas correções no Syncthing, aplicadas só na compilação
+apps/               o workspace Flutter: desktop (Windows/Linux) e Android
+design/tokens/      a fonte única da paleta (gera o CSS da web e o Dart dos apps)
+scripts/            build dos binários, empacotamento, publicação, restauração
+docs/               arquitetura, roadmap e uma decisão por arquivo em
                     docs/decisoes/
-Dockerfile          builds everything (frontend → backend → Syncthing → runtime)
-compose.yaml        the complete server
+Dockerfile          compila tudo (frontend → backend → Syncthing → runtime)
+compose.yaml        o servidor completo
 ```
 
-Documentation: `docs/arquitetura.md` (the overall map), `docs/roadmap.md` (phases
-and acceptance criteria), `docs/decisoes/` (context → decision → why → what was
-rejected), plus `docs/PRODUCT.md`, `docs/DESIGN.md` and
-`docs/PADROES_DO_PROJETO.md`. **Those documents are written in Portuguese**, as
-is the product's user interface; the code and its comments are in English.
+Documentação: `docs/arquitetura.md` (o mapa geral), `docs/roadmap.md` (fases e
+critérios de aceite), `docs/decisoes/` (contexto → decisão → por quê → o que foi
+descartado), mais `docs/PRODUCT.md`, `docs/DESIGN.md` e
+`docs/PADROES_DO_PROJETO.md`. Esses documentos são em português, como a interface
+do produto; o código e os comentários dele são em inglês.
 
-## Origins and licences
+## Origem e licenças
 
-This is an independent project: building it fetches nothing from the
-repositories it started from, and their later releases do not reach it unless
-we bring them in on purpose. It does contain their code, deliberately so — the
-details are in `NOTICE`:
+Este é um projeto independente: a compilação não busca nada nos repositórios de
+onde ele partiu, e as versões novas deles só chegam aqui se trouxermos de
+propósito. Mas ele contém código deles, de propósito — os detalhes estão no
+`NOTICE`:
 
-- **`server/`** is derived from
-  [File Browser](https://github.com/filebrowser/filebrowser) (**Apache-2.0**, see
-  `server/LICENSE`), starting from its July 2026 state. The modifications
-  are substantial: every sync, quota, versioning, sharing and group module, plus
-  the reskinned interface.
-- **`third_party/syncthing/`** is [Syncthing](https://github.com/syncthing/syncthing)
-  at tag `v2.1.7`, **unmodified** (**MPL-2.0**, see
-  `third_party/syncthing/LICENSE`), kept as a fixed copy. Our fixes live
-  outside it as patches under `patches/syncthing/`, applied only while building —
-  the resulting binary identifies itself as `v2.1.7+fbsync<N>g<hash>` (N patches,
-  and which ones — the hash covers their contents). See `patches/syncthing/README.md`.
-- Everything else (the Flutter apps, the scripts, the documentation, the design
-  tokens) is this project's own code, released under the **Apache-2.0** in
-  `LICENSE` at the root — the same licence filebrowser uses, so the whole
-  repository answers to one permissive licence. The files under `third_party/syncthing/`
-  keep their own MPL-2.0, as that licence requires.
+- **`server/`** é derivado do
+  [File Browser](https://github.com/filebrowser/filebrowser) (**Apache-2.0**, ver
+  `server/LICENSE`), partindo do estado dele de julho de 2026. As
+  modificações são substanciais: todos os módulos de sincronização, cotas,
+  versionamento, compartilhamento e grupos, além do reskin da interface.
+- **`third_party/syncthing/`** é o [Syncthing](https://github.com/syncthing/syncthing)
+  na tag `v2.1.7`, **sem alterações** (**MPL-2.0**, ver
+  `third_party/syncthing/LICENSE`), guardado como cópia fixa. As
+  correções nossas vivem fora dele, como patches em `patches/syncthing/`,
+  aplicados apenas durante a compilação — o binário gerado se identifica como
+  `v2.1.7+fbsync<N>g<hash>` (N patches, e quais — o hash cobre o conteúdo deles).
+  Ver `patches/syncthing/README.md`.
+- Todo o resto (os apps Flutter, os scripts, a documentação, os design tokens) é
+  código próprio deste projeto, sob a **Apache-2.0** do `LICENSE` da raiz — a
+  mesma licença do filebrowser, para o repositório inteiro responder a uma única
+  licença permissiva. Os arquivos em `third_party/syncthing/` mantêm a MPL-2.0 deles, como
+  essa licença exige.
 
-"Levia" was this project's placeholder name before "File Browser Sync". Every
-public identifier was renamed away from it: the Dart packages are
-`fbsync_desktop` and `fbsync_mobile`, the binary and the `.deb` package are
-`fbsync_desktop` and `fbsync-desktop`, and the app identity on both Windows and
-Android is `io.github.brunoamaral507.filebrowsersync`. What still carries the old
-abbreviation is internal and invisible: the shared packages `lv_ui`,
-`lv_api_client` and `lv_sync_engine`, and the `Lv*` class prefix.
+"Levia" era o nome placeholder deste projeto antes de "File Browser Sync". Todos
+os identificadores públicos deixaram de usá-lo: os pacotes Dart são
+`fbsync_desktop` e `fbsync_mobile`, o binário e o pacote `.deb` são
+`fbsync_desktop` e `fbsync-desktop`, e a identidade do app no Windows e no
+Android é `io.github.brunoamaral507.filebrowsersync`. O que ainda carrega a
+abreviação antiga é interno e invisível: os pacotes compartilhados `lv_ui`,
+`lv_api_client` e `lv_sync_engine`, e o prefixo de classe `Lv*`.
 
 ---
 
-## Built with AI assistance
+## Feito com auxílio de IA
 
-This project was built with the help of **Claude Opus 5.5**, Anthropic's AI
-model, used for architecture design, implementation, testing and documentation.
-The product decisions, the real-world testing and the final review are human.
+Este projeto foi construído com a ajuda do **Claude Opus 5.5**, o modelo de IA
+da Anthropic, usado no desenho da arquitetura, na implementação, nos testes e na
+documentação. As decisões de produto, os testes no uso real e a revisão final
+são humanos.

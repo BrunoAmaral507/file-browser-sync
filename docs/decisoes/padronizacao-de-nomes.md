@@ -34,10 +34,11 @@ No mesmo movimento, os comentários do código estavam divididos entre portuguê
 - **Comentários e mensagens de script em inglês**; **textos que o usuário lê continuam em
   português** (diálogos do instalador, `.desktop`, rótulos de estado, mensagens de tela), e a
   documentação em `docs/`, `CLAUDE.md`, `docs/PRODUCT.md`, `docs/DESIGN.md` e `docs/PADROES_DO_PROJETO.md`
-  também. O `README.md`, que é a face pública, é em inglês.
+  também. O `README.md`, que é a face pública, é em português desde 2026-12-04 (era em inglês).
 - **Credenciais fora do repositório**: os testes de integração leem `FB_TEST_USER` e
   `FB_TEST_PASSWORD` (documentadas no README) em vez de uma senha fixa no código.
-- **README nos dois idiomas**: `README.md` em inglês e `README.pt-BR.md` em português, cada um
+- **README nos dois idiomas**: `README.md` em português (o padrão, desde 2026-12-04) e
+  `README.en.md` em inglês (antes `README.md` era o inglês e `README.pt-BR.md` o português), cada um
   com um seletor para o outro na primeira linha.
 - **Imagem publicável**: `scripts/publish-image.sh` envia para o Docker Hub (ou outro registry),
   com `--multi-arch` opcional. O `Dockerfile` ganhou `ARG APP_VERSION` (a versão passa a ser
