@@ -109,10 +109,11 @@ docker compose up -d
 docker compose logs -f
 ```
 
-**To compile it yourself** instead, from this folder:
-`docker compose up -d --build` (about 3 minutes the first time; the frontend,
-the backend and Syncthing are built inside Docker, at pinned versions — Node
-24, Go 1.26).
+**To compile it yourself** instead of downloading, from this folder:
+`docker build -t brunoamaral507/file-browser-sync:1.0.0 .` and then
+`docker compose up -d` (about 3 minutes the first time; the frontend, the
+backend and Syncthing are built inside Docker, at pinned versions — Node 24,
+Go 1.26).
 
 **To update:** change the version on the `image:` line of `compose.yaml`, then
 `docker compose pull && docker compose up -d`.

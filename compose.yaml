@@ -1,8 +1,7 @@
 # File Browser Sync — the whole server (web UI, API and the patched Syncthing)
 # as a single image, published on Docker Hub.
 #
-#   docker compose up -d           # downloads the image from Docker Hub
-#   docker compose up -d --build   # or compiles it from this folder (~3 min)
+#   docker compose up -d      # downloads the image from Docker Hub and starts it
 #   docker compose logs -f
 #
 # The UI lives at http://127.0.0.1:8880 — the literal address, not "localhost":
@@ -23,11 +22,11 @@ name: file-browser-sync
 services:
   server:
     container_name: file-browser-sync
-    # `up -d` downloads this image; `up -d --build` compiles the Dockerfile in
-    # this folder instead and stores the result under the same name. To update,
-    # change the version here, then: docker compose pull && docker compose up -d
+    # The published image. To update, change the version here, then:
+    #   docker compose pull && docker compose up -d
+    # To run your own build instead, compile the Dockerfile in this folder under
+    # this same name first:  docker build -t brunoamaral507/file-browser-sync:1.0.0 .
     image: brunoamaral507/file-browser-sync:1.0.0
-    build: .
     restart: unless-stopped
     logging:
       # Docker's default keeps every line forever, and the log of a first
