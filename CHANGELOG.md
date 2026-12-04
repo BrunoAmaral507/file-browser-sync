@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.1 — 2026-12
+
+Server and web only; the apps stay at 1.0.0.
+
+- Creating a user asks for the password twice, and refuses to save while the
+  two differ.
+- Per-user rules: the button is now "Criar regra" ("Create rule"), lined up
+  with the rules above it, and on a phone each rule wraps instead of pushing
+  its delete button off the card.
+- `compose.yaml` uses the published image (`brunoamaral507/file-browser-sync`)
+  instead of compiling; README in Portuguese by default (`README.en.md` in
+  English).
+
 ## 1.0.0 — 2026-12
 
 The first release meant for people other than its author. Server, Windows

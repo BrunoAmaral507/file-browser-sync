@@ -25,8 +25,8 @@ services:
     # The published image. To update, change the version here, then:
     #   docker compose pull && docker compose up -d
     # To run your own build instead, compile the Dockerfile in this folder under
-    # this same name first:  docker build -t brunoamaral507/file-browser-sync:1.0.0 .
-    image: brunoamaral507/file-browser-sync:1.0.0
+    # this same name first:  docker build -t brunoamaral507/file-browser-sync:1.0.1 .
+    image: brunoamaral507/file-browser-sync:1.0.1
     restart: unless-stopped
     logging:
       # Docker's default keeps every line forever, and the log of a first
