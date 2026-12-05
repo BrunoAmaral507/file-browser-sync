@@ -1,28 +1,30 @@
-# Security
+# Segurança
 
-## Reporting a vulnerability
+**Português** · [English](SECURITY.en.md)
 
-Please **do not open a public issue** for a security problem. Use GitHub's
-private report instead: the repository's **Security** tab → **Report a
-vulnerability**. Say what an attacker can do, and how to reproduce it.
+## Como relatar uma falha
 
-You will get an answer as soon as possible. This is a small project with no
-bug bounty.
+Por favor, **não abra uma issue pública** para um problema de segurança. Use o
+relato privado do GitHub: aba **Security** do repositório → **Report a
+vulnerability**. Conte o que um atacante consegue fazer e como reproduzir.
 
-## Supported versions
+A resposta vem assim que possível. É um projeto pequeno, sem programa de
+recompensa.
 
-Only the latest release gets fixes. The apps offer every new version on their
-own, from your server, so staying current is one tap.
+## Versões com correção
 
-## What is in scope
+Só a versão mais recente recebe correções. Os apps oferecem cada versão nova
+sozinhos, a partir do seu servidor, então ficar em dia é um toque.
 
-- The server (`server/`): the web UI, the API, sharing and public links, the
-  sync tunnel.
-- The desktop and Android apps (`apps/`).
-- The Syncthing build (`patches/syncthing/`, `scripts/build-syncthing.sh`).
-  A problem in Syncthing itself belongs to the
-  [Syncthing project](https://syncthing.net/security/).
+## O que entra
 
-Running the server on the internet without HTTPS, or with the command runner
-or open sign-up turned on, is a configuration choice and not a vulnerability.
-The README explains how to put it on the internet safely.
+- O servidor (`server/`): a interface web, a API, compartilhamentos e links
+  públicos, o túnel de sincronização.
+- Os apps do computador e do Android (`apps/`).
+- A compilação do Syncthing (`patches/syncthing/`, `scripts/build-syncthing.sh`).
+  Um problema no próprio Syncthing deve ir para o
+  [projeto Syncthing](https://syncthing.net/security/).
+
+Colocar o servidor na internet sem HTTPS, ou com a execução de comandos ou o
+cadastro aberto ligados, é uma escolha de configuração, não uma falha. O README
+explica como colocar na internet com segurança.

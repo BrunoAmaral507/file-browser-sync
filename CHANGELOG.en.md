@@ -1,0 +1,75 @@
+# Changelog
+
+[Português](CHANGELOG.md) · **English**
+
+## 1.0.2 — 2026-12
+
+Server and web only; the apps stay at 1.0.0.
+
+- New-user form shows the folder that will be created (e.g.
+  `/filebrowser-sync/ana`) instead of a generic "will be generated".
+- `filebrowser config set --userHomeBasePath <folder>` sets where generated
+  user folders go (before, only the web admin could change it).
+
+## 1.0.1 — 2026-12
+
+Server and web only; the apps stay at 1.0.0.
+
+- Creating a user asks for the password twice, and refuses to save while the
+  two differ.
+- Per-user rules: the button is now "Criar regra" ("Create rule"), lined up
+  with the rules above it, and on a phone each rule wraps instead of pushing
+  its delete button off the card.
+- `compose.yaml` uses the published image (`brunoamaral507/file-browser-sync`)
+  instead of compiling; README in Portuguese by default (`README.en.md` in
+  English).
+
+## 1.0.0 — 2026-12
+
+The first release meant for people other than its author. Server, Windows
+desktop app 1.0.0, Linux desktop app 1.0.0 and Android app 1.0.0.
+
+**Security**
+- Server and Syncthing built with Go 1.26.11, Go and web dependencies updated:
+  `govulncheck` reports nothing reachable, `pnpm audit` one low-severity item.
+- Syncthing updated from 2.1.3 to 2.1.7 (fixes in receive-only folders,
+  protocol message validation, the database); this project's two patches
+  carried over unchanged.
+- The apps no longer fall back to plain `http://` on their own when `https://`
+  fails for a server outside the local network (someone in between could force
+  it and read the password). Typing `http://` for such a server shows a warning
+  on the login screen.
+
+**Android**
+- Big files: resumable uploads that continue where they stopped (closing the
+  app, losing the network, the screen turning off), with a progress
+  notification and a "sync finished" notice.
+- Opening the app syncs at once; an upload running in the background is taken
+  over by the app.
+- A file deleted or changed while being sent stops the upload in about a second,
+  without an error.
+- Copying into a folder writes under a hidden name and renames at the end, so
+  closing the app mid-copy never leaves a cut file to be sent. Leftovers are
+  cleaned up on their own.
+- Download progress for app updates.
+
+**Desktop**
+- Syncs through the server's HTTPS address when the sync port is not reachable
+  (no router configuration needed).
+- Shows the app version on the Account tab.
+
+**Web**
+- The header logo leads back to Files; on a phone a house icon does it, and the
+  logo moves to the top of the side menu.
+- Phone: the side menu slides in smoothly and closes at once; no grey tap box
+  and no button left lit after a tap.
+- At the top of Files the lone house crumb is gone, and "Novo" lines up with
+  the cards.
+- Mosaic view no longer cuts folder names short on wide monitors.
+
+**Docs**
+- README: first sign-in, backups, putting the server on the internet, getting
+  the apps. `SECURITY.md` for private vulnerability reports.
+
+Earlier versions (0.x) were development builds; their history is in the git
+log and in `docs/`.

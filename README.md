@@ -1,6 +1,6 @@
 # File Browser Sync
 
-**Português** · [English](README.en.md)
+**Português** · [English](README.en.md) · [Novidades](CHANGELOG.md) · [Segurança](SECURITY.md)
 
 O seu próprio servidor de arquivos, em casa ou num servidor alugado: abra seus
 arquivos pelo navegador e mantenha pastas do computador e do celular

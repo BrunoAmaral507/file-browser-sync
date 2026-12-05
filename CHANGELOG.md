@@ -1,73 +1,72 @@
-# Changelog
+# Novidades
+
+**Português** · [English](CHANGELOG.en.md)
 
 ## 1.0.2 — 2026-12
 
-Server and web only; the apps stay at 1.0.0.
+Só servidor e web; os apps continuam na 1.0.0.
 
-- New-user form shows the folder that will be created (e.g.
-  `/filebrowser-sync/ana`) instead of a generic "will be generated".
-- `filebrowser config set --userHomeBasePath <folder>` sets where generated
-  user folders go (before, only the web admin could change it).
+- O formulário de novo usuário mostra a pasta que será criada (por exemplo
+  `/filebrowser-sync/ana`), em vez de um genérico "será gerada automaticamente".
+- `filebrowser config set --userHomeBasePath <pasta>` define onde ficam as
+  pastas geradas dos usuários (antes, só o admin pela web podia mudar).
 
 ## 1.0.1 — 2026-12
 
-Server and web only; the apps stay at 1.0.0.
+Só servidor e web; os apps continuam na 1.0.0.
 
-- Creating a user asks for the password twice, and refuses to save while the
-  two differ.
-- Per-user rules: the button is now "Criar regra" ("Create rule"), lined up
-  with the rules above it, and on a phone each rule wraps instead of pushing
-  its delete button off the card.
-- `compose.yaml` uses the published image (`brunoamaral507/file-browser-sync`)
-  instead of compiling; README in Portuguese by default (`README.en.md` in
-  English).
+- Criar usuário pede a senha duas vezes e não salva enquanto as duas forem
+  diferentes.
+- Regras por usuário: o botão agora é "Criar regra", alinhado às regras acima, e
+  no celular cada regra quebra a linha em vez de empurrar o botão de excluir
+  para fora do cartão.
+- O `compose.yaml` usa a imagem publicada (`brunoamaral507/file-browser-sync`)
+  em vez de compilar; README em português por padrão (`README.en.md` em inglês).
 
 ## 1.0.0 — 2026-12
 
-The first release meant for people other than its author. Server, Windows
-desktop app 1.0.0, Linux desktop app 1.0.0 and Android app 1.0.0.
+A primeira versão pensada para outras pessoas além do autor. Servidor, app do
+Windows 1.0.0, app do Linux 1.0.0 e app do Android 1.0.0.
 
-**Security**
-- Server and Syncthing built with Go 1.26.11, Go and web dependencies updated:
-  `govulncheck` reports nothing reachable, `pnpm audit` one low-severity item.
-- Syncthing updated from 2.1.3 to 2.1.7 (fixes in receive-only folders,
-  protocol message validation, the database); this project's two patches
-  carried over unchanged.
-- The apps no longer fall back to plain `http://` on their own when `https://`
-  fails for a server outside the local network (someone in between could force
-  it and read the password). Typing `http://` for such a server shows a warning
-  on the login screen.
+**Segurança**
+- Servidor e Syncthing compilados com Go 1.26.11, dependências Go e web
+  atualizadas: o `govulncheck` não acha nada alcançável, e o `pnpm audit`, um
+  item de gravidade baixa.
+- Syncthing atualizado de 2.1.3 para 2.1.7 (correções em pastas só de
+  recebimento, na validação de mensagens do protocolo e no banco de dados); as
+  duas correções deste projeto seguiram sem mudança.
+- Os apps não caem mais sozinhos para `http://` quando o `https://` falha num
+  servidor fora da rede local (alguém no meio poderia forçar isso e ler a
+  senha). Digitar `http://` para um servidor assim mostra um aviso no login.
 
 **Android**
-- Big files: resumable uploads that continue where they stopped (closing the
-  app, losing the network, the screen turning off), with a progress
-  notification and a "sync finished" notice.
-- Opening the app syncs at once; an upload running in the background is taken
-  over by the app.
-- A file deleted or changed while being sent stops the upload in about a second,
-  without an error.
-- Copying into a folder writes under a hidden name and renames at the end, so
-  closing the app mid-copy never leaves a cut file to be sent. Leftovers are
-  cleaned up on their own.
-- Download progress for app updates.
+- Arquivos grandes: envios que continuam de onde pararam (ao fechar o app,
+  perder a rede ou apagar a tela), com notificação de progresso e aviso de
+  "sincronização concluída".
+- Abrir o app sincroniza na hora; um envio em segundo plano passa para o app.
+- Um arquivo apagado ou alterado durante o envio interrompe o envio em cerca de
+  um segundo, sem erro.
+- A cópia para uma pasta grava com um nome escondido e renomeia no fim, então
+  fechar o app no meio nunca deixa um arquivo cortado para ser enviado. As
+  sobras são limpas sozinhas.
+- Progresso do download das atualizações do app.
 
-**Desktop**
-- Syncs through the server's HTTPS address when the sync port is not reachable
-  (no router configuration needed).
-- Shows the app version on the Account tab.
+**Computador**
+- Sincroniza pelo endereço HTTPS do servidor quando a porta de sincronização
+  não está acessível (sem configurar o roteador).
+- Mostra a versão do app na aba Conta.
 
 **Web**
-- The header logo leads back to Files; on a phone a house icon does it, and the
-  logo moves to the top of the side menu.
-- Phone: the side menu slides in smoothly and closes at once; no grey tap box
-  and no button left lit after a tap.
-- At the top of Files the lone house crumb is gone, and "Novo" lines up with
-  the cards.
-- Mosaic view no longer cuts folder names short on wide monitors.
+- O logo do cabeçalho leva a Arquivos; no celular uma casinha faz isso, e o
+  logo vai para o topo do menu lateral.
+- Celular: o menu lateral desliza suave ao abrir e fecha na hora; sem o
+  quadrado cinza ao tocar e sem botão aceso depois do toque.
+- No topo de Arquivos a casinha solta saiu, e o "Novo" se alinha aos cartões.
+- O modo mosaico não corta mais o nome das pastas em monitores largos.
 
-**Docs**
-- README: first sign-in, backups, putting the server on the internet, getting
-  the apps. `SECURITY.md` for private vulnerability reports.
+**Documentação**
+- README: primeiro acesso, backups, colocar o servidor na internet, instalar os
+  apps. `SECURITY.md` para relatos privados de falhas.
 
-Earlier versions (0.x) were development builds; their history is in the git
-log and in `docs/`.
+As versões anteriores (0.x) eram de desenvolvimento; o histórico delas está no
+log do git e em `docs/`.

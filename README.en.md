@@ -1,6 +1,6 @@
 # File Browser Sync
 
-[Português](README.md) · **English**
+[Português](README.md) · **English** · [Changelog](CHANGELOG.en.md) · [Security](SECURITY.en.md)
 
 Your own file server, at home or on a server you rent: open your files in the
 browser, and keep folders of your computer and phone in sync with it. It does
@@ -29,7 +29,7 @@ licences under [Origins and licences](#origins-and-licences).
 **Status: 1.0.** In daily use on a home server with Windows, Linux and Android
 clients. It is a small project: keep a copy of your files outside it (see
 *Backups* below) and report problems through the issue tracker. Security
-reports: see [SECURITY.md](SECURITY.md).
+reports: see [SECURITY.en.md](SECURITY.en.md).
 
 ---
 
