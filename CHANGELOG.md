@@ -2,6 +2,14 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.3 — 2026-12
+
+Só servidor e web; os apps continuam na 1.0.0.
+
+- A letra do usuário no círculo do cabeçalho fica centralizada (estava um pouco
+  acima).
+- Novidades e Segurança em português por padrão, com versão em inglês.
+
 ## 1.0.2 — 2026-12
 
 Só servidor e web; os apps continuam na 1.0.0.

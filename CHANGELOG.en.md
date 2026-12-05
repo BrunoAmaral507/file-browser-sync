@@ -2,6 +2,14 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.3 — 2026-12
+
+Server and web only; the apps stay at 1.0.0.
+
+- The user's initial in the header circle is centred (it sat a little high).
+- Changelog and security policy in Portuguese by default, with English
+  versions.
+
 ## 1.0.2 — 2026-12
 
 Server and web only; the apps stay at 1.0.0.
