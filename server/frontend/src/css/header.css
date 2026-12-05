@@ -70,6 +70,10 @@ header .action span {
   background: var(--blue);
   color: #fff;
   font-weight: 600;
+  /* Centre the letter by its own height, not the font's line box (Roboto's
+     ascent is taller than its descent, so the letter sat ~1px high). */
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
   cursor: pointer;
 }
 
