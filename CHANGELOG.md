@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2 — 2026-12
+
+Server and web only; the apps stay at 1.0.0.
+
+- New-user form shows the folder that will be created (e.g.
+  `/filebrowser-sync/ana`) instead of a generic "will be generated".
+- `filebrowser config set --userHomeBasePath <folder>` sets where generated
+  user folders go (before, only the web admin could change it).
+
 ## 1.0.1 — 2026-12
 
 Server and web only; the apps stay at 1.0.0.

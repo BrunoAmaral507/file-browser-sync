@@ -23,7 +23,7 @@ WORKDIR /src
 # What `filebrowser version` and the web footer report: the release this tree
 # is, bumped together with the two apps' pubspec versions.
 # scripts/publish-image.sh passes the tag it is pushing instead.
-ARG APP_VERSION=1.0.1
+ARG APP_VERSION=1.0.2
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ ./
