@@ -59,3 +59,25 @@ func TestGetSettingsFollowExternalSymlinks(t *testing.T) {
 		t.Error("expected FollowExternalSymlinks to be persisted as true")
 	}
 }
+
+// TestGetSettingsUserHomeBasePath: "config set --userHomeBasePath" is the only
+// way to change it without a web admin login (used to move users' homes).
+func TestGetSettingsUserHomeBasePath(t *testing.T) {
+	flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
+	addConfigFlags(flags)
+
+	if err := flags.Parse([]string{"--createUserDir", "--userHomeBasePath", "/filebrowser-sync"}); err != nil {
+		t.Fatal(err)
+	}
+
+	set := &settings.Settings{AuthMethod: auth.MethodJSONAuth, UserHomeBasePath: settings.DefaultUsersHomeBasePath}
+	ser := &settings.Server{}
+
+	if _, err := getSettings(flags, set, ser, &auth.JSONAuth{}, false); err != nil {
+		t.Fatal(err)
+	}
+
+	if !set.CreateUserDir || set.UserHomeBasePath != "/filebrowser-sync" {
+		t.Errorf("got createUserDir=%v userHomeBasePath=%q", set.CreateUserDir, set.UserHomeBasePath)
+	}
+}

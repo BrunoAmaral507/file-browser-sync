@@ -138,6 +138,7 @@ const props = defineProps<{
   isNew: boolean;
   isDefault: boolean;
   createUserDir?: boolean;
+  userHomeBasePath?: string;
 }>();
 
 // Edited in GiB, stored in bytes; 0 (or empty) means unlimited.
@@ -201,9 +202,18 @@ watch(
 const passwordPlaceholder = computed(() =>
   props.isNew ? "" : t("settings.avoidChanges")
 );
-const scopePlaceholder = computed(() =>
-  createUserDirData.value ? t("settings.userScopeGenerationPlaceholder") : ""
-);
+// Shows the folder the server will create (settings/dir.go cleanUsername).
+const scopePlaceholder = computed(() => {
+  if (!createUserDirData.value) return "";
+  const name = (props.user.username ?? "")
+    .trim()
+    .replaceAll("..", "")
+    .replace(/[^0-9A-Za-z@_\-.]/g, "-")
+    .replace(/-+/g, "-");
+  if (!name || !props.userHomeBasePath)
+    return t("settings.userScopeGenerationPlaceholder");
+  return `${props.userHomeBasePath.replace(/\/+$/, "")}/${name}`;
+});
 const displayHomeDirectoryCheckbox = computed(
   () => props.isNew && createUserDirData.value
 );
