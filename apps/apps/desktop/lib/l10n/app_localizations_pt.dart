@@ -682,6 +682,55 @@ class AppLocalizationsPt extends AppLocalizations {
   String get activityDefaultFolder => 'Pasta sincronizada';
 
   @override
+  String get conflictsResolveAll => 'Resolver todos';
+
+  @override
+  String get conflictsBulkNewest => 'Ficar com a mais recente de cada um';
+
+  @override
+  String get conflictsBulkHere => 'Ficar com as editadas neste computador';
+
+  @override
+  String get conflictsBulkElsewhere =>
+      'Ficar com as editadas em outro lugar (servidor ou outro aparelho)';
+
+  @override
+  String conflictsBulkConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Resolver $count conflitos?',
+      one: 'Resolver 1 conflito?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get conflictsBulkConfirmMessage =>
+      'Em cada um, a versão escolhida fica e a outra é guardada como versão antiga do arquivo — nada se perde.';
+
+  @override
+  String conflictsBulkSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count conflitos ficam para você escolher: não dá para saber de onde veio cada versão.',
+      one: '1 conflito fica para você escolher: não dá para saber de onde veio cada versão.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get conflictsBulkNone =>
+      'Nenhum conflito pode ser resolvido assim: não dá para saber de onde veio cada versão.';
+
+  @override
+  String conflictsBulkDone(int done, int total) {
+    return '$done de $total conflitos resolvidos.';
+  }
+
+  @override
   String syncFoldersDownloadedAgain(String name) {
     return '\"$name\" volta a ser baixada neste computador.';
   }

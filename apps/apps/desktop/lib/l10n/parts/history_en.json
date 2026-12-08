@@ -79,5 +79,14 @@
   "activityMonth": "{month, select, 1{January} 2{February} 3{March} 4{April} 5{May} 6{June} 7{July} 8{August} 9{September} 10{October} 11{November} other{December}}",
   "activityDate": "{weekday}, {month} {day}",
   "activityDateWithYear": "{weekday}, {month} {day}, {year}",
-  "activityDefaultFolder": "Synced folder"
+  "activityDefaultFolder": "Synced folder",
+  "conflictsResolveAll": "Resolve all",
+  "conflictsBulkNewest": "Keep the newest of each",
+  "conflictsBulkHere": "Keep the ones edited on this computer",
+  "conflictsBulkElsewhere": "Keep the ones edited elsewhere (server or another device)",
+  "conflictsBulkConfirmTitle": "{count, plural, =1{Resolve 1 conflict?} other{Resolve {count} conflicts?}}",
+  "conflictsBulkConfirmMessage": "In each one, the chosen version stays and the other is kept as an old version of the file — nothing is lost.",
+  "conflictsBulkSkipped": "{count, plural, =1{1 conflict is left for you to choose: there is no way to tell where each version came from.} other{{count} conflicts are left for you to choose: there is no way to tell where each version came from.}}",
+  "conflictsBulkNone": "No conflict can be resolved this way: there is no way to tell where each version came from.",
+  "conflictsBulkDone": "{done} of {total} conflicts resolved."
 }

@@ -9,6 +9,7 @@ import 'package:lv_ui/lv_ui.dart';
 import '../desktop/open_path.dart';
 import '../l10n/l10n.dart';
 import '../session/session_provider.dart';
+import '../sync/conflict_bulk.dart';
 import '../theme/app_theme.dart';
 import '../widgets/content_panel.dart';
 import '../widgets/dialog_title.dart';
@@ -267,6 +268,90 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
     await _resolve(c, keepCopy: keepCopy);
   }
 
+  /// "Resolver todos": decides each conflict by [mode], confirms once with
+  /// the count, then resolves them one by one (the server archives every
+  /// losing side, as for a single one).
+  Future<void> _resolveAll(
+    List<_ConflictView> conflicts,
+    ConflictBulk mode,
+  ) async {
+    final client = _client;
+    if (client == null) return;
+    final plan = <(_ConflictView, bool)>[];
+    for (final c in conflicts) {
+      final keepCopy = conflictBulkKeepsCopy(
+        mode,
+        currentModified: c.current?.modified,
+        copyModified: c.copyFile?.modified,
+        currentEditedBy: c.copy.currentEditedBy,
+        myShortId: _myShortId,
+      );
+      if (keepCopy != null) plan.add((c, keepCopy));
+    }
+    final l10n = context.l10n;
+    if (plan.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.conflictsBulkNone)));
+      return;
+    }
+    final skipped = conflicts.length - plan.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: DialogIconTitle(
+          icon: Icons.call_split,
+          color: Theme.of(context).colorScheme.primary,
+          text: l10n.conflictsBulkConfirmTitle(plan.length),
+        ),
+        content: Text(
+          [
+            l10n.conflictsBulkConfirmMessage,
+            if (skipped > 0) l10n.conflictsBulkSkipped(skipped),
+          ].join('\n\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.conflictsResolveAll),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = '*');
+    var done = 0;
+    Object? lastError;
+    for (final (c, keepCopy) in plan) {
+      try {
+        await SyncApi(client).resolveConflict(
+          widget.folder.id,
+          path: c.copy.copyPath,
+          action: keepCopy ? LvConflictAction.keep : LvConflictAction.discard,
+        );
+        done++;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _busy = null);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          [
+            l10n.conflictsBulkDone(done, plan.length),
+            if (lastError != null) friendlyErrorMessage(lastError),
+          ].join(' '),
+        ),
+      ),
+    );
+    _reload();
+  }
+
   Future<void> _resolve(_ConflictView c, {required bool keepCopy}) async {
     final client = _client;
     if (client == null) return;
@@ -344,15 +429,59 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                     : Divider(height: 32, color: colorScheme.outlineVariant),
                 itemBuilder: (context, index) {
                   if (index == 0) {
-                    return Text(
+                    final intro = Text(
                       context.l10n.conflictsIntro,
                       style: textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     );
+                    if (conflicts.length < 2) return intro;
+                    return Row(
+                      children: [
+                        Expanded(child: intro),
+                        const SizedBox(width: 12),
+                        MenuAnchor(
+                          menuChildren: [
+                            for (final (mode, label) in [
+                              (
+                                ConflictBulk.newest,
+                                context.l10n.conflictsBulkNewest,
+                              ),
+                              (
+                                ConflictBulk.here,
+                                context.l10n.conflictsBulkHere,
+                              ),
+                              (
+                                ConflictBulk.elsewhere,
+                                context.l10n.conflictsBulkElsewhere,
+                              ),
+                            ])
+                              MenuItemButton(
+                                onPressed: () => _resolveAll(conflicts, mode),
+                                child: Text(label),
+                              ),
+                          ],
+                          builder: (context, menu, _) => FilledButton.tonalIcon(
+                            onPressed: _busy != null
+                                ? null
+                                : () =>
+                                      menu.isOpen ? menu.close() : menu.open(),
+                            icon: _busy == '*'
+                                ? const SizedBox.square(
+                                    dimension: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.done_all, size: 18),
+                            label: Text(context.l10n.conflictsResolveAll),
+                          ),
+                        ),
+                      ],
+                    );
                   }
                   final c = conflicts[index - 1];
-                  final busy = _busy == c.copy.copyPath;
+                  final busy = _busy == c.copy.copyPath || _busy == '*';
                   return GestureDetector(
                     onSecondaryTapUp: _localRoot == null
                         ? null

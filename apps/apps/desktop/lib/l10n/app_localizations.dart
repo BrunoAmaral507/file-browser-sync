@@ -1051,6 +1051,60 @@ abstract class AppLocalizations {
   /// **'Pasta sincronizada'**
   String get activityDefaultFolder;
 
+  /// No description provided for @conflictsResolveAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resolver todos'**
+  String get conflictsResolveAll;
+
+  /// No description provided for @conflictsBulkNewest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ficar com a mais recente de cada um'**
+  String get conflictsBulkNewest;
+
+  /// No description provided for @conflictsBulkHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ficar com as editadas neste computador'**
+  String get conflictsBulkHere;
+
+  /// No description provided for @conflictsBulkElsewhere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ficar com as editadas em outro lugar (servidor ou outro aparelho)'**
+  String get conflictsBulkElsewhere;
+
+  /// No description provided for @conflictsBulkConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Resolver 1 conflito?} other{Resolver {count} conflitos?}}'**
+  String conflictsBulkConfirmTitle(int count);
+
+  /// No description provided for @conflictsBulkConfirmMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em cada um, a versão escolhida fica e a outra é guardada como versão antiga do arquivo — nada se perde.'**
+  String get conflictsBulkConfirmMessage;
+
+  /// No description provided for @conflictsBulkSkipped.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 conflito fica para você escolher: não dá para saber de onde veio cada versão.} other{{count} conflitos ficam para você escolher: não dá para saber de onde veio cada versão.}}'**
+  String conflictsBulkSkipped(int count);
+
+  /// No description provided for @conflictsBulkNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum conflito pode ser resolvido assim: não dá para saber de onde veio cada versão.'**
+  String get conflictsBulkNone;
+
+  /// No description provided for @conflictsBulkDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total} conflitos resolvidos.'**
+  String conflictsBulkDone(int done, int total);
+
   /// No description provided for @syncFoldersDownloadedAgain.
   ///
   /// In pt, this message translates to:

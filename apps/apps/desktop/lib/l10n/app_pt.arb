@@ -465,6 +465,39 @@
     }
   },
   "activityDefaultFolder": "Pasta sincronizada",
+  "conflictsResolveAll": "Resolver todos",
+  "conflictsBulkNewest": "Ficar com a mais recente de cada um",
+  "conflictsBulkHere": "Ficar com as editadas neste computador",
+  "conflictsBulkElsewhere": "Ficar com as editadas em outro lugar (servidor ou outro aparelho)",
+  "conflictsBulkConfirmTitle": "{count, plural, =1{Resolver 1 conflito?} other{Resolver {count} conflitos?}}",
+  "@conflictsBulkConfirmTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsBulkConfirmMessage": "Em cada um, a versão escolhida fica e a outra é guardada como versão antiga do arquivo — nada se perde.",
+  "conflictsBulkSkipped": "{count, plural, =1{1 conflito fica para você escolher: não dá para saber de onde veio cada versão.} other{{count} conflitos ficam para você escolher: não dá para saber de onde veio cada versão.}}",
+  "@conflictsBulkSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsBulkNone": "Nenhum conflito pode ser resolvido assim: não dá para saber de onde veio cada versão.",
+  "conflictsBulkDone": "{done} de {total} conflitos resolvidos.",
+  "@conflictsBulkDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "syncFoldersDownloadedAgain": "\"{name}\" volta a ser baixada neste computador.",
   "syncFoldersServerOnlyNothingHere": "\"{name}\" fica só no servidor; não será baixada aqui.",
   "syncFoldersChangeFailed": "Não foi possível mudar \"{name}\". {error}",
