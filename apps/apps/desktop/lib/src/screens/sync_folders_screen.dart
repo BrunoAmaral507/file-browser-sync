@@ -129,7 +129,10 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
   /// What each transferring folder still lacks, turned into "X de Y · MB/s
   /// · tempo · faltam N arquivos" (TransferProgress) — the percentage above
   /// is about the whole folder, not about what is arriving.
-  final Map<String, TransferProgress> _progress = {};
+  Map<String, TransferProgress> get _progress =>
+      ref.read(sessionProvider).syncCoordinator?.transferProgress ??
+      _noSessionProgress;
+  final Map<String, TransferProgress> _noSessionProgress = {};
   StreamSubscription<LvSyncEvent>? _eventsSub;
   Timer? _completionPoll;
 
@@ -242,7 +245,9 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
     // stale percentage would flash briefly the next time that same folder
     // starts a new transfer.
     _completion.removeWhere((id, _) => !_currentItem.containsKey(id));
-    _progress.removeWhere((id, _) => !_currentItem.containsKey(id));
+    // Not _progress: back on this tab, a folder still transferring has no
+    // current item until its next ItemStarted, and dropping its entry here
+    // put the bar back at 0. ItemFinished still removes it.
   }
 
   Future<void> _prepareAndLoad() async {

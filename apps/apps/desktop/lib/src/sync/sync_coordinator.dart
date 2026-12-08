@@ -10,6 +10,7 @@ import 'folders_here.dart';
 import 'on_demand_service.dart';
 import 'sync_route.dart';
 import 'sync_tunnel.dart';
+import 'transfer_progress.dart';
 import '../l10n/l10n.dart';
 
 /// Derives a stable, filesystem-safe suffix for [SyncCoordinator.homeDir]
@@ -68,6 +69,14 @@ class SyncCoordinator {
   final FilesApi? filesApi;
 
   SyncthingLocalEngine? _engine;
+
+  /// Each transferring folder's progress, by stFolderId. Here and not in the
+  /// Sync screen: the screen is rebuilt every time the tab is opened, and
+  /// the bar went back to 0 after a visit to another tab.
+  /// shortcut: nothing samples while the tab is closed, so a batch that ends
+  /// and another that starts in that time can share one entry; poll here if
+  /// that ever shows.
+  final Map<String, TransferProgress> transferProgress = {};
   OnDemandService? _onDemand;
   SyncTunnel? _tunnel;
   SyncRoute? _route;
