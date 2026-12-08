@@ -1078,7 +1078,7 @@ abstract class AppLocalizations {
   /// No description provided for @conflictsBulkConfirmTitle.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =1{Resolver 1 conflito?} other{Resolver {count} conflitos?}}'**
+  /// **'{count, plural, =0{Nenhum conflito para resolver} =1{Resolver 1 conflito?} other{Resolver {count} conflitos?}}'**
   String conflictsBulkConfirmTitle(int count);
 
   /// No description provided for @conflictsBulkConfirmMessage.
@@ -1090,7 +1090,7 @@ abstract class AppLocalizations {
   /// No description provided for @conflictsBulkSkipped.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =1{1 conflito fica para você escolher: não dá para saber de onde veio cada versão.} other{{count} conflitos ficam para você escolher: não dá para saber de onde veio cada versão.}}'**
+  /// **'{count, plural, =0{Todos podem ser resolvidos assim.} =1{1 conflito fica para você escolher: não dá para saber de onde veio cada versão.} other{{count} conflitos ficam para você escolher: não dá para saber de onde veio cada versão.}}'**
   String conflictsBulkSkipped(int count);
 
   /// No description provided for @conflictsBulkNone.

@@ -324,7 +324,7 @@
   "conflictsBulkNewest": "Ficar com a mais recente de cada um",
   "conflictsBulkHere": "Ficar com as editadas neste computador",
   "conflictsBulkElsewhere": "Ficar com as editadas em outro lugar (servidor ou outro aparelho)",
-  "conflictsBulkConfirmTitle": "{count, plural, =1{Resolver 1 conflito?} other{Resolver {count} conflitos?}}",
+  "conflictsBulkConfirmTitle": "{count, plural, =0{Nenhum conflito para resolver} =1{Resolver 1 conflito?} other{Resolver {count} conflitos?}}",
   "@conflictsBulkConfirmTitle": {
     "placeholders": {
       "count": {
@@ -333,7 +333,7 @@
     }
   },
   "conflictsBulkConfirmMessage": "Em cada um, a versão escolhida fica e a outra é guardada como versão antiga do arquivo — nada se perde.",
-  "conflictsBulkSkipped": "{count, plural, =1{1 conflito fica para você escolher: não dá para saber de onde veio cada versão.} other{{count} conflitos ficam para você escolher: não dá para saber de onde veio cada versão.}}",
+  "conflictsBulkSkipped": "{count, plural, =0{Todos podem ser resolvidos assim.} =1{1 conflito fica para você escolher: não dá para saber de onde veio cada versão.} other{{count} conflitos ficam para você escolher: não dá para saber de onde veio cada versão.}}",
   "@conflictsBulkSkipped": {
     "placeholders": {
       "count": {

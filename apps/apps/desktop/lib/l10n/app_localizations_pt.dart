@@ -701,6 +701,7 @@ class AppLocalizationsPt extends AppLocalizations {
       locale: localeName,
       other: 'Resolver $count conflitos?',
       one: 'Resolver 1 conflito?',
+      zero: 'Nenhum conflito para resolver',
     );
     return '$_temp0';
   }
@@ -717,6 +718,7 @@ class AppLocalizationsPt extends AppLocalizations {
       other:
           '$count conflitos ficam para você escolher: não dá para saber de onde veio cada versão.',
       one: '1 conflito fica para você escolher: não dá para saber de onde veio cada versão.',
+      zero: 'Todos podem ser resolvidos assim.',
     );
     return '$_temp0';
   }
