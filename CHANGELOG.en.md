@@ -2,6 +2,14 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.7 — 2026-12
+
+Desktop app only (Windows and Linux).
+
+- Conflict of a file deleted afterwards: the buttons now read **Leave it
+  deleted** (the copy goes to the Trash) and **Restore the copy**, and
+  **Resolve all → newest** leaves it deleted instead of skipping it.
+
 ## 1.0.6 — 2026-12
 
 Desktop app only (Windows and Linux).

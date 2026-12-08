@@ -2,6 +2,14 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.7 — 2026-12
+
+Só o app do computador (Windows e Linux).
+
+- Conflito de um arquivo que foi apagado depois: os botões passam a ser
+  **Deixar apagado** (a cópia vai para a Lixeira) e **Restaurar a cópia**, e
+  **Resolver todos → mais recente** o deixa apagado em vez de pular.
+
 ## 1.0.6 — 2026-12
 
 Só o app do computador (Windows e Linux).
