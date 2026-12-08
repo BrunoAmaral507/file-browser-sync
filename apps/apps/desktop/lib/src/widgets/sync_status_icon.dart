@@ -60,6 +60,7 @@ class SyncStatusVisual {
     int conflicts = 0,
     int fileErrors = 0,
     bool unavailable = false,
+    bool serverUnreachable = false,
   }) {
     // Ranked above "paused", as on the web: a missing disk is the most
     // important thing to know about the folder — the server has stopped
@@ -109,6 +110,15 @@ class SyncStatusVisual {
         icon: Icons.warning,
         color: colorScheme.tertiary,
         label: appStrings.stateConflicts(conflicts),
+      );
+    }
+    // The state shown is the server's; with this computer unable to reach
+    // it, "Em dia" there says nothing about the files here.
+    if (serverUnreachable) {
+      return SyncStatusVisual(
+        icon: Icons.cloud_off,
+        color: colorScheme.tertiary,
+        label: appStrings.stateServerUnreachable,
       );
     }
     final label = liveState == null ? null : folderStateLabels[liveState];

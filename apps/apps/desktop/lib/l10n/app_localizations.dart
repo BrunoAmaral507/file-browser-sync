@@ -1879,6 +1879,12 @@ abstract class AppLocalizations {
   /// **'Estado indisponível'**
   String get stateUnavailable;
 
+  /// No description provided for @stateServerUnreachable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem conexão com o servidor'**
+  String get stateServerUnreachable;
+
   /// No description provided for @panelShowDetails.
   ///
   /// In pt, this message translates to:

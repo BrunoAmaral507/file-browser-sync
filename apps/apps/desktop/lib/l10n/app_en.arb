@@ -296,6 +296,7 @@
   "stateConflicts": "{count, plural, =1{1 conflict} other{{count} conflicts}}",
   "stateChecking": "Checking status…",
   "stateUnavailable": "Status unavailable",
+  "stateServerUnreachable": "Not connected to the server",
   "panelShowDetails": "Show details",
   "panelHideDetails": "Hide details",
   "updateBannerLater": "Later",

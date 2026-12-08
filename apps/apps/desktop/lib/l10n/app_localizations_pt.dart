@@ -1253,6 +1253,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get stateUnavailable => 'Estado indisponível';
 
   @override
+  String get stateServerUnreachable => 'Sem conexão com o servidor';
+
+  @override
   String get panelShowDetails => 'Ver detalhes';
 
   @override

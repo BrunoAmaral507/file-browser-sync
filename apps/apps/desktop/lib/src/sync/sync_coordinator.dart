@@ -104,15 +104,53 @@ class SyncCoordinator {
   /// row in the devices list, since the real Device ID is never sent back
   /// (see thisDeviceLinkId). Null for an install paired before this was
   /// kept, whose marker is empty.
-  String? get pairedDeviceLinkId {
+  String? get pairedDeviceLinkId => _markerLines()?.elementAtOrNull(0);
+
+  /// The marker: line 1 the DeviceLink id, line 2 the server's own Device ID
+  /// at pairing time (absent in markers written before 1.0.4). Null when
+  /// there is no marker; empty lines read as absent.
+  List<String?>? _markerLines() {
     final marker = _pairedMarkerFile;
     if (!marker.existsSync()) return null;
     try {
-      final id = marker.readAsStringSync().trim();
-      return id.isEmpty ? null : id;
+      return marker
+          .readAsLinesSync()
+          .map((l) => l.trim().isEmpty ? null : l.trim())
+          .toList();
     } on FileSystemException {
-      return null;
+      return const [];
     }
+  }
+
+  /// Whether this install still has to pair with [serverDeviceId]. The
+  /// marker alone used to answer it, so after the server was reinstalled
+  /// (same address, new identity) the app never paired again: the new
+  /// server rejected this computer as "unknown device" and every folder
+  /// stayed on this side only, while the card said "Em dia".
+  Future<bool> _needsPairing(String serverDeviceId) async {
+    final lines = _markerLines();
+    if (lines == null) return true;
+    final pairedWith = lines.elementAtOrNull(1);
+    // Same server and the record gone means it was revoked on the web:
+    // pairing again on our own would undo that.
+    if (pairedWith != null) return pairedWith != serverDeviceId;
+    // A marker from before 1.0.4 does not say which server: ask whether
+    // this install's record still exists there.
+    final linkId = lines.elementAtOrNull(0);
+    if (linkId == null) return false;
+    final devices = await syncApi.listDevices();
+    if (devices.every((d) => d.id != linkId)) return true;
+    _writeMarker(linkId, serverDeviceId);
+    return false;
+  }
+
+  void _writeMarker(String linkId, String serverDeviceId) {
+    // Always the new name; a legacy `.levia-` marker is replaced by it.
+    final legacy = File('$homeDir/.levia-paired-with-server');
+    if (legacy.existsSync()) legacy.deleteSync();
+    File('$homeDir/.fbsync-paired-with-server')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('$linkId\n$serverDeviceId\n');
   }
 
   /// Starts the local engine (if needed) and makes sure it is paired with
@@ -165,7 +203,7 @@ class SyncCoordinator {
     }
     _serverDeviceId = serverDeviceId;
 
-    if (!_pairedMarkerFile.existsSync()) {
+    if (await _needsPairing(serverDeviceId)) {
       final code = await syncApi.issuePairingCode();
       final link = await syncApi.pairDevice(
         code: code.code,
@@ -177,9 +215,7 @@ class SyncCoordinator {
       // The id goes in the marker, not just the marker's existence: it is
       // what tells this install's row from another computer's with the
       // same hostname (pairedDeviceLinkId).
-      _pairedMarkerFile
-        ..createSync(recursive: true)
-        ..writeAsStringSync(link.id);
+      _writeMarker(link.id, serverDeviceId);
     }
 
     // Every start, not only the first: an install paired before this

@@ -86,6 +86,56 @@ void main() {
     }
   });
 
+  // 2026-12-07: the server was reinstalled at the same address; the old
+  // marker made the app skip pairing and the new server rejected this
+  // computer as "unknown device", while the card said "Em dia".
+  test('pairs again when the server changed, not when it was revoked', () async {
+    final client = LvApiClient(baseUrl: baseUrl);
+    await AuthApi(client).login(username, password);
+    final syncApi = SyncApi(client);
+    coordinator = SyncCoordinator(
+      syncApi: syncApi,
+      syncthingBinaryPath: resolveSyncthingBinaryPath(),
+      homeDir: tempHome.path,
+    );
+    final marker = File('${tempHome.path}/.fbsync-paired-with-server');
+    final before = (await syncApi.listDevices()).map((d) => d.id).toSet();
+    try {
+      await coordinator!.ensureReady();
+      final serverId = (await syncApi.serverDevice()).deviceId;
+      expect(marker.readAsLinesSync(), [coordinator!.pairedDeviceLinkId, serverId]);
+
+      // Another server behind the same address: pair again.
+      marker.writeAsStringSync('${coordinator!.pairedDeviceLinkId}\nOTHER\n');
+      final firstLink = coordinator!.pairedDeviceLinkId;
+      await coordinator!.ensureReady();
+      expect(coordinator!.pairedDeviceLinkId, isNot(firstLink));
+      expect(marker.readAsLinesSync()[1], serverId);
+
+      // A marker from before 1.0.4 (only the link id) whose record is gone
+      // on the server: pair again too.
+      final secondLink = coordinator!.pairedDeviceLinkId!;
+      await syncApi.revokeDevice(secondLink);
+      marker.writeAsStringSync(secondLink);
+      await coordinator!.ensureReady();
+      expect(coordinator!.pairedDeviceLinkId, isNot(secondLink));
+
+      // Revoked on the web, same server: stay unpaired, as before.
+      final thirdLink = coordinator!.pairedDeviceLinkId!;
+      await syncApi.revokeDevice(thirdLink);
+      await coordinator!.ensureReady();
+      expect(coordinator!.pairedDeviceLinkId, thirdLink);
+      expect(
+        (await syncApi.listDevices()).where((d) => d.id == thirdLink),
+        isEmpty,
+      );
+    } finally {
+      for (final d in await syncApi.listDevices()) {
+        if (!before.contains(d.id)) await syncApi.revokeDevice(d.id);
+      }
+    }
+  });
+
   // "testes02", 2026-12-01: removed on the web, registered here for good.
   test('a folder gone from the account is dropped at the next start', () async {
     final client = LvApiClient(baseUrl: baseUrl);

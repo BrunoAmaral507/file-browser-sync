@@ -104,6 +104,11 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
   Map<String, List<String>> _localOnly = const {};
   final Set<String> _unavailable = {};
 
+  /// False once a check found this computer's Syncthing not connected to
+  /// the server's; null until the first check, a minute in, so the normal
+  /// few seconds of connecting at start never show as "no connection".
+  bool? _serverConnected;
+
   /// Last full status per folder (keyed by stFolderId) — feeds the card's
   /// "verificada há… · última alteração há…" line.
   final Map<String, LvFolderStatus> _status = {};
@@ -158,6 +163,7 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
     _statusPoll = Timer.periodic(const Duration(minutes: 1), (_) {
       _refreshDevices();
       _seedLiveState(_folders);
+      _checkServerConnection();
     });
   }
 
@@ -175,6 +181,20 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
     _completionPoll?.cancel();
     _statusPoll?.cancel();
     super.dispose();
+  }
+
+  Future<void> _checkServerConnection() async {
+    final coordinator = ref.read(sessionProvider).syncCoordinator;
+    final serverDeviceId = coordinator?.serverDeviceId;
+    if (coordinator == null || serverDeviceId == null) return;
+    try {
+      final connected = await coordinator.engine.isConnected(serverDeviceId);
+      if (mounted && connected != _serverConnected) {
+        setState(() => _serverConnected = connected);
+      }
+    } catch (_) {
+      // Engine busy or restarting: keep the last answer.
+    }
   }
 
   Future<void> _pollCompletion() async {
@@ -1321,6 +1341,7 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
       conflicts: _conflicts[folder.stFolderId] ?? 0,
       fileErrors: _fileErrors(folder.stFolderId),
       unavailable: _unavailable.contains(folder.stFolderId),
+      serverUnreachable: _serverConnected == false,
     );
     final isError =
         !folder.paused &&

@@ -923,6 +923,7 @@
   },
   "stateChecking": "Verificando estado…",
   "stateUnavailable": "Estado indisponível",
+  "stateServerUnreachable": "Sem conexão com o servidor",
   "panelShowDetails": "Ver detalhes",
   "panelHideDetails": "Ocultar detalhes",
   "updateBannerLater": "Depois",
