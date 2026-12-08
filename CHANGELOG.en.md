@@ -2,6 +2,13 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.5 — 2026-12
+
+Desktop app only (Windows and Linux).
+
+- The progress bar picks up where it was after leaving the Sync tab and coming
+  back; before, it started again from zero.
+
 ## 1.0.4 — 2026-12
 
 Desktop app only (Windows and Linux); the server stays at 1.0.3 and Android at

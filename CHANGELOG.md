@@ -2,6 +2,13 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.5 — 2026-12
+
+Só o app do computador (Windows e Linux).
+
+- A barra de progresso continua de onde estava ao sair da aba Sincronização e
+  voltar; antes recomeçava do zero.
+
 ## 1.0.4 — 2026-12
 
 Só o app do computador (Windows e Linux); o servidor continua na 1.0.3 e o
