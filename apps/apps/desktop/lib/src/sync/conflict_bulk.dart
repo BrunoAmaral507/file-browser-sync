@@ -19,7 +19,11 @@ bool? conflictBulkKeepsCopy(
 }) {
   switch (mode) {
     case ConflictBulk.newest:
-      if (currentModified == null || copyModified == null) return null;
+      if (copyModified == null) return null;
+      // Original gone: it was deleted after the conflict (Syncthing never
+      // makes a copy for "edited vs deleted"), so the deletion is the newest
+      // change. Discarding moves the copy to the Lixeira, not away.
+      if (currentModified == null) return false;
       return copyModified.isAfter(currentModified);
     case ConflictBulk.here:
       if (myShortId == null || currentEditedBy == null) return null;

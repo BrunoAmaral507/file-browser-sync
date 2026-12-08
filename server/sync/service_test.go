@@ -625,6 +625,44 @@ func TestResolveConflictDiscardRemovesConflictCopy(t *testing.T) {
 	}
 }
 
+// "Deixar apagado" in the desktop app: the original was deleted after the
+// conflict, and discarding its copy must land it in the Lixeira (a version
+// whose original is gone), not lose it.
+func TestResolveConflictDiscardWithDeletedOriginalGoesToTrash(t *testing.T) {
+	engine := newRunningEngine(t)
+	userScope := t.TempDir()
+	svc, userID := newTestService(t, engine, userScope)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	folder, err := svc.CreateFolder(ctx, userID, "Docs", "docs", fbsync.ModeBidirectional, 0, 0, false)
+	if err != nil {
+		t.Fatalf("CreateFolder: %v", err)
+	}
+	absPath := filepath.Join(userScope, "docs")
+	conflictRel := "save.sync-conflict-20260101-120000-ABCDEFG.db"
+	if err := os.WriteFile(filepath.Join(absPath, conflictRel), []byte("old"), 0o644); err != nil {
+		t.Fatalf("writing conflict file: %v", err)
+	}
+
+	if err := svc.ResolveConflict(userID, folder.ID, conflictRel, fbsync.ConflictActionDiscard); err != nil {
+		t.Fatalf("ResolveConflict: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(absPath, conflictRel)); !os.IsNotExist(err) {
+		t.Errorf("conflict copy should be gone, stat err = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(absPath, "save.db")); !os.IsNotExist(err) {
+		t.Errorf("original should stay deleted, stat err = %v", err)
+	}
+	trash, err := svc.ListTrash(userID)
+	if err != nil {
+		t.Fatalf("ListTrash: %v", err)
+	}
+	if len(trash) != 1 || trash[0].Path != "save.db" {
+		t.Errorf("trash = %+v, want the discarded copy as save.db", trash)
+	}
+}
+
 // assertSingleArchivedVersion checks that exactly one file matching pattern
 // exists in folderAbs/.stversions and that it holds wantContent.
 func assertSingleArchivedVersion(t *testing.T, folderAbs, pattern, wantContent string) {

@@ -229,6 +229,9 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
     required bool keepCopy,
   }) async {
     final name = c.copy.name;
+    // The original was deleted: "the current version" is the deletion.
+    final deleted = c.current == null;
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -236,17 +239,23 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
           // One icon per concept: call_split is "conflict" across the app.
           icon: Icons.call_split,
           color: Theme.of(context).colorScheme.primary,
-          text: keepCopy
-              ? context.l10n.conflictsKeepCopyTitle
-              : context.l10n.conflictsKeepCurrentTitle,
+          text: switch ((keepCopy, deleted)) {
+            (true, true) => l10n.conflictsRestoreCopyTitle,
+            (true, false) => l10n.conflictsKeepCopyTitle,
+            (false, true) => l10n.conflictsKeepDeletedTitle,
+            (false, false) => l10n.conflictsKeepCurrentTitle,
+          },
         ),
         content: Text(
           // The server archives the losing side as an old version of the
           // original file before changing anything (sync.ResolveConflict),
           // so neither choice loses data — say so instead of scaring.
-          keepCopy
-              ? context.l10n.conflictsKeepCopyMessage(name)
-              : context.l10n.conflictsKeepCurrentMessage(name),
+          switch ((keepCopy, deleted)) {
+            (true, true) => l10n.conflictsRestoreCopyMessage(name),
+            (true, false) => l10n.conflictsKeepCopyMessage(name),
+            (false, true) => l10n.conflictsKeepDeletedMessage(name),
+            (false, false) => l10n.conflictsKeepCurrentMessage(name),
+          },
         ),
         actions: [
           TextButton(
@@ -255,11 +264,12 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(
-              keepCopy
-                  ? context.l10n.conflictsKeepCopy
-                  : context.l10n.conflictsKeepCurrent,
-            ),
+            child: Text(switch ((keepCopy, deleted)) {
+              (true, true) => l10n.conflictsRestoreCopy,
+              (true, false) => l10n.conflictsKeepCopy,
+              (false, true) => l10n.conflictsKeepDeleted,
+              (false, false) => l10n.conflictsKeepCurrent,
+            }),
           ),
         ],
       ),
@@ -539,8 +549,9 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                                       : () => _open(c.copy.originalPath),
                                   missingText:
                                       context.l10n.conflictsOriginalMissing,
-                                  buttonLabel:
-                                      context.l10n.conflictsKeepCurrent,
+                                  buttonLabel: c.current == null
+                                      ? context.l10n.conflictsKeepDeleted
+                                      : context.l10n.conflictsKeepCurrent,
                                   onPressed: busy
                                       ? null
                                       : () =>
@@ -562,8 +573,11 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                                       : () => _open(c.copy.copyPath),
                                   missingText:
                                       context.l10n.conflictsCopyUnreadable,
-                                  buttonLabel:
-                                      context.l10n.conflictsKeepConflictingCopy,
+                                  buttonLabel: c.current == null
+                                      ? context.l10n.conflictsRestoreCopy
+                                      : context
+                                            .l10n
+                                            .conflictsKeepConflictingCopy,
                                   onPressed: busy
                                       ? null
                                       : () =>

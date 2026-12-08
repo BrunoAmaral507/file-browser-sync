@@ -721,6 +721,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get conflictsKeepDeleted => 'Leave it deleted';
+
+  @override
+  String get conflictsKeepDeletedTitle => 'Leave it deleted?';
+
+  @override
+  String conflictsKeepDeletedMessage(String name) {
+    return '\"$name\" stays deleted. The conflicting copy goes to the Trash, where it can still be restored.';
+  }
+
+  @override
+  String get conflictsRestoreCopy => 'Restore the copy';
+
+  @override
+  String get conflictsRestoreCopyTitle => 'Restore the copy?';
+
+  @override
+  String conflictsRestoreCopyMessage(String name) {
+    return 'The conflicting copy goes back into the folder as \"$name\".';
+  }
+
+  @override
   String syncFoldersDownloadedAgain(String name) {
     return '\"$name\" will be downloaded to this computer again.';
   }

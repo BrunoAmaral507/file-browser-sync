@@ -733,6 +733,28 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get conflictsKeepDeleted => 'Deixar apagado';
+
+  @override
+  String get conflictsKeepDeletedTitle => 'Deixar apagado?';
+
+  @override
+  String conflictsKeepDeletedMessage(String name) {
+    return '\"$name\" continua apagado. A cópia em conflito vai para a Lixeira, de onde ainda pode ser restaurada.';
+  }
+
+  @override
+  String get conflictsRestoreCopy => 'Restaurar a cópia';
+
+  @override
+  String get conflictsRestoreCopyTitle => 'Restaurar a cópia?';
+
+  @override
+  String conflictsRestoreCopyMessage(String name) {
+    return 'A cópia em conflito volta para a pasta como \"$name\".';
+  }
+
+  @override
   String syncFoldersDownloadedAgain(String name) {
     return '\"$name\" volta a ser baixada neste computador.';
   }

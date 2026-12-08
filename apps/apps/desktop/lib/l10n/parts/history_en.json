@@ -88,5 +88,11 @@
   "conflictsBulkConfirmMessage": "In each one, the chosen version stays and the other is kept as an old version of the file — nothing is lost.",
   "conflictsBulkSkipped": "{count, plural, =1{1 conflict is left for you to choose: there is no way to tell where each version came from.} other{{count} conflicts are left for you to choose: there is no way to tell where each version came from.}}",
   "conflictsBulkNone": "No conflict can be resolved this way: there is no way to tell where each version came from.",
-  "conflictsBulkDone": "{done} of {total} conflicts resolved."
+  "conflictsBulkDone": "{done} of {total} conflicts resolved.",
+  "conflictsKeepDeleted": "Leave it deleted",
+  "conflictsKeepDeletedTitle": "Leave it deleted?",
+  "conflictsKeepDeletedMessage": "\"{name}\" stays deleted. The conflicting copy goes to the Trash, where it can still be restored.",
+  "conflictsRestoreCopy": "Restore the copy",
+  "conflictsRestoreCopyTitle": "Restore the copy?",
+  "conflictsRestoreCopyMessage": "The conflicting copy goes back into the folder as \"{name}\"."
 }

@@ -22,7 +22,11 @@ void main() {
     expect(keep(ConflictBulk.newest, current: older, copy: newer), isTrue);
     expect(keep(ConflictBulk.newest, current: newer, copy: older), isFalse);
     expect(keep(ConflictBulk.newest, current: newer, copy: newer), isFalse);
-    expect(keep(ConflictBulk.newest, current: null, copy: newer), isNull);
+    expect(keep(ConflictBulk.newest, current: newer, copy: null), isNull);
+  });
+
+  test('newest leaves a deleted original deleted', () {
+    expect(keep(ConflictBulk.newest, current: null, copy: newer), isFalse);
   });
 
   test('here/elsewhere when the current version was edited here', () {

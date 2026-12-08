@@ -352,5 +352,25 @@
         "type": "int"
       }
     }
+  },
+  "conflictsKeepDeleted": "Deixar apagado",
+  "conflictsKeepDeletedTitle": "Deixar apagado?",
+  "conflictsKeepDeletedMessage": "\"{name}\" continua apagado. A cópia em conflito vai para a Lixeira, de onde ainda pode ser restaurada.",
+  "@conflictsKeepDeletedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsRestoreCopy": "Restaurar a cópia",
+  "conflictsRestoreCopyTitle": "Restaurar a cópia?",
+  "conflictsRestoreCopyMessage": "A cópia em conflito volta para a pasta como \"{name}\".",
+  "@conflictsRestoreCopyMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

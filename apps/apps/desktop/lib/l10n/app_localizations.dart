@@ -1105,6 +1105,42 @@ abstract class AppLocalizations {
   /// **'{done} de {total} conflitos resolvidos.'**
   String conflictsBulkDone(int done, int total);
 
+  /// No description provided for @conflictsKeepDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deixar apagado'**
+  String get conflictsKeepDeleted;
+
+  /// No description provided for @conflictsKeepDeletedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deixar apagado?'**
+  String get conflictsKeepDeletedTitle;
+
+  /// No description provided for @conflictsKeepDeletedMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'\"{name}\" continua apagado. A cópia em conflito vai para a Lixeira, de onde ainda pode ser restaurada.'**
+  String conflictsKeepDeletedMessage(String name);
+
+  /// No description provided for @conflictsRestoreCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurar a cópia'**
+  String get conflictsRestoreCopy;
+
+  /// No description provided for @conflictsRestoreCopyTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurar a cópia?'**
+  String get conflictsRestoreCopyTitle;
+
+  /// No description provided for @conflictsRestoreCopyMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'A cópia em conflito volta para a pasta como \"{name}\".'**
+  String conflictsRestoreCopyMessage(String name);
+
   /// No description provided for @syncFoldersDownloadedAgain.
   ///
   /// In pt, this message translates to:
