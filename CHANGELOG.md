@@ -2,6 +2,17 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.4 — 2026-12
+
+Só o app do computador (Windows e Linux); o servidor continua na 1.0.3 e o
+Android na 1.0.0.
+
+- Depois que o servidor é reinstalado (mesmo endereço, identidade nova), o app
+  se pareia de novo sozinho. Antes ele pulava o pareamento, o servidor recusava
+  o computador e nada subia.
+- Quando o computador não consegue se conectar ao servidor, a pasta mostra
+  "Sem conexão com o servidor" em vez de "Em dia".
+
 ## 1.0.3 — 2026-12
 
 Só servidor e web; os apps continuam na 1.0.0.

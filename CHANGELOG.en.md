@@ -2,6 +2,17 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.4 — 2026-12
+
+Desktop app only (Windows and Linux); the server stays at 1.0.3 and Android at
+1.0.0.
+
+- After the server is reinstalled (same address, new identity) the app pairs
+  again on its own. Before, it skipped pairing, the server rejected the
+  computer and nothing was uploaded.
+- When the computer cannot reach the server, the folder says "Not connected to
+  the server" instead of "Up to date".
+
 ## 1.0.3 — 2026-12
 
 Server and web only; the apps stay at 1.0.0.
