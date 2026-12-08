@@ -2,6 +2,14 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.6 — 2026-12
+
+Desktop app only (Windows and Linux).
+
+- Conflicts: a **Resolve all** button, to keep the newest version of each, the
+  ones edited on this computer or the ones edited elsewhere. A conflict whose
+  origin can't be told is left for the person to choose.
+
 ## 1.0.5 — 2026-12
 
 Desktop app only (Windows and Linux).

@@ -2,6 +2,14 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.6 — 2026-12
+
+Só o app do computador (Windows e Linux).
+
+- Conflitos: botão **Resolver todos**, para ficar com a versão mais recente de
+  cada um, com as editadas neste computador ou com as editadas em outro lugar.
+  Conflito cuja origem não dá para saber fica para a pessoa escolher.
+
 ## 1.0.5 — 2026-12
 
 Só o app do computador (Windows e Linux).
