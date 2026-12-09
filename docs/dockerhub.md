@@ -46,7 +46,7 @@ usuário de UID 1000.
 
 ## Etiquetas
 
-- `1.0.3` — versão fixa (recomendada no `compose.yaml`)
+- `1.0.8` — versão fixa (recomendada no `compose.yaml`)
 - `latest` — a versão mais recente
 
 Imagem para `linux/amd64`. As licenças do File Browser (Apache-2.0) e do

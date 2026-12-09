@@ -110,7 +110,7 @@ docker compose logs -f
 ```
 
 **To compile it yourself** instead of downloading, from this folder:
-`docker build -t brunoamaral507/file-browser-sync:1.0.3 .` and then
+`docker build -t brunoamaral507/file-browser-sync:1.0.8 .` and then
 `docker compose up -d` (about 3 minutes the first time; the frontend, the
 backend and Syncthing are built inside Docker, at pinned versions — Node 24,
 Go 1.26).

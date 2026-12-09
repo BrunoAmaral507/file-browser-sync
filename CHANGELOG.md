@@ -2,6 +2,17 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.8 — 2026-12
+
+Servidor (web) e app do computador.
+
+- Web e app do computador mostram o **tamanho das pastas**, não só dos
+  arquivos. Na web cada pasta é medida ao aparecer na tela (duas por vez); se
+  a conta passar de 8 s, o número vem com "+".
+- Web no computador: clicar de novo na pasta selecionada a desmarca.
+- Web no celular: o círculo de seleção vazio não fica mais preso na pasta
+  depois de desmarcar ou de passar o dedo.
+
 ## 1.0.7 — 2026-12
 
 Só o app do computador (Windows e Linux).

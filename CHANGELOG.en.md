@@ -2,6 +2,17 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.8 — 2026-12
+
+Server (web) and desktop app.
+
+- The web and the desktop app show **folder sizes**, not only file sizes. On
+  the web each folder is measured when it shows up (two at a time); past 8 s
+  the number gets a "+".
+- Web on a computer: clicking the selected folder again deselects it.
+- Web on a phone: the empty selection circle no longer stays stuck on a folder
+  after deselecting or swiping.
+
 ## 1.0.7 — 2026-12
 
 Desktop app only (Windows and Linux).
