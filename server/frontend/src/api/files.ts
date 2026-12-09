@@ -59,6 +59,17 @@ export async function fetch(url: string, signal?: AbortSignal) {
   return data;
 }
 
+/** Bytes under a folder (server stops counting after 8 s: partial). */
+export async function folderSize(url: string, signal?: AbortSignal) {
+  const api = apiBase(url);
+  const res = await fetchURL(`${api}/size${removePrefix(url)}`, { signal });
+  return (await res.json()) as {
+    bytes: number;
+    files: number;
+    partial: boolean;
+  };
+}
+
 export async function fetchAll(url: string): Promise<RecursiveEntry[]> {
   const api = apiBase(url);
   url = removePrefix(url);

@@ -2849,6 +2849,12 @@ class _TreeNodeTile extends StatelessWidget {
             _menuButton(),
           ],
         ),
+        subtitle: Text(
+          [
+            if (node.ignored) context.l10n.syncFoldersIgnored,
+            formatFileSize(node.totalSize),
+          ].join(' · '),
+        ),
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 16),

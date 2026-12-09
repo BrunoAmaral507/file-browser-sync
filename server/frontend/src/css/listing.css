@@ -134,8 +134,12 @@ body:has(.breadcrumbs--root) #listing-toolbar {
   border-radius: 0.5em;
 }
 
-#listing.mosaic .item:hover:not([aria-selected="true"]) {
-  background: var(--surfaceSecondary) !important;
+/* Hover only where there is a mouse: a touch leaves :hover stuck on the
+   last item tapped. */
+@media (hover: hover) {
+  #listing.mosaic .item:hover:not([aria-selected="true"]) {
+    background: var(--surfaceSecondary) !important;
+  }
 }
 
 #listing.mosaic .header {
@@ -193,7 +197,7 @@ body:has(.breadcrumbs--root) #listing-toolbar {
    altura da linha. Visto a 360 px no primeiro servidor real, 2026-11-27 —
    o usuário estava em mosaico, e toda a CSS de celular do projeto é escrita
    para "#listing.list", então nada dela se aplicava. */
-#listing.mosaic .item[data-dir="true"] .size {
+#listing.mosaic .item .size--none {
   display: none;
 }
 
@@ -456,8 +460,17 @@ body:has(.breadcrumbs--root) #listing-toolbar {
   stroke: var(--blue);
 }
 
-#listing .item:hover .item-check,
-#listing .item:focus-within .item-check,
+/* The circle shows on a mouse hover, on keyboard focus and while anything
+   is selected. Not on :hover/:focus-within alone: on a phone both stay on
+   the last item touched, leaving an empty circle there after deselecting. */
+@media (hover: hover) {
+  #listing .item:hover .item-check {
+    opacity: 1;
+  }
+}
+
+#listing .item:focus-visible .item-check,
+#listing .item .item-check:focus-visible,
 #listing.selecting .item .item-check {
   opacity: 1;
 }

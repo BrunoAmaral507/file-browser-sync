@@ -111,7 +111,10 @@
         >
       </p>
 
-      <p v-if="isDir" class="size" data-order="-1">&mdash;</p>
+      <p v-if="isDir && dirSize" class="size" :data-order="dirSize.bytes">
+        {{ filesize(dirSize.bytes) }}{{ dirSize.partial ? "+" : "" }}
+      </p>
+      <p v-else-if="isDir" class="size size--none" data-order="-1">&mdash;</p>
       <p v-else class="size" :data-order="humanSize()">{{ humanSize() }}</p>
 
       <p class="modified">
@@ -133,7 +136,12 @@ import { filesize } from "@/utils";
 import dayjs from "dayjs";
 import { files as api } from "@/api";
 import * as upload from "@/utils/upload";
-import { computed, inject, ref, type Ref } from "vue";
+import { computed, inject, onMounted, onUnmounted, ref, type Ref } from "vue";
+import {
+  cancelFolderSize,
+  folderSize,
+  requestFolderSize,
+} from "@/utils/folderSizes";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
@@ -270,6 +278,17 @@ const thumbnailUrl = computed(() => {
 
 const isThumbsEnabled = computed(() => {
   return enableThumbs;
+});
+
+// A public link has no /api/size; everywhere else a folder shows its size.
+const dirSize = computed(() =>
+  props.isDir && !props.readOnly ? folderSize(props.url) : undefined
+);
+onMounted(() => {
+  if (props.isDir && !props.readOnly) requestFolderSize(props.url);
+});
+onUnmounted(() => {
+  if (props.isDir) cancelFolderSize(props.url);
 });
 
 const humanSize = () => {
@@ -471,13 +490,17 @@ const click = (event: Event | KeyboardEvent) => {
   touches.value++;
   if (touches.value > 1) {
     open();
+    return;
   }
 
   if (fileStore.selected.indexOf(props.index) !== -1) {
     if (
       (event as KeyboardEvent).ctrlKey ||
       (event as KeyboardEvent).metaKey ||
-      fileStore.multiple
+      fileStore.multiple ||
+      // Clicking the only selected item again deselects it (the circle
+      // was the only way before).
+      (event.type === "click" && fileStore.selectedCount === 1)
     ) {
       fileStore.removeSelected(props.index);
     } else {

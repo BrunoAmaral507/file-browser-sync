@@ -226,4 +226,27 @@ void main() {
       expect(status.restartCount, 8);
     });
   });
+
+  test('LvSyncTreeNode.totalSize adds up everything under a folder', () {
+    final tree = LvSyncTreeNode.fromJson({
+      'name': 'root',
+      'path': '/',
+      'isDir': true,
+      'entries': [
+        {'name': 'a.txt', 'path': '/a.txt', 'size': 10},
+        {
+          'name': 'Sub',
+          'path': '/Sub',
+          'isDir': true,
+          'entries': [
+            {'name': 'b.bin', 'path': '/Sub/b.bin', 'size': 32},
+            {'name': 'Vazia', 'path': '/Sub/Vazia', 'isDir': true},
+          ],
+        },
+      ],
+    });
+    expect(tree.totalSize, 42);
+    expect(tree.entries[1].totalSize, 32);
+    expect(tree.entries[1].entries[1].totalSize, 0);
+  });
 }

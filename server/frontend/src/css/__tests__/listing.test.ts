@@ -13,6 +13,15 @@ const normalizedCss = listingCss.replace(/\s+/g, " ");
 // "#listing.list" (mobile.css), so none of them applied to that user.
 it("the mosaic leaves no stray dash where a folder has no size", () => {
   expect(normalizedCss).toContain(
-    '#listing.mosaic .item[data-dir="true"] .size { display: none;'
+    "#listing.mosaic .item .size--none { display: none;"
   );
+});
+
+// On a phone :hover and :focus-within stay on the last item touched, and an
+// empty selection circle stayed on a folder after deselecting it.
+it("the selection circle shows on hover only where there is a mouse", () => {
+  expect(normalizedCss).toMatch(
+    /@media \(hover: hover\) \{ #listing \.item:hover \.item-check \{ opacity: 1;/
+  );
+  expect(normalizedCss).not.toContain(":focus-within .item-check");
 });

@@ -487,6 +487,12 @@ class LvSyncTreeNode {
   final int? size;
   final DateTime? modified;
   final List<LvSyncTreeNode> entries;
+
+  /// A file's size, or everything under a directory added up (the tree
+  /// already holds every level, so this costs no request).
+  late final int totalSize = isDir
+      ? entries.fold(0, (sum, e) => sum + e.totalSize)
+      : size ?? 0;
 }
 
 /// One file Syncthing currently reports as failed to sync within a folder —
