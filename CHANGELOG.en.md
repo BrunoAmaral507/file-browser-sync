@@ -2,6 +2,15 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.9 — 2026-12
+
+Desktop app only (Windows and Linux).
+
+- The window no longer gets smaller than **1000 × 800** (was 900 × 640), so
+  **Add folder** fits whole, advanced options included, without scrolling.
+- On screens shorter than that, the dialog always shows its scrollbar, a sign
+  that more options sit below.
+
 ## 1.0.8 — 2026-12
 
 Server (web) and desktop app.

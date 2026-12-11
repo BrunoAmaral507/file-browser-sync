@@ -2,6 +2,15 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.9 — 2026-12
+
+Só o app do computador (Windows e Linux).
+
+- A janela não fica menor que **1000 × 800** (era 900 × 640), para
+  **Adicionar pasta** caber inteiro, com as opções avançadas, sem rolar.
+- Em telas mais baixas que isso, o diálogo mostra a barra de rolagem sempre,
+  indicando que há mais opções embaixo.
+
 ## 1.0.8 — 2026-12
 
 Servidor (web) e app do computador.
