@@ -233,190 +233,196 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
       ),
       content: SizedBox(
         width: 536,
-        child: SingleChildScrollView(
+        // Always-visible thumb: on a short screen it is the only sign that
+        // more options sit below the fold (desktop hides it until hover).
+        child: Scrollbar(
           controller: _scrollController,
-          // A gutter for the scrollbar, which otherwise sits on top of the
-          // fields' right corners once "Opções avançadas" makes it scroll.
-          padding: const EdgeInsets.only(right: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.newFolderIntro, style: muted),
-              const SizedBox(height: 20),
-              Text(l10n.newFolderOnThisComputer, style: sectionTitle),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _pickLocal,
-                    icon: const Icon(Icons.folder_open),
-                    label: Text(
-                      _localPath == null
-                          ? l10n.newFolderChooseLocal
-                          : l10n.newFolderChangeLocal,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _localPath ?? l10n.newFolderNoLocal,
-                      overflow: TextOverflow.ellipsis,
-                      style: _localPath == null
-                          ? muted
-                          : theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Text(l10n.newFolderOnServer, style: sectionTitle),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _serverPathController,
-                      decoration: InputDecoration(
-                        labelText: l10n.newFolderServerFolder,
-                        hintText: l10n.newFolderServerFolderHint,
-                      ),
-                      onChanged: (_) => _scheduleCheck(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: OutlinedButton(
-                      onPressed: _browseServer,
-                      child: Text(l10n.newFolderBrowse),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                serverHint,
-                style: muted?.copyWith(
-                  color: serverHintIsError ? colorScheme.error : null,
-                ),
-              ),
-              const SizedBox(height: 20),
-              DropdownButtonFormField<LvSyncMode>(
-                initialValue: _mode,
-                decoration: InputDecoration(labelText: l10n.newFolderMode),
-                items: [
-                  for (final mode in const [
-                    LvSyncMode.bidirectional,
-                    LvSyncMode.receiveOnly,
-                    LvSyncMode.sendOnly,
-                  ])
-                    DropdownMenuItem(
-                      value: mode,
-                      child: Text(mode.deviceLabel),
-                    ),
-                ],
-                onChanged: (value) => setState(() => _mode = value!),
-              ),
-              const SizedBox(height: 6),
-              Text(_mode.deviceHelp(l10n.newFolderThisDevice), style: muted),
-              if (_offerOnDemand) ...[
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            // A gutter for the scrollbar, which otherwise sits on top of the
+            // fields' right corners once "Opções avançadas" makes it scroll.
+            padding: const EdgeInsets.only(right: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.newFolderIntro, style: muted),
                 const SizedBox(height: 20),
-                Text(l10n.newFolderFilesHere, style: sectionTitle),
+                Text(l10n.newFolderOnThisComputer, style: sectionTitle),
                 const SizedBox(height: 8),
-                SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(
-                      value: false,
-                      icon: const Icon(Icons.computer),
-                      label: Text(l10n.newFolderLocalFiles),
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _pickLocal,
+                      icon: const Icon(Icons.folder_open),
+                      label: Text(
+                        _localPath == null
+                            ? l10n.newFolderChooseLocal
+                            : l10n.newFolderChangeLocal,
+                      ),
                     ),
-                    ButtonSegment(
-                      value: true,
-                      icon: const Icon(Icons.cloud_outlined),
-                      label: Text(l10n.newFolderVirtualFiles),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _localPath ?? l10n.newFolderNoLocal,
+                        overflow: TextOverflow.ellipsis,
+                        style: _localPath == null
+                            ? muted
+                            : theme.textTheme.bodyMedium,
+                      ),
                     ),
                   ],
-                  selected: {_onDemand},
-                  onSelectionChanged: (v) =>
-                      setState(() => _onDemand = v.first),
+                ),
+                const SizedBox(height: 20),
+                Text(l10n.newFolderOnServer, style: sectionTitle),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _serverPathController,
+                        decoration: InputDecoration(
+                          labelText: l10n.newFolderServerFolder,
+                          hintText: l10n.newFolderServerFolderHint,
+                        ),
+                        onChanged: (_) => _scheduleCheck(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: OutlinedButton(
+                        onPressed: _browseServer,
+                        child: Text(l10n.newFolderBrowse),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 6),
-                if (_sizeText != null) ...[
-                  Text(_sizeText!, style: theme.textTheme.bodyMedium),
-                  const SizedBox(height: 2),
-                ],
                 Text(
-                  _onDemand
-                      ? l10n.newFolderVirtualHelp
-                      : l10n.newFolderLocalHelp,
-                  style: muted,
+                  serverHint,
+                  style: muted?.copyWith(
+                    color: serverHintIsError ? colorScheme.error : null,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                DropdownButtonFormField<LvSyncMode>(
+                  initialValue: _mode,
+                  decoration: InputDecoration(labelText: l10n.newFolderMode),
+                  items: [
+                    for (final mode in const [
+                      LvSyncMode.bidirectional,
+                      LvSyncMode.receiveOnly,
+                      LvSyncMode.sendOnly,
+                    ])
+                      DropdownMenuItem(
+                        value: mode,
+                        child: Text(mode.deviceLabel),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _mode = value!),
+                ),
+                const SizedBox(height: 6),
+                Text(_mode.deviceHelp(l10n.newFolderThisDevice), style: muted),
+                if (_offerOnDemand) ...[
+                  const SizedBox(height: 20),
+                  Text(l10n.newFolderFilesHere, style: sectionTitle),
+                  const SizedBox(height: 8),
+                  SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        icon: const Icon(Icons.computer),
+                        label: Text(l10n.newFolderLocalFiles),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        icon: const Icon(Icons.cloud_outlined),
+                        label: Text(l10n.newFolderVirtualFiles),
+                      ),
+                    ],
+                    selected: {_onDemand},
+                    onSelectionChanged: (v) =>
+                        setState(() => _onDemand = v.first),
+                  ),
+                  const SizedBox(height: 6),
+                  if (_sizeText != null) ...[
+                    Text(_sizeText!, style: theme.textTheme.bodyMedium),
+                    const SizedBox(height: 2),
+                  ],
+                  Text(
+                    _onDemand
+                        ? l10n.newFolderVirtualHelp
+                        : l10n.newFolderLocalHelp,
+                    style: muted,
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Theme(
+                  data: theme.copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    onExpansionChanged: (open) {
+                      if (!open) return;
+                      // After the tile's own expand animation (200 ms) and the
+                      // frame that lays out its final height — scrolling any
+                      // sooner stopped short of the help text. The section is
+                      // the form's last, so the end shows field and help.
+                      Future.delayed(const Duration(milliseconds: 260), () {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!mounted || !_scrollController.hasClients) return;
+                          _scrollController.animateTo(
+                            _scrollController.position.maxScrollExtent,
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeOut,
+                          );
+                        });
+                        WidgetsBinding.instance.scheduleFrame();
+                      });
+                    },
+                    tilePadding: EdgeInsets.zero,
+                    // Top room for the field's floating label, which the
+                    // tile otherwise clips when it rises.
+                    childrenPadding: const EdgeInsets.only(top: 8, bottom: 4),
+                    title: Text(
+                      l10n.newFolderAdvanced,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    children: [
+                      // Filled in from the server folder's name; only worth
+                      // changing for whoever wants another label in the list
+                      // — it used to be asked right after the server path.
+                      TextField(
+                        controller: _labelController,
+                        decoration: InputDecoration(
+                          labelText: l10n.newFolderLabel,
+                          helperText: l10n.newFolderLabelHelp,
+                          // Two lines: on one the end was cut ("…o mesmo nome
+                          // da ...").
+                          helperMaxLines: 2,
+                        ),
+                        onChanged: (_) => _labelEdited = true,
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _ignorePatternsController,
+                        maxLines: 3,
+                        style: const TextStyle(fontFamily: LvTheme.monoFamily),
+                        decoration: InputDecoration(
+                          labelText: l10n.newFolderIgnored,
+                          hintText: '*.tmp\nnode_modules',
+                          // Same examples as the folder's own ⋮ → Itens
+                          // ignorados dialog: the box was blank otherwise.
+                          helperText: l10n.newFolderIgnoredHelp,
+                          helperMaxLines: 4,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
-              const SizedBox(height: 8),
-              Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  onExpansionChanged: (open) {
-                    if (!open) return;
-                    // After the tile's own expand animation (200 ms) and the
-                    // frame that lays out its final height — scrolling any
-                    // sooner stopped short of the help text. The section is
-                    // the form's last, so the end shows field and help.
-                    Future.delayed(const Duration(milliseconds: 260), () {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!mounted || !_scrollController.hasClients) return;
-                        _scrollController.animateTo(
-                          _scrollController.position.maxScrollExtent,
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeOut,
-                        );
-                      });
-                      WidgetsBinding.instance.scheduleFrame();
-                    });
-                  },
-                  tilePadding: EdgeInsets.zero,
-                  // Top room for the field's floating label, which the
-                  // tile otherwise clips when it rises.
-                  childrenPadding: const EdgeInsets.only(top: 8, bottom: 4),
-                  title: Text(
-                    l10n.newFolderAdvanced,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  children: [
-                    // Filled in from the server folder's name; only worth
-                    // changing for whoever wants another label in the list
-                    // — it used to be asked right after the server path.
-                    TextField(
-                      controller: _labelController,
-                      decoration: InputDecoration(
-                        labelText: l10n.newFolderLabel,
-                        helperText: l10n.newFolderLabelHelp,
-                        // Two lines: on one the end was cut ("…o mesmo nome
-                        // da ...").
-                        helperMaxLines: 2,
-                      ),
-                      onChanged: (_) => _labelEdited = true,
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _ignorePatternsController,
-                      maxLines: 3,
-                      style: const TextStyle(fontFamily: LvTheme.monoFamily),
-                      decoration: InputDecoration(
-                        labelText: l10n.newFolderIgnored,
-                        hintText: '*.tmp\nnode_modules',
-                        // Same examples as the folder's own ⋮ → Itens
-                        // ignorados dialog: the box was blank otherwise.
-                        helperText: l10n.newFolderIgnoredHelp,
-                        helperMaxLines: 4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

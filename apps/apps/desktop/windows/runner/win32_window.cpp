@@ -35,8 +35,9 @@ static int g_active_window_count = 0;
 
 // Smallest the window may be dragged to, in logical pixels. Matches
 // gtk_widget_set_size_request in linux/runner/my_application.cc.
-constexpr int kMinimumWindowWidth = 900;
-constexpr int kMinimumWindowHeight = 640;
+// 800 high: "Adicionar pasta" shows "Opções avançadas" without scrolling.
+constexpr int kMinimumWindowWidth = 1000;
+constexpr int kMinimumWindowHeight = 800;
 
 using EnableNonClientDpiScaling = BOOL __stdcall(HWND hwnd);
 

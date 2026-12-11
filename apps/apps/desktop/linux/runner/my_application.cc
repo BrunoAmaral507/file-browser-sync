@@ -205,11 +205,12 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "File Browser Sync");
   }
 
-  gtk_window_set_default_size(window, 1280, 720);
+  gtk_window_set_default_size(window, 1280, 770);
   // Dialogs do not shrink: squeezed vertically, the folder dialog's
   // "Opções avançadas" fell below the fold with no scrollbar in sight.
   // Same floor as kMinimumWindowSize in windows/runner/win32_window.cpp.
-  gtk_widget_set_size_request(GTK_WIDGET(window), 900, 640);
+  // GTK counts the content only; 770 + title bar ≈ the 800 of Windows.
+  gtk_widget_set_size_request(GTK_WIDGET(window), 1000, 770);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
