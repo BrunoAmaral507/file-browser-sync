@@ -40,6 +40,13 @@ void main() {
       contains('deste computador'),
     );
     expect(
+      friendlySyncError(
+        r'insufficient space on disk for database (C:\st\index-v2): '
+        'current 0.91 % < required 1 %',
+      ),
+      contains('disco do sistema'),
+    );
+    expect(
       friendlyErrorMessage(LvApiException(503, 'x')),
       contains('servidor teve um problema'),
     );

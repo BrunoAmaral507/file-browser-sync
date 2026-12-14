@@ -948,6 +948,14 @@
     }
   },
   "syncFoldersNoneHereYet": "Nenhuma pasta sincronizada neste computador ainda.",
+  "syncFoldersStoppedHere": "Parada neste computador: {reason}",
+  "@syncFoldersStoppedHere": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "stateIdle": "Em dia",
   "stateScanning": "Verificando alterações",
   "stateScanWaiting": "Aguardando verificação",

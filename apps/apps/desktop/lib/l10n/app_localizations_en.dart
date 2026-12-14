@@ -1243,6 +1243,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncFoldersNoneHereYet => 'No folder synced on this computer yet.';
 
   @override
+  String syncFoldersStoppedHere(String reason) {
+    return 'Stopped on this computer: $reason';
+  }
+
+  @override
   String get stateIdle => 'Up to date';
 
   @override

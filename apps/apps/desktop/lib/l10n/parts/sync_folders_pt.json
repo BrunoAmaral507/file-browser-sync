@@ -428,5 +428,13 @@
       }
     }
   },
-  "syncFoldersNoneHereYet": "Nenhuma pasta sincronizada neste computador ainda."
+  "syncFoldersNoneHereYet": "Nenhuma pasta sincronizada neste computador ainda.",
+  "syncFoldersStoppedHere": "Parada neste computador: {reason}",
+  "@syncFoldersStoppedHere": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

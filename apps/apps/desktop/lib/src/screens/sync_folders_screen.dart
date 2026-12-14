@@ -76,13 +76,16 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
   /// this PC cannot write sat under a green "Em dia".
   final Map<String, int> _localErrors = {};
 
-  /// Folders stopped in error on THIS computer (local engine state).
-  final Set<String> _localFolderError = {};
+  /// Folders stopped in error on THIS computer (local engine state), with
+  /// the engine's reason — the card says why, not just "Erro".
+  final Map<String, String> _localFolderError = {};
 
   /// The folder state to show: an error on this computer wins over
   /// whatever the server reports.
   String? _stateFor(String stFolderId) =>
-      _localFolderError.contains(stFolderId) ? 'error' : _liveState[stFolderId];
+      _localFolderError.containsKey(stFolderId)
+      ? 'error'
+      : _liveState[stFolderId];
 
   int _fileErrors(String stFolderId) =>
       (_status[stFolderId]?.fileErrors ?? 0) + (_localErrors[stFolderId] ?? 0);
@@ -774,7 +777,7 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
         setState(() {
           _localErrors[folder.stFolderId] = local.errors;
           if (local.state == 'error') {
-            _localFolderError.add(folder.stFolderId);
+            _localFolderError[folder.stFolderId] = local.error;
           } else {
             _localFolderError.remove(folder.stFolderId);
           }
@@ -1353,6 +1356,7 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
         (_stateFor(folder.stFolderId) == 'error' ||
             _fileErrors(folder.stFolderId) > 0);
     final status = _status[folder.stFolderId];
+    final stoppedHere = _localFolderError[folder.stFolderId];
     return _FolderCard(
       folder: folder,
       visual: visual,
@@ -1360,6 +1364,8 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
       // folder, before when it was last checked.
       activity: _quotaFull(folder)
           ? l10n.syncFoldersQuotaFull
+          : stoppedHere != null
+          ? l10n.syncFoldersStoppedHere(friendlySyncError(stoppedHere))
           : status == null
           ? ''
           : folderActivityLine(status),

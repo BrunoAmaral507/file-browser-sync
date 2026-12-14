@@ -297,6 +297,7 @@
   "syncFoldersStopHereConfirm": "Stop here",
   "syncFoldersStopHereDone": "\"{name}\" no longer syncs on this computer.",
   "syncFoldersNoneHereYet": "No folder synced on this computer yet.",
+  "syncFoldersStoppedHere": "Stopped on this computer: {reason}",
   "stateIdle": "Up to date",
   "stateScanning": "Checking for changes",
   "stateScanWaiting": "Waiting to check",

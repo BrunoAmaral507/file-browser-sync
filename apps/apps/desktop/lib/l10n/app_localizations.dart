@@ -1885,6 +1885,12 @@ abstract class AppLocalizations {
   /// **'Nenhuma pasta sincronizada neste computador ainda.'**
   String get syncFoldersNoneHereYet;
 
+  /// No description provided for @syncFoldersStoppedHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parada neste computador: {reason}'**
+  String syncFoldersStoppedHere(String reason);
+
   /// No description provided for @stateIdle.
   ///
   /// In pt, this message translates to:

@@ -1266,6 +1266,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Nenhuma pasta sincronizada neste computador ainda.';
 
   @override
+  String syncFoldersStoppedHere(String reason) {
+    return 'Parada neste computador: $reason';
+  }
+
+  @override
   String get stateIdle => 'Em dia';
 
   @override

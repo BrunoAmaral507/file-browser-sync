@@ -735,6 +735,16 @@ String friendlySyncError(String raw) {
           'the administrator know.',
     );
   }
+  // The engine's own index (on the system disk), not the folder's disk:
+  // below 1% free there Syncthing stops every folder until space returns.
+  if (r.contains('insufficient space on disk for database')) {
+    return _t(
+      'pouco espaço livre no disco do sistema, onde o app guarda o índice da '
+          'sincronização. Libere espaço nele; a sincronização volta sozinha.',
+      'little free space on the system disk, where the app keeps its sync '
+          'index. Free some space there; syncing resumes on its own.',
+    );
+  }
   // Raw "no space" only comes from this computer's own engine.
   if (r.contains('no space left') || r.contains('insufficient space')) {
     return _t(
