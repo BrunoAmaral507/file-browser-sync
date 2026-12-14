@@ -2,6 +2,14 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.10 — 2026-12
+
+Desktop app only (Windows and Linux).
+
+- Folder stopped on this computer: the card says **why** instead of "Up to
+  date" or just "Error" — for example, little free space on the system disk,
+  where the app keeps its sync index.
+
 ## 1.0.9 — 2026-12
 
 Desktop app only (Windows and Linux).

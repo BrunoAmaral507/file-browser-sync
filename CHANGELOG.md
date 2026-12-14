@@ -2,6 +2,14 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.10 — 2026-12
+
+Só o app do computador (Windows e Linux).
+
+- Pasta parada neste computador: o cartão diz **o motivo** em vez de "Em dia"
+  ou só "Erro" — por exemplo, pouco espaço livre no disco do sistema, onde o
+  app guarda o índice da sincronização.
+
 ## 1.0.9 — 2026-12
 
 Só o app do computador (Windows e Linux).
