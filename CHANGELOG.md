@@ -2,6 +2,14 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.11 — 2026-12
+
+Só o app do computador (Windows e Linux).
+
+- Ícone da bandeja: o amarelo de **Conectando ao servidor…** ao abrir o app
+  some em segundos (confere de novo a cada 10 s nesse estado, em vez de a
+  cada minuto).
+
 ## 1.0.10 — 2026-12
 
 Só o app do computador (Windows e Linux).

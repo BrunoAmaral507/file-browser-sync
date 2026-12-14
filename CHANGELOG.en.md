@@ -2,6 +2,14 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.11 — 2026-12
+
+Desktop app only (Windows and Linux).
+
+- Tray icon: the yellow **Connecting to the server…** right after the app
+  opens clears within seconds (it checks again every 10 s in that state,
+  instead of every minute).
+
 ## 1.0.10 — 2026-12
 
 Desktop app only (Windows and Linux).
