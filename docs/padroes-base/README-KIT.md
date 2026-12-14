@@ -23,6 +23,7 @@ projeto/
 │   │   ├── BASE-DE-PROJETO.md
 │   │   ├── IDENTIDADE-VISUAL-BASE.md
 │   │   ├── INICIO-DE-PROJETO.md
+│   │   ├── PUBLICACAO-NO-GITHUB.md
 │   │   └── REVISAO-DE-PROJETO.md
 │   ├── arquitetura.md             ← específico do projeto, referencia o kit acima
 │   ├── decisoes.md (+ decisoes/<tema>.md)
@@ -43,6 +44,7 @@ agente), então uma subpasta de `docs/` é o lugar certo.
 | [`BASE-DE-PROJETO.md`](BASE-DE-PROJETO.md) | Arquitetura: multi-tenancy, formas de módulo, controle de acesso, segurança, fluxo de entrega. Regras universais, independentes de stack. | Referência contínua — antes de criar pasta, tabela, rota ou permissão nova. |
 | [`IDENTIDADE-VISUAL-BASE.md`](IDENTIDADE-VISUAL-BASE.md) | Design: tokens de cor, tipografia, densidade, componentes, modo escuro, navegação, responsividade. Regras universais; a paleta de exemplo é placeholder. | Referência contínua — antes de qualquer decisão visual nova. |
 | [`INICIO-DE-PROJETO.md`](INICIO-DE-PROJETO.md) | Roteiro de perguntas para o agente fazer **antes** de escrever a primeira linha de código de um projeto novo (stack, multi-tenant ou não, domínio, marca). | Uma vez, no início de cada projeto novo. |
+| [`PUBLICACAO-NO-GITHUB.md`](PUBLICACAO-NO-GITHUB.md) | Como o repositório se organiza no GitHub: README/CHANGELOG/SECURITY em português com irmão `.en.md`, arquivos da raiz, `docs/`, versão única, commits, tag, Release e Docker Hub. | A cada versão publicada, e ao montar o repositório de um projeto novo. |
 | [`REVISAO-DE-PROJETO.md`](REVISAO-DE-PROJETO.md) | Prompt de code review completo e exaustivo (100% do código), roteiro de testes manuais, sugestões de melhoria, e geração/atualização do `docs/PADROES_DO_PROJETO.md`. | Quantas vezes forem necessárias, com o projeto já tendo código — auditoria inicial, revisões periódicas, antes de um release grande. |
 
 Os dois primeiros são **consultados**, não executados como prompt — são a referência que os
