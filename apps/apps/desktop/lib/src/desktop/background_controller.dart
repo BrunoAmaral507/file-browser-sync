@@ -450,6 +450,12 @@ class _BackgroundControllerState extends ConsumerState<BackgroundController> {
         LvSummaryTone.error => 'error',
         LvSummaryTone.muted => 'muted',
       });
+      // "Conectando ao servidor…" right after start lasts seconds: look
+      // again soon instead of keeping the yellow icon for the whole minute.
+      if (summary.reason == LvSummaryReason.checking) {
+        _refreshDebounce?.cancel();
+        _refreshDebounce = Timer(const Duration(seconds: 10), _refresh);
+      }
     } catch (e) {
       if (!mounted) return;
       _statusItem?.label = friendlyErrorMessage(e);
