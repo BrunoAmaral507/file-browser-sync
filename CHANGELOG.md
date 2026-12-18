@@ -2,6 +2,17 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.12 — 2026-12
+
+Só o servidor (web). Os apps continuam: computador 1.0.11, Android 1.0.0.
+
+- **Lixeira** com muitos itens abre rápido: mostra 200 por vez, com
+  **Mostrar mais** no fim (antes desenhava tudo de uma vez — com dezenas de
+  milhares de arquivos, a aba travava por segundos).
+- Abrir uma pasta de fotos ou vídeos num disco externo ficou mais rápido: o
+  servidor não abre mais cada arquivo só para saber o tipo quando a extensão
+  já diz.
+
 ## 1.0.11 — 2026-12
 
 Só o app do computador (Windows e Linux).

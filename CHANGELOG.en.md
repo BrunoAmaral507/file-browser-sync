@@ -2,6 +2,17 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.12 — 2026-12
+
+Server (web) only. The apps stay at: desktop 1.0.11, Android 1.0.0.
+
+- **Trash** with many items opens fast: it shows 200 at a time, with
+  **Show more** at the end (it used to draw everything at once — with tens of
+  thousands of files, the tab froze for seconds).
+- Opening a folder of photos or videos on an external disk got faster: the
+  server no longer opens each file just to learn its type when the extension
+  already says it.
+
 ## 1.0.11 — 2026-12
 
 Desktop app only (Windows and Linux).
