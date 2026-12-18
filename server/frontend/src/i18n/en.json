@@ -652,6 +652,7 @@
     "viewSyncShort": "View sync",
     "willSync": "Will sync: {path}",
     "trash": "Trash",
+    "trashShowMore": "Show more ({count} left)",
     "trashHelp": "What you delete — in Files or in a synced folder — is kept here for a while. Restore what you need.",
     "trashEmptyTitle": "The trash is empty",
     "trashEmptyHelp": "When you delete a file, it shows up here and can be restored.",

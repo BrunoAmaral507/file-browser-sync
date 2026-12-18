@@ -27,7 +27,7 @@
             <p class="small trash-help">{{ t("sync.trashHelp") }}</p>
             <table class="trash-table">
               <tbody>
-                <tr v-for="item in items" :key="item.folderId + item.path">
+                <tr v-for="item in shown" :key="item.folderId + item.path">
                   <td class="trash-name">
                     <span class="trash-file" :title="item.path">{{
                       baseName(item.path)
@@ -80,6 +80,13 @@
                 </tr>
               </tbody>
             </table>
+            <button
+              v-if="items.length > shown.length"
+              class="button button--flat trash-show-more"
+              @click="limit += pageSize"
+            >
+              {{ t("sync.trashShowMore", items.length - shown.length) }}
+            </button>
           </template>
           <!-- In <body>: the menu is placed in page coordinates, which a
                positioned card would offset. -->
@@ -118,7 +125,7 @@ import EmptyState from "@/components/EmptyState.vue";
 import RetentionSummary from "@/components/sync/RetentionSummary.vue";
 import ContextMenu from "@/components/ContextMenu.vue";
 import Action from "@/components/header/Action.vue";
-import { inject, onMounted, ref } from "vue";
+import { computed, inject, onMounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import dayjs from "dayjs";
 import { sync as api } from "@/api";
@@ -132,7 +139,13 @@ const $showSuccess = inject<IToastSuccess>("$showSuccess")!;
 const { t } = useI18n();
 const layoutStore = useLayoutStore();
 
-const items = ref<ITrashItem[]>([]);
+// A deleted folder of 70 thousand files used to render 70 thousand rows
+// (seconds of a frozen tab): rows come in pages, and the list is not deeply
+// reactive — it is only ever replaced whole.
+const pageSize = 200;
+const items = shallowRef<ITrashItem[]>([]);
+const limit = ref(pageSize);
+const shown = computed(() => items.value.slice(0, limit.value));
 const loading = ref(true);
 const loadError = ref(false);
 const busy = ref(false);
@@ -252,6 +265,10 @@ onMounted(reload);
   align-items: center;
   justify-content: space-between;
   gap: 1em;
+}
+
+.trash-show-more {
+  margin-top: 0.5em;
 }
 
 .trash-help {

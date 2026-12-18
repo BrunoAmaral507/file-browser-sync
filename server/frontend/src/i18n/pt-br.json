@@ -652,6 +652,7 @@
     "viewSyncShort": "Ver sync",
     "willSync": "Vai sincronizar: {path}",
     "trash": "Lixeira",
+    "trashShowMore": "Mostrar mais ({count} restante) | Mostrar mais ({count} restantes)",
     "trashHelp": "O que você apaga — em Arquivos ou numa pasta sincronizada — fica guardado aqui por um tempo. Restaure o que precisar.",
     "trashEmptyTitle": "A lixeira está vazia",
     "trashEmptyHelp": "Quando você apagar um arquivo, ele aparece aqui e pode ser restaurado.",

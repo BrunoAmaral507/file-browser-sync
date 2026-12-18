@@ -244,13 +244,19 @@ func (i *FileInfo) detectType(modify, saveContent, readHeader bool, calcImgRes b
 
 	mimetype := mime.TypeByExtension(i.Extension)
 
+	// The header is read only when the answer needs it: opening every
+	// photo and video of a folder cost a disk seek each (seconds on a cold
+	// USB disk) only to learn what the extension already said.
 	var buffer []byte
-	if readHeader {
-		buffer = i.readFirstBytes()
-
-		if mimetype == "" {
-			mimetype = http.DetectContentType(buffer)
+	read := false
+	header := func() []byte {
+		if readHeader && !read {
+			buffer, read = i.readFirstBytes(), true
 		}
+		return buffer
+	}
+	if mimetype == "" && readHeader {
+		mimetype = http.DetectContentType(header())
 	}
 
 	switch {
@@ -275,7 +281,7 @@ func (i *FileInfo) detectType(modify, saveContent, readHeader bool, calcImgRes b
 	case strings.HasSuffix(mimetype, "pdf"):
 		i.Type = "pdf"
 		return nil
-	case (strings.HasPrefix(mimetype, "text") || !isBinary(buffer)) && i.Size <= 10*1024*1024: // 10 MB
+	case i.Size <= 10*1024*1024 && (strings.HasPrefix(mimetype, "text") || !isBinary(header())): // 10 MB
 		i.Type = "text"
 
 		if !modify {
