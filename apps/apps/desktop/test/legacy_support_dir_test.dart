@@ -31,9 +31,13 @@ void main() {
         .createSync(recursive: true);
     File('${legacy.path}/syncthing-52f6a619/config.xml')
         .writeAsStringSync('<configuration><folder id="x"/></configuration>');
-    File('${legacy.path}/preferences.json').writeAsStringSync('{"theme":"dark"}');
+    File('${legacy.path}/preferences.json')
+        .writeAsStringSync('{"theme":"dark"}');
 
-    expect(await adopt(), containsAll(['syncthing-52f6a619', 'preferences.json']));
+    expect(
+      await adopt(),
+      containsAll(['syncthing-52f6a619', 'preferences.json']),
+    );
 
     expect(
       File('${current.path}/syncthing-52f6a619/config.xml').readAsStringSync(),
@@ -55,7 +59,10 @@ void main() {
     File('${current.path}/preferences.json').writeAsStringSync('atual');
 
     expect(await adopt(), isNot(contains('preferences.json')));
-    expect(File('${current.path}/preferences.json').readAsStringSync(), 'atual');
+    expect(
+      File('${current.path}/preferences.json').readAsStringSync(),
+      'atual',
+    );
   });
 
   test('is idempotent and leaves the old directory in place', () async {

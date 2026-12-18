@@ -1539,7 +1539,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newFolderHintEmpty =>
-      'Choose an existing folder or type the name of a new one.';
+      'Type the folder name: if it already exists there, it is used; otherwise it is created.';
 
   @override
   String get newFolderHintChecking => 'Checking on the server…';
@@ -1557,7 +1557,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newFolderHintHoldsSynced =>
-      'A synced folder already sits inside this one. Use a new subfolder of it: add /FolderName at the end.';
+      'A synced folder already sits inside this one. Choose another name.';
 
   @override
   String get newFolderHintSynced =>
@@ -1583,13 +1583,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newFolderOnServer => 'On the server';
 
   @override
-  String get newFolderServerFolder => 'Server folder';
+  String get newFolderServerFolder => 'Folder name on the server';
 
   @override
-  String get newFolderServerFolderHint => 'e.g. Documents/Projects';
+  String get newFolderServerFolderHint => 'e.g. Projects';
 
   @override
-  String get newFolderBrowse => 'Browse…';
+  String get newFolderServerLocation => 'Location on the server';
+
+  @override
+  String newFolderServerIn(String place) {
+    return 'In: $place';
+  }
+
+  @override
+  String get newFolderServerRoot => 'your files (top level)';
+
+  @override
+  String get newFolderBrowse => 'Location…';
 
   @override
   String get newFolderMode => 'Mode';
@@ -1675,15 +1686,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickerNewFolderHere => 'New folder here';
 
   @override
-  String get pickerEnterFolder => 'Open a folder to be able to use it.';
-
-  @override
-  String get pickerHoldsSynced =>
-      'A synced folder already sits inside this one. Open, or create here, a new subfolder for this sync.';
-
-  @override
   String get pickerThisSynced =>
-      'This folder (or a folder inside it) is already synced.';
+      'This folder is already synced: another sync cannot go inside it.';
 
   @override
   String get pickerUseThis => 'Use this folder';

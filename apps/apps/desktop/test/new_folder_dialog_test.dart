@@ -36,6 +36,9 @@ LvApiClient _client() => LvApiClient(
     if (path == '/api/resources/') {
       return http.Response(jsonEncode(_dir('/', ['teste'])), 200);
     }
+    if (path == '/api/resources/teste/scripts/') {
+      return http.Response(jsonEncode(_dir('/teste/scripts/', [])), 200);
+    }
     if (path == '/api/resources/teste/') {
       return http.Response(
         jsonEncode(_dir('/teste/', ['existente', 'scripts'])),
@@ -77,7 +80,7 @@ Future<void> _open(WidgetTester tester) async {
 
 Future<void> _typeServerPath(WidgetTester tester, String text) async {
   await tester.enterText(
-    find.widgetWithText(TextField, 'Pasta no servidor'),
+    find.widgetWithText(TextField, 'Nome da pasta no servidor'),
     text,
   );
   // Debounced existence check (400 ms) + the fake request.
@@ -91,7 +94,9 @@ void main() {
   ) async {
     await _open(tester);
     expect(
-      find.text('Escolha uma pasta existente ou digite o nome de uma nova.'),
+      find.text(
+        'Digite o nome da pasta: se já existir aí, é usada; senão, é criada.',
+      ),
       findsOneWidget,
     );
 
@@ -116,46 +121,45 @@ void main() {
     }
     // Holding one is not a dead end: a new subfolder of it is fine.
     await _typeServerPath(tester, 'teste');
-    expect(find.textContaining('subpasta nova dela'), findsOneWidget);
+    expect(find.textContaining('Escolha outro nome'), findsOneWidget);
   });
 
-  testWidgets(
-    'picker offers a new subfolder of a folder holding a synced one',
-    (tester) async {
-      String? picked = 'not popped';
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: testDelegates,
-          supportedLocales: testLocales,
-          locale: testLocalePt,
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async => picked = await showDialog<String>(
-                context: context,
-                builder: (_) => ServerFolderPicker(
-                  client: _client(),
-                  syncedServerPaths: const {'teste/scripts'},
-                  suggestedName: 'PZServer',
-                ),
-              ),
-              child: const Text('abrir'),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('abrir'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('teste'));
-      await tester.pumpAndSettle();
+  testWidgets('server side is a location plus a name, like "Salvar como"', (
+    tester,
+  ) async {
+    await _open(tester);
+    expect(find.text('Fica em: seus arquivos (raiz)'), findsOneWidget);
 
-      expect(find.textContaining('dentro desta'), findsOneWidget);
-      await tester.tap(
-        find.widgetWithText(FilledButton, 'Usar "teste/PZServer"'),
-      );
-      await tester.pumpAndSettle();
-      expect(picked, 'teste/PZServer');
-    },
-  );
+    // teste holds a synced folder: still a fine place for a new one.
+    await tester.tap(find.text('Onde fica…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('teste'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Usar "teste"'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fica em: teste'), findsOneWidget);
+
+    await _typeServerPath(tester, 'PZServer');
+    expect(find.text('/teste/PZServer'), findsOneWidget);
+    expect(find.text('Será criada no servidor.'), findsOneWidget);
+  });
+
+  testWidgets('picker refuses only a place inside a synced folder', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tester.tap(find.text('Onde fica…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('teste'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('scripts'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('já está sincronizada'), findsOneWidget);
+    final use = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Usar "scripts"'),
+    );
+    expect(use.onPressed, isNull);
+  });
 
   testWidgets('"Sincronizar" stays off until both sides are chosen', (
     tester,

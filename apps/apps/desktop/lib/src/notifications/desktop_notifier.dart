@@ -24,10 +24,8 @@ class DesktopNotifier {
   /// quits, or restarts after an update: a click there would reach no one.
   static void closeWaiting() => backend.closeWaiting();
 
-  static Future<void> notify({
-    required String title,
-    required String body,
-  }) => backend.notify(title: title, body: body);
+  static Future<void> notify({required String title, required String body}) =>
+      backend.notify(title: title, body: body);
 
   /// A notification with one button; [onAction] runs if it is clicked.
   static Future<void> notifyWithAction({
@@ -47,9 +45,5 @@ class DesktopNotifier {
     required String title,
     required String body,
     required List<(String, void Function())> actions,
-  }) => backend.notifyWithActions(
-    title: title,
-    body: body,
-    actions: actions,
-  );
+  }) => backend.notifyWithActions(title: title, body: body, actions: actions);
 }

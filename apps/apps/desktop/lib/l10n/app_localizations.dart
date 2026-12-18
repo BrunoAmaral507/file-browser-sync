@@ -2344,7 +2344,7 @@ abstract class AppLocalizations {
   /// No description provided for @newFolderHintEmpty.
   ///
   /// In pt, this message translates to:
-  /// **'Escolha uma pasta existente ou digite o nome de uma nova.'**
+  /// **'Digite o nome da pasta: se já existir aí, é usada; senão, é criada.'**
   String get newFolderHintEmpty;
 
   /// No description provided for @newFolderHintChecking.
@@ -2374,7 +2374,7 @@ abstract class AppLocalizations {
   /// No description provided for @newFolderHintHoldsSynced.
   ///
   /// In pt, this message translates to:
-  /// **'Já há uma pasta sincronizada dentro desta. Use uma subpasta nova dela: acrescente /NomeDaPasta no fim.'**
+  /// **'Já há uma pasta sincronizada dentro desta. Escolha outro nome.'**
   String get newFolderHintHoldsSynced;
 
   /// No description provided for @newFolderHintSynced.
@@ -2422,19 +2422,37 @@ abstract class AppLocalizations {
   /// No description provided for @newFolderServerFolder.
   ///
   /// In pt, this message translates to:
-  /// **'Pasta no servidor'**
+  /// **'Nome da pasta no servidor'**
   String get newFolderServerFolder;
 
   /// No description provided for @newFolderServerFolderHint.
   ///
   /// In pt, this message translates to:
-  /// **'ex: Documentos/Projetos'**
+  /// **'ex: Projetos'**
   String get newFolderServerFolderHint;
+
+  /// No description provided for @newFolderServerLocation.
+  ///
+  /// In pt, this message translates to:
+  /// **'Onde fica no servidor'**
+  String get newFolderServerLocation;
+
+  /// No description provided for @newFolderServerIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fica em: {place}'**
+  String newFolderServerIn(String place);
+
+  /// No description provided for @newFolderServerRoot.
+  ///
+  /// In pt, this message translates to:
+  /// **'seus arquivos (raiz)'**
+  String get newFolderServerRoot;
 
   /// No description provided for @newFolderBrowse.
   ///
   /// In pt, this message translates to:
-  /// **'Procurar…'**
+  /// **'Onde fica…'**
   String get newFolderBrowse;
 
   /// No description provided for @newFolderMode.
@@ -2587,22 +2605,10 @@ abstract class AppLocalizations {
   /// **'Nova pasta aqui'**
   String get pickerNewFolderHere;
 
-  /// No description provided for @pickerEnterFolder.
-  ///
-  /// In pt, this message translates to:
-  /// **'Entre numa pasta para poder usá-la.'**
-  String get pickerEnterFolder;
-
-  /// No description provided for @pickerHoldsSynced.
-  ///
-  /// In pt, this message translates to:
-  /// **'Já há uma pasta sincronizada dentro desta. Abra-a, ou crie aqui, uma subpasta nova para esta sincronização.'**
-  String get pickerHoldsSynced;
-
   /// No description provided for @pickerThisSynced.
   ///
   /// In pt, this message translates to:
-  /// **'Esta pasta (ou uma pasta dentro dela) já está sincronizada.'**
+  /// **'Esta pasta já está sincronizada: não dá para criar outra sincronização dentro dela.'**
   String get pickerThisSynced;
 
   /// No description provided for @pickerUseThis.

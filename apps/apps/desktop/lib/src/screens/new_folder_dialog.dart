@@ -85,7 +85,11 @@ class NewFolderDialog extends StatefulWidget {
 
 class _NewFolderDialogState extends State<NewFolderDialog> {
   final _labelController = TextEditingController();
-  final _serverPathController = TextEditingController();
+  // The server side as "Salvar como": where the folder sits (picked) and
+  // its name (typed). One "Pasta no servidor" path read as "the folder this
+  // one goes into" — people picked Jogos/Online for F:\PZServer.
+  String _serverParent = '';
+  final _serverNameController = TextEditingController();
   final _ignorePatternsController = TextEditingController();
 
   /// The form's scroll — opening "Opções avançadas" scrolls to it, or on a
@@ -112,7 +116,7 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
     _scrollController.dispose();
     _checkDebounce?.cancel();
     _labelController.dispose();
-    _serverPathController.dispose();
+    _serverNameController.dispose();
     _ignorePatternsController.dispose();
     super.dispose();
   }
@@ -128,19 +132,21 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
       _localPath = dir;
       if (!_labelEdited) _labelController.text = name;
     });
-    if (_serverPathController.text.trim().isEmpty && name.isNotEmpty) {
-      _setServerPath(name);
+    if (_serverNameController.text.trim().isEmpty && name.isNotEmpty) {
+      _serverNameController.text = name;
+      _scheduleCheck(immediate: true);
     }
   }
 
-  void _setServerPath(String path) {
-    _serverPathController.text = path;
-    _scheduleCheck(immediate: true);
+  String get _serverPath {
+    final name = _normalize(_serverNameController.text);
+    if (name.isEmpty) return '';
+    return _serverParent.isEmpty ? name : '$_serverParent/$name';
   }
 
   void _scheduleCheck({bool immediate = false}) {
     _checkDebounce?.cancel();
-    final path = _normalize(_serverPathController.text);
+    final path = _serverPath;
     if (path.isEmpty) {
       setState(() => _serverState = _ServerPathState.empty);
       return;
@@ -212,11 +218,13 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
       builder: (context) => ServerFolderPicker(
         client: widget.client,
         syncedServerPaths: widget.syncedServerPaths,
-        initialPath: _normalize(_serverPathController.text),
-        suggestedName: _localPath == null ? '' : _basename(_localPath!),
+        initialPath: _serverParent,
       ),
     );
-    if (picked != null && mounted) _setServerPath(picked);
+    if (picked != null && mounted) {
+      setState(() => _serverParent = picked);
+      _scheduleCheck(immediate: true);
+    }
   }
 
   bool get _canCreate =>
@@ -299,29 +307,44 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
                 Text(l10n.newFolderOnServer, style: sectionTitle),
                 const SizedBox(height: 8),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _serverPathController,
-                        decoration: InputDecoration(
-                          labelText: l10n.newFolderServerFolder,
-                          hintText: l10n.newFolderServerFolderHint,
-                        ),
-                        onChanged: (_) => _scheduleCheck(),
-                      ),
+                    OutlinedButton.icon(
+                      onPressed: _browseServer,
+                      icon: const Icon(Icons.dns_outlined),
+                      label: Text(l10n.newFolderBrowse),
                     ),
-                    const SizedBox(width: 8),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: OutlinedButton(
-                        onPressed: _browseServer,
-                        child: Text(l10n.newFolderBrowse),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        l10n.newFolderServerIn(
+                          _serverParent.isEmpty
+                              ? l10n.newFolderServerRoot
+                              : _serverParent,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium,
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _serverNameController,
+                  decoration: InputDecoration(
+                    labelText: l10n.newFolderServerFolder,
+                    hintText: l10n.newFolderServerFolderHint,
+                  ),
+                  onChanged: (_) => _scheduleCheck(),
+                ),
                 const SizedBox(height: 6),
+                if (_serverPath.isNotEmpty) ...[
+                  Text(
+                    '/$_serverPath',
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 2),
+                ],
                 Text(
                   serverHint,
                   style: muted?.copyWith(
@@ -467,7 +490,7 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
           onPressed: !_canCreate
               ? null
               : () {
-                  final serverPath = _normalize(_serverPathController.text);
+                  final serverPath = _serverPath;
                   final label = _labelController.text.trim();
                   Navigator.of(context).pop(
                     NewFolderFormResult(
@@ -500,16 +523,11 @@ class ServerFolderPicker extends StatefulWidget {
     required this.client,
     required this.syncedServerPaths,
     this.initialPath = '',
-    this.suggestedName = '',
   });
 
   final LvApiClient client;
   final Set<String> syncedServerPaths;
   final String initialPath;
-
-  /// The computer folder's name: offered as a new subfolder when the open
-  /// folder already holds a synced one.
-  final String suggestedName;
 
   @override
   State<ServerFolderPicker> createState() => _ServerFolderPickerState();
@@ -525,7 +543,7 @@ class _ServerFolderPickerState extends State<ServerFolderPicker> {
   @override
   void initState() {
     super.initState();
-    _open('');
+    _open(widget.initialPath);
   }
 
   @override
@@ -580,25 +598,19 @@ class _ServerFolderPickerState extends State<ServerFolderPicker> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final segments = _path.isEmpty ? <String>[] : _path.split('/');
+    // A place for the new folder: anywhere but inside a synced one (a
+    // folder merely holding synced ones is fine — the new one sits beside).
     final currentSynced =
-        _path.isNotEmpty && _overlapsSynced(_path, widget.syncedServerPaths);
-    final holds =
-        currentSynced && _holdsSynced(_path, widget.syncedServerPaths);
-    final name = widget.suggestedName;
-    // "Usar Jogos/Online/PZServer": created when the sync is.
-    final subfolder =
-        holds &&
-            name.isNotEmpty &&
-            !name.contains('/') &&
-            !_overlapsSynced(_child(name), widget.syncedServerPaths)
-        ? _child(name)
-        : null;
+        _path.isNotEmpty &&
+        widget.syncedServerPaths.any(
+          (s) => _path == s || _path.startsWith('$s/'),
+        );
     final l10n = context.l10n;
 
     return AlertDialog(
       title: DialogIconTitle(
         icon: Icons.dns_outlined,
-        text: l10n.newFolderServerFolder,
+        text: l10n.newFolderServerLocation,
         color: colorScheme.primary,
       ),
       content: SizedBox(
@@ -725,16 +737,9 @@ class _ServerFolderPickerState extends State<ServerFolderPicker> {
                 icon: const Icon(Icons.create_new_folder_outlined),
                 label: Text(l10n.pickerNewFolderHere),
               ),
-            if (_path.isEmpty)
-              Text(
-                l10n.pickerEnterFolder,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
             if (currentSynced)
               Text(
-                holds ? l10n.pickerHoldsSynced : l10n.pickerThisSynced,
+                l10n.pickerThisSynced,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.error,
                 ),
@@ -747,22 +752,14 @@ class _ServerFolderPickerState extends State<ServerFolderPicker> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.commonCancel),
         ),
-        if (subfolder != null)
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(subfolder),
-            child: Text(l10n.pickerUse(subfolder)),
-          )
-        else
-          FilledButton(
-            onPressed: _path.isEmpty || currentSynced
-                ? null
-                : () => Navigator.of(context).pop(_path),
-            child: Text(
-              _path.isEmpty
-                  ? l10n.pickerUseThis
-                  : l10n.pickerUse(segments.last),
-            ),
+        FilledButton(
+          onPressed: currentSynced
+              ? null
+              : () => Navigator.of(context).pop(_path),
+          child: Text(
+            _path.isEmpty ? l10n.pickerUseThis : l10n.pickerUse(segments.last),
           ),
+        ),
       ],
     );
   }

@@ -22,19 +22,22 @@ void main() {
     expect(ran, ['sync']);
   });
 
-  test('anything else is ignored, and keeps the actions for the real click', () {
-    final backend = WindowsToastBackend();
-    final ran = <String>[];
-    backend.pendingActions[7] = [() => ran.add('ver')];
+  test(
+    'anything else is ignored, and keeps the actions for the real click',
+    () {
+      final backend = WindowsToastBackend();
+      final ran = <String>[];
+      backend.pendingActions[7] = [() => ran.add('ver')];
 
-    // Another notification, a button out of range, the bare form the code
-    // used to send, a body click with no button, and nothing at all.
-    for (final actionId in ['9:a0', '7:a5', 'a0', '', null]) {
-      backend.runAction(actionId);
-    }
-    expect(ran, isEmpty);
+      // Another notification, a button out of range, the bare form the code
+      // used to send, a body click with no button, and nothing at all.
+      for (final actionId in ['9:a0', '7:a5', 'a0', '', null]) {
+        backend.runAction(actionId);
+      }
+      expect(ran, isEmpty);
 
-    backend.runAction(WindowsToastBackend.actionArgument(7, 0));
-    expect(ran, ['ver']);
-  });
+      backend.runAction(WindowsToastBackend.actionArgument(7, 0));
+      expect(ran, ['ver']);
+    },
+  );
 }

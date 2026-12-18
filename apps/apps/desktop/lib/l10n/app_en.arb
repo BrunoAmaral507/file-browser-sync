@@ -373,12 +373,12 @@
   "newFolderPickLocalTitle": "Choose the folder on this computer",
   "newFolderServerSize": "The server folder has {size} in {count, plural, =1{1 file} other{{count} files}}.",
   "newFolderServerSizePartial": "The server folder has more than {size} (more than {count, plural, =1{1 file} other{{count} files}}).",
-  "newFolderHintEmpty": "Choose an existing folder or type the name of a new one.",
+  "newFolderHintEmpty": "Type the folder name: if it already exists there, it is used; otherwise it is created.",
   "newFolderHintChecking": "Checking on the server…",
   "newFolderHintExists": "Existing folder on the server: the contents of both sides will be merged.",
   "newFolderHintWillCreate": "It will be created on the server.",
   "newFolderHintIsFile": "A file with that name already exists on the server.",
-  "newFolderHintHoldsSynced": "A synced folder already sits inside this one. Use a new subfolder of it: add /FolderName at the end.",
+  "newFolderHintHoldsSynced": "A synced folder already sits inside this one. Choose another name.",
   "newFolderHintSynced": "That folder (or a folder inside it) is already synced.",
   "newFolderIntro": "The folder on this computer and the one on the server will have the same contents, and every change goes to the other side on its own.",
   "newFolderOnThisComputer": "On this computer",
@@ -386,9 +386,19 @@
   "newFolderChangeLocal": "Change…",
   "newFolderNoLocal": "No folder chosen",
   "newFolderOnServer": "On the server",
-  "newFolderServerFolder": "Server folder",
-  "newFolderServerFolderHint": "e.g. Documents/Projects",
-  "newFolderBrowse": "Browse…",
+  "newFolderServerFolder": "Folder name on the server",
+  "newFolderServerFolderHint": "e.g. Projects",
+  "newFolderServerLocation": "Location on the server",
+  "newFolderServerIn": "In: {place}",
+  "@newFolderServerIn": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "newFolderServerRoot": "your files (top level)",
+  "newFolderBrowse": "Location…",
   "newFolderMode": "Mode",
   "newFolderThisDevice": "computer",
   "newFolderFilesHere": "Files on this computer",
@@ -414,9 +424,7 @@
   "pickerNewFolderName": "New folder name",
   "pickerCreate": "Create",
   "pickerNewFolderHere": "New folder here",
-  "pickerEnterFolder": "Open a folder to be able to use it.",
-  "pickerHoldsSynced": "A synced folder already sits inside this one. Open, or create here, a new subfolder for this sync.",
-  "pickerThisSynced": "This folder (or a folder inside it) is already synced.",
+  "pickerThisSynced": "This folder is already synced: another sync cannot go inside it.",
   "pickerUseThis": "Use this folder",
   "pickerUse": "Use \"{name}\"",
   "otherDevicesTitle": "In your account, on other devices",

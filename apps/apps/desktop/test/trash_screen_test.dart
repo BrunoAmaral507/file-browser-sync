@@ -45,6 +45,9 @@ void main() {
 
     expect(find.textContaining('lixeira está vazia'), findsNothing);
     expect(find.textContaining('Não foi possível carregar'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Tentar de novo'), findsOneWidget);
+    expect(
+      find.widgetWithText(OutlinedButton, 'Tentar de novo'),
+      findsOneWidget,
+    );
   });
 }

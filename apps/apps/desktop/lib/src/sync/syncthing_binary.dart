@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import '../l10n/l10n.dart';
 
 /// Locates the Syncthing binary this app bundles, in priority order:
@@ -49,7 +50,5 @@ String resolveSyncthingBinaryPath({
   final buildScript = Platform.isWindows
       ? 'scripts/build-syncthing.ps1'
       : 'scripts/build-syncthing.sh';
-  throw StateError(
-    appStrings.syncBinaryMissing(binaryName, buildScript),
-  );
+  throw StateError(appStrings.syncBinaryMissing(binaryName, buildScript));
 }

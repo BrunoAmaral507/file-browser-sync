@@ -16,6 +16,7 @@ enum AppUpdatePhase {
   none,
   available,
   downloading,
+
   /// Windows only: the installer is running and the app is closing to let it
   /// replace its own files. Nothing for the user to do — the installer brings
   /// the app back.

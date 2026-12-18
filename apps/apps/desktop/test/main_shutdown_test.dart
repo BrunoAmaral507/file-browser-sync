@@ -26,8 +26,9 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  PathProviderPlatform.instance =
-      Platform.isWindows ? PathProviderWindows() : PathProviderLinux();
+  PathProviderPlatform.instance = Platform.isWindows
+      ? PathProviderWindows()
+      : PathProviderLinux();
   HttpOverrides.global = null; // see session_provider_test.dart
   // O TokenStore real e flutter_secure_storage, um plugin de MethodChannel:
   // num `flutter test` ninguem o implementa e o login com remember: true

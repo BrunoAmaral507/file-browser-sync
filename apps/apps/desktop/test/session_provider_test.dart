@@ -61,8 +61,9 @@ void main() {
   // default in a bare `flutter test` (only a real app run wires plugins up
   // automatically).
   TestWidgetsFlutterBinding.ensureInitialized();
-  PathProviderPlatform.instance =
-      Platform.isWindows ? PathProviderWindows() : PathProviderLinux();
+  PathProviderPlatform.instance = Platform.isWindows
+      ? PathProviderWindows()
+      : PathProviderLinux();
   // TestWidgetsFlutterBinding also installs an HttpOverrides that makes
   // every HTTP request return 400 without touching the network — a
   // deliberate safety default for widget tests, but this suite is a

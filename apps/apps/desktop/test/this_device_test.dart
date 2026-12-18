@@ -47,7 +47,11 @@ void main() {
   test('a revoked link falls back to the hostname instead of guessing', () {
     final devices = [_device('a', 'debian-bruno')];
     expect(
-      thisDeviceLinkId(devices, pairedLinkId: 'sumiu', hostname: 'debian-bruno'),
+      thisDeviceLinkId(
+        devices,
+        pairedLinkId: 'sumiu',
+        hostname: 'debian-bruno',
+      ),
       'a',
     );
   });

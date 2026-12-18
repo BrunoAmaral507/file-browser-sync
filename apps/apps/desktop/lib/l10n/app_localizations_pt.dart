@@ -1568,7 +1568,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get newFolderHintEmpty =>
-      'Escolha uma pasta existente ou digite o nome de uma nova.';
+      'Digite o nome da pasta: se já existir aí, é usada; senão, é criada.';
 
   @override
   String get newFolderHintChecking => 'Verificando no servidor…';
@@ -1586,7 +1586,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get newFolderHintHoldsSynced =>
-      'Já há uma pasta sincronizada dentro desta. Use uma subpasta nova dela: acrescente /NomeDaPasta no fim.';
+      'Já há uma pasta sincronizada dentro desta. Escolha outro nome.';
 
   @override
   String get newFolderHintSynced =>
@@ -1612,13 +1612,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get newFolderOnServer => 'No servidor';
 
   @override
-  String get newFolderServerFolder => 'Pasta no servidor';
+  String get newFolderServerFolder => 'Nome da pasta no servidor';
 
   @override
-  String get newFolderServerFolderHint => 'ex: Documentos/Projetos';
+  String get newFolderServerFolderHint => 'ex: Projetos';
 
   @override
-  String get newFolderBrowse => 'Procurar…';
+  String get newFolderServerLocation => 'Onde fica no servidor';
+
+  @override
+  String newFolderServerIn(String place) {
+    return 'Fica em: $place';
+  }
+
+  @override
+  String get newFolderServerRoot => 'seus arquivos (raiz)';
+
+  @override
+  String get newFolderBrowse => 'Onde fica…';
 
   @override
   String get newFolderMode => 'Modo';
@@ -1705,15 +1716,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pickerNewFolderHere => 'Nova pasta aqui';
 
   @override
-  String get pickerEnterFolder => 'Entre numa pasta para poder usá-la.';
-
-  @override
-  String get pickerHoldsSynced =>
-      'Já há uma pasta sincronizada dentro desta. Abra-a, ou crie aqui, uma subpasta nova para esta sincronização.';
-
-  @override
   String get pickerThisSynced =>
-      'Esta pasta (ou uma pasta dentro dela) já está sincronizada.';
+      'Esta pasta já está sincronizada: não dá para criar outra sincronização dentro dela.';
 
   @override
   String get pickerUseThis => 'Usar esta pasta';

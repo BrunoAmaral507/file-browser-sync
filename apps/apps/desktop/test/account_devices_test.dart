@@ -14,7 +14,10 @@ import 'support/l10n.dart';
 
 class _LoggedIn extends SessionNotifier {
   _LoggedIn(String baseUrl) : super() {
-    state = SessionState(client: LvApiClient(baseUrl: baseUrl), username: 'u');
+    state = SessionState(
+      client: LvApiClient(baseUrl: baseUrl),
+      username: 'u',
+    );
   }
 }
 

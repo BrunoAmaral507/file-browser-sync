@@ -62,8 +62,9 @@ Future<List<AdoptFolderResult?>> _show(
 }
 
 void main() {
-  testWidgets('não deixa confirmar enquanto não houver pasta de verdade',
-      (tester) async {
+  testWidgets('não deixa confirmar enquanto não houver pasta de verdade', (
+    tester,
+  ) async {
     await _show(tester, _folder());
 
     final confirm = find.widgetWithText(FilledButton, 'Sincronizar aqui');
@@ -71,12 +72,16 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '/nao/existe/aqui');
     await tester.pumpAndSettle();
-    expect(find.text('Essa pasta não existe neste computador.'), findsOneWidget);
+    expect(
+      find.text('Essa pasta não existe neste computador.'),
+      findsOneWidget,
+    );
     expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
   });
 
-  testWidgets('devolve o caminho digitado e a escolha de arquivos virtuais',
-      (tester) async {
+  testWidgets('devolve o caminho digitado e a escolha de arquivos virtuais', (
+    tester,
+  ) async {
     final dir = Directory.systemTemp.createTempSync('adopt_dialog_test_');
     addTearDown(() => dir.deleteSync(recursive: true));
 
@@ -93,8 +98,9 @@ void main() {
     expect(result[0]?.onDemand, isTrue);
   });
 
-  testWidgets('pasta que só recebe não oferece arquivos virtuais',
-      (tester) async {
+  testWidgets('pasta que só recebe não oferece arquivos virtuais', (
+    tester,
+  ) async {
     await _show(tester, _folder(mode: LvSyncMode.receiveOnly));
     expect(find.text('Arquivos virtuais'), findsNothing);
   });

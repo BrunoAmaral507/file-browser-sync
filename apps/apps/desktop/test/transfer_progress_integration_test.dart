@@ -14,6 +14,7 @@ import 'package:fbsync_desktop/src/sync/sync_coordinator.dart';
 import 'package:fbsync_desktop/src/sync/syncthing_binary.dart';
 import 'package:fbsync_desktop/src/sync/transfer_progress.dart';
 import 'package:lv_api_client/lv_api_client.dart';
+
 import 'support/server.dart';
 
 void main() {

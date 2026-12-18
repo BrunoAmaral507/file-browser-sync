@@ -14,8 +14,7 @@ class WindowsAutostart {
   WindowsAutostart._();
 
   static const _valueName = 'FileBrowserSync';
-  static const _runKey =
-      r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
+  static const _runKey = r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
 
   /// Where the installer leaves the answer to "Iniciar o File Browser Sync
   /// quando eu entrar no Windows" (windows/installer/file-browser-sync.iss).
@@ -64,8 +63,7 @@ class WindowsAutostart {
 
   /// What [setEnabled] writes — so a test can assert it without repeating the
   /// quoting rules.
-  static String commandFor(String executable) =>
-      '"$executable" --background';
+  static String commandFor(String executable) => '"$executable" --background';
 
   /// The answer given while installing, or null when nobody asked — a run from
   /// a checkout, or an upgrade, where the choice already belongs to the app
