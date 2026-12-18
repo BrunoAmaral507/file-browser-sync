@@ -43,7 +43,22 @@ bool _overlapsSynced(String path, Set<String> synced) => synced.any(
   (s) => path == s || path.startsWith('$s/') || s.startsWith('$path/'),
 );
 
-enum _ServerPathState { empty, checking, exists, willCreate, isFile, synced }
+/// Overlaps only because a synced folder sits *inside* [path] ("Jogos/Online"
+/// holding "Jogos/Online/Hytale"): a new subfolder of it is still fine — say
+/// that, instead of a refusal that reads as a dead end.
+bool _holdsSynced(String path, Set<String> synced) =>
+    !synced.any((s) => path == s || path.startsWith('$s/')) &&
+    synced.any((s) => s.startsWith('$path/'));
+
+enum _ServerPathState {
+  empty,
+  checking,
+  exists,
+  willCreate,
+  isFile,
+  synced,
+  holdsSynced,
+}
 
 /// Both ends of a new synced folder on one screen. It used to open the
 /// native folder picker first, with no explanation, and then ask for the
@@ -131,7 +146,11 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
       return;
     }
     if (_overlapsSynced(path, widget.syncedServerPaths)) {
-      setState(() => _serverState = _ServerPathState.synced);
+      setState(
+        () => _serverState = _holdsSynced(path, widget.syncedServerPaths)
+            ? _ServerPathState.holdsSynced
+            : _ServerPathState.synced,
+      );
       return;
     }
     setState(() => _serverState = _ServerPathState.checking);
@@ -194,6 +213,7 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
         client: widget.client,
         syncedServerPaths: widget.syncedServerPaths,
         initialPath: _normalize(_serverPathController.text),
+        suggestedName: _localPath == null ? '' : _basename(_localPath!),
       ),
     );
     if (picked != null && mounted) _setServerPath(picked);
@@ -223,6 +243,7 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
       _ServerPathState.willCreate => (l10n.newFolderHintWillCreate, false),
       _ServerPathState.isFile => (l10n.newFolderHintIsFile, true),
       _ServerPathState.synced => (l10n.newFolderHintSynced, true),
+      _ServerPathState.holdsSynced => (l10n.newFolderHintHoldsSynced, true),
     };
 
     return AlertDialog(
@@ -479,11 +500,16 @@ class ServerFolderPicker extends StatefulWidget {
     required this.client,
     required this.syncedServerPaths,
     this.initialPath = '',
+    this.suggestedName = '',
   });
 
   final LvApiClient client;
   final Set<String> syncedServerPaths;
   final String initialPath;
+
+  /// The computer folder's name: offered as a new subfolder when the open
+  /// folder already holds a synced one.
+  final String suggestedName;
 
   @override
   State<ServerFolderPicker> createState() => _ServerFolderPickerState();
@@ -556,6 +582,17 @@ class _ServerFolderPickerState extends State<ServerFolderPicker> {
     final segments = _path.isEmpty ? <String>[] : _path.split('/');
     final currentSynced =
         _path.isNotEmpty && _overlapsSynced(_path, widget.syncedServerPaths);
+    final holds =
+        currentSynced && _holdsSynced(_path, widget.syncedServerPaths);
+    final name = widget.suggestedName;
+    // "Usar Jogos/Online/PZServer": created when the sync is.
+    final subfolder =
+        holds &&
+            name.isNotEmpty &&
+            !name.contains('/') &&
+            !_overlapsSynced(_child(name), widget.syncedServerPaths)
+        ? _child(name)
+        : null;
     final l10n = context.l10n;
 
     return AlertDialog(
@@ -697,7 +734,7 @@ class _ServerFolderPickerState extends State<ServerFolderPicker> {
               ),
             if (currentSynced)
               Text(
-                l10n.pickerThisSynced,
+                holds ? l10n.pickerHoldsSynced : l10n.pickerThisSynced,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.error,
                 ),
@@ -710,14 +747,22 @@ class _ServerFolderPickerState extends State<ServerFolderPicker> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.commonCancel),
         ),
-        FilledButton(
-          onPressed: _path.isEmpty || currentSynced
-              ? null
-              : () => Navigator.of(context).pop(_path),
-          child: Text(
-            _path.isEmpty ? l10n.pickerUseThis : l10n.pickerUse(segments.last),
+        if (subfolder != null)
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(subfolder),
+            child: Text(l10n.pickerUse(subfolder)),
+          )
+        else
+          FilledButton(
+            onPressed: _path.isEmpty || currentSynced
+                ? null
+                : () => Navigator.of(context).pop(_path),
+            child: Text(
+              _path.isEmpty
+                  ? l10n.pickerUseThis
+                  : l10n.pickerUse(segments.last),
+            ),
           ),
-        ),
       ],
     );
   }

@@ -1585,6 +1585,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Já existe um arquivo com esse nome no servidor.';
 
   @override
+  String get newFolderHintHoldsSynced =>
+      'Já há uma pasta sincronizada dentro desta. Use uma subpasta nova dela: acrescente /NomeDaPasta no fim.';
+
+  @override
   String get newFolderHintSynced =>
       'Essa pasta (ou uma pasta dentro dela) já está sincronizada.';
 
@@ -1702,6 +1706,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pickerEnterFolder => 'Entre numa pasta para poder usá-la.';
+
+  @override
+  String get pickerHoldsSynced =>
+      'Já há uma pasta sincronizada dentro desta. Abra-a, ou crie aqui, uma subpasta nova para esta sincronização.';
 
   @override
   String get pickerThisSynced =>

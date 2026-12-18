@@ -1556,6 +1556,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'A file with that name already exists on the server.';
 
   @override
+  String get newFolderHintHoldsSynced =>
+      'A synced folder already sits inside this one. Use a new subfolder of it: add /FolderName at the end.';
+
+  @override
   String get newFolderHintSynced =>
       'That folder (or a folder inside it) is already synced.';
 
@@ -1672,6 +1676,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickerEnterFolder => 'Open a folder to be able to use it.';
+
+  @override
+  String get pickerHoldsSynced =>
+      'A synced folder already sits inside this one. Open, or create here, a new subfolder for this sync.';
 
   @override
   String get pickerThisSynced =>

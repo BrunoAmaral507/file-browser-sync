@@ -2371,6 +2371,12 @@ abstract class AppLocalizations {
   /// **'Já existe um arquivo com esse nome no servidor.'**
   String get newFolderHintIsFile;
 
+  /// No description provided for @newFolderHintHoldsSynced.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já há uma pasta sincronizada dentro desta. Use uma subpasta nova dela: acrescente /NomeDaPasta no fim.'**
+  String get newFolderHintHoldsSynced;
+
   /// No description provided for @newFolderHintSynced.
   ///
   /// In pt, this message translates to:
@@ -2586,6 +2592,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Entre numa pasta para poder usá-la.'**
   String get pickerEnterFolder;
+
+  /// No description provided for @pickerHoldsSynced.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já há uma pasta sincronizada dentro desta. Abra-a, ou crie aqui, uma subpasta nova para esta sincronização.'**
+  String get pickerHoldsSynced;
 
   /// No description provided for @pickerThisSynced.
   ///
