@@ -268,51 +268,58 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     }
     return RefreshIndicator(
       onRefresh: () async => _reload(),
-      child: ListView(
-        children: [
-          ...header,
-          for (final item in items) ...[
-            ListTile(
-              leading: Icon(
-                Icons.insert_drive_file_outlined,
-                color: colorScheme.onSurfaceVariant,
+      // Built lazily: a deleted folder of 70 thousand files used to build
+      // 70 thousand rows before the first frame.
+      child: ListView.builder(
+        itemCount: header.length + items.length,
+        itemBuilder: (context, index) {
+          if (index < header.length) return header[index];
+          final item = items[index - header.length];
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(
+                  Icons.insert_drive_file_outlined,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                title: Text(_name(item.path), overflow: TextOverflow.ellipsis),
+                subtitle: Text(
+                  [
+                    _where(item),
+                    context.l10n.trashDeletedAt(
+                      relativeTimePtBr(item.latestTaken),
+                    ),
+                    formatFileSize(item.latestSize),
+                  ].join(' · '),
+                ),
+                // Restaurar in sight (why people come here); Excluir
+                // definitivamente one step away, behind ⋮.
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: _busy ? null : () => _restore(item),
+                      child: Text(context.l10n.trashRestore),
+                    ),
+                    PopupMenuButton<String>(
+                      enabled: !_busy,
+                      tooltip: context.l10n.commonOptions,
+                      onSelected: (_) => _purge(item),
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'purge',
+                          child: Text(context.l10n.trashPurge),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              title: Text(_name(item.path), overflow: TextOverflow.ellipsis),
-              subtitle: Text(
-                [
-                  _where(item),
-                  context.l10n.trashDeletedAt(
-                    relativeTimePtBr(item.latestTaken),
-                  ),
-                  formatFileSize(item.latestSize),
-                ].join(' · '),
-              ),
-              // Restaurar in sight (why people come here); Excluir
-              // definitivamente one step away, behind ⋮.
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextButton(
-                    onPressed: _busy ? null : () => _restore(item),
-                    child: Text(context.l10n.trashRestore),
-                  ),
-                  PopupMenuButton<String>(
-                    enabled: !_busy,
-                    tooltip: context.l10n.commonOptions,
-                    onSelected: (_) => _purge(item),
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
-                        value: 'purge',
-                        child: Text(context.l10n.trashPurge),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Divider(height: 1, color: colorScheme.outlineVariant),
-          ],
-        ],
+              Divider(height: 1, color: colorScheme.outlineVariant),
+            ],
+          );
+        },
       ),
     );
   }
