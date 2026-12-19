@@ -351,25 +351,6 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
                     color: serverHintIsError ? colorScheme.error : null,
                   ),
                 ),
-                const SizedBox(height: 20),
-                DropdownButtonFormField<LvSyncMode>(
-                  initialValue: _mode,
-                  decoration: InputDecoration(labelText: l10n.newFolderMode),
-                  items: [
-                    for (final mode in const [
-                      LvSyncMode.bidirectional,
-                      LvSyncMode.receiveOnly,
-                      LvSyncMode.sendOnly,
-                    ])
-                      DropdownMenuItem(
-                        value: mode,
-                        child: Text(mode.deviceLabel),
-                      ),
-                  ],
-                  onChanged: (value) => setState(() => _mode = value!),
-                ),
-                const SizedBox(height: 6),
-                Text(_mode.deviceHelp(l10n.newFolderThisDevice), style: muted),
                 if (_offerOnDemand) ...[
                   const SizedBox(height: 20),
                   Text(l10n.newFolderFilesHere, style: sectionTitle),
@@ -434,6 +415,33 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
                       style: theme.textTheme.bodyMedium,
                     ),
                     children: [
+                      // "Enviar e receber" fits almost everyone: the choice
+                      // moved here so "Opções avançadas" shows without
+                      // scrolling at the window's 1000 × 800.
+                      DropdownButtonFormField<LvSyncMode>(
+                        initialValue: _mode,
+                        decoration: InputDecoration(
+                          labelText: l10n.newFolderMode,
+                        ),
+                        items: [
+                          for (final mode in const [
+                            LvSyncMode.bidirectional,
+                            LvSyncMode.receiveOnly,
+                            LvSyncMode.sendOnly,
+                          ])
+                            DropdownMenuItem(
+                              value: mode,
+                              child: Text(mode.deviceLabel),
+                            ),
+                        ],
+                        onChanged: (value) => setState(() => _mode = value!),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _mode.deviceHelp(l10n.newFolderThisDevice),
+                        style: muted,
+                      ),
+                      const SizedBox(height: 16),
                       // Filled in from the server folder's name; only worth
                       // changing for whoever wants another label in the list
                       // — it used to be asked right after the server path.

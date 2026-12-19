@@ -1593,14 +1593,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String newFolderServerIn(String place) {
-    return 'In: $place';
+    return 'Location: $place';
   }
 
   @override
   String get newFolderServerRoot => 'your files (top level)';
 
   @override
-  String get newFolderBrowse => 'Location…';
+  String get newFolderBrowse => 'Choose location…';
 
   @override
   String get newFolderMode => 'Mode';

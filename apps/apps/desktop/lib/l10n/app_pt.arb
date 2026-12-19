@@ -1163,8 +1163,8 @@
   "newFolderOnServer": "No servidor",
   "newFolderServerFolder": "Nome da pasta no servidor",
   "newFolderServerFolderHint": "ex: Projetos",
-  "newFolderServerLocation": "Onde fica no servidor",
-  "newFolderServerIn": "Fica em: {place}",
+  "newFolderServerLocation": "Local no servidor",
+  "newFolderServerIn": "Local: {place}",
   "@newFolderServerIn": {
     "placeholders": {
       "place": {
@@ -1173,7 +1173,7 @@
     }
   },
   "newFolderServerRoot": "seus arquivos (raiz)",
-  "newFolderBrowse": "Onde fica…",
+  "newFolderBrowse": "Escolher local…",
   "newFolderMode": "Modo",
   "newFolderThisDevice": "computador",
   "newFolderFilesHere": "Arquivos neste computador",

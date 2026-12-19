@@ -2434,13 +2434,13 @@ abstract class AppLocalizations {
   /// No description provided for @newFolderServerLocation.
   ///
   /// In pt, this message translates to:
-  /// **'Onde fica no servidor'**
+  /// **'Local no servidor'**
   String get newFolderServerLocation;
 
   /// No description provided for @newFolderServerIn.
   ///
   /// In pt, this message translates to:
-  /// **'Fica em: {place}'**
+  /// **'Local: {place}'**
   String newFolderServerIn(String place);
 
   /// No description provided for @newFolderServerRoot.
@@ -2452,7 +2452,7 @@ abstract class AppLocalizations {
   /// No description provided for @newFolderBrowse.
   ///
   /// In pt, this message translates to:
-  /// **'Onde fica…'**
+  /// **'Escolher local…'**
   String get newFolderBrowse;
 
   /// No description provided for @newFolderMode.

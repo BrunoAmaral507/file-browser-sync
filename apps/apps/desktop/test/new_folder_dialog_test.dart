@@ -128,16 +128,16 @@ void main() {
     tester,
   ) async {
     await _open(tester);
-    expect(find.text('Fica em: seus arquivos (raiz)'), findsOneWidget);
+    expect(find.text('Local: seus arquivos (raiz)'), findsOneWidget);
 
     // teste holds a synced folder: still a fine place for a new one.
-    await tester.tap(find.text('Onde fica…'));
+    await tester.tap(find.text('Escolher local…'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('teste'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Usar "teste"'));
     await tester.pumpAndSettle();
-    expect(find.text('Fica em: teste'), findsOneWidget);
+    expect(find.text('Local: teste'), findsOneWidget);
 
     await _typeServerPath(tester, 'PZServer');
     expect(find.text('/teste/PZServer'), findsOneWidget);
@@ -148,7 +148,7 @@ void main() {
     tester,
   ) async {
     await _open(tester);
-    await tester.tap(find.text('Onde fica…'));
+    await tester.tap(find.text('Escolher local…'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('teste'));
     await tester.pumpAndSettle();
@@ -159,6 +159,41 @@ void main() {
       find.widgetWithText(FilledButton, 'Usar "scripts"'),
     );
     expect(use.onPressed, isNull);
+  });
+
+  testWidgets('"Opções avançadas" shows without scrolling at 1000 × 800', (
+    tester,
+  ) async {
+    // The window's minimum size (windows/runner/win32_window.cpp); the
+    // title bar takes some of it, hence a bit less than 800.
+    tester.view.physicalSize = const Size(1000, 770);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: testDelegates,
+        supportedLocales: testLocales,
+        locale: testLocalePt,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => NewFolderDialog(
+                client: _client(),
+                syncedServerPaths: const {},
+              ),
+            ),
+            child: const Text('abrir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    final viewport = tester.getRect(find.byType(SingleChildScrollView));
+    final advanced = tester.getRect(find.text('Opções avançadas'));
+    expect(advanced.bottom, lessThanOrEqualTo(viewport.bottom));
   });
 
   testWidgets('"Sincronizar" stays off until both sides are chosen', (

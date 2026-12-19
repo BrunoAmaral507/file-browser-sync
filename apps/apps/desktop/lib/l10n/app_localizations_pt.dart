@@ -1618,18 +1618,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get newFolderServerFolderHint => 'ex: Projetos';
 
   @override
-  String get newFolderServerLocation => 'Onde fica no servidor';
+  String get newFolderServerLocation => 'Local no servidor';
 
   @override
   String newFolderServerIn(String place) {
-    return 'Fica em: $place';
+    return 'Local: $place';
   }
 
   @override
   String get newFolderServerRoot => 'seus arquivos (raiz)';
 
   @override
-  String get newFolderBrowse => 'Onde fica…';
+  String get newFolderBrowse => 'Escolher local…';
 
   @override
   String get newFolderMode => 'Modo';

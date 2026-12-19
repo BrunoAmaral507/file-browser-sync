@@ -389,7 +389,7 @@
   "newFolderServerFolder": "Folder name on the server",
   "newFolderServerFolderHint": "e.g. Projects",
   "newFolderServerLocation": "Location on the server",
-  "newFolderServerIn": "In: {place}",
+  "newFolderServerIn": "Location: {place}",
   "@newFolderServerIn": {
     "placeholders": {
       "place": {
@@ -398,7 +398,7 @@
     }
   },
   "newFolderServerRoot": "your files (top level)",
-  "newFolderBrowse": "Location…",
+  "newFolderBrowse": "Choose location…",
   "newFolderMode": "Mode",
   "newFolderThisDevice": "computer",
   "newFolderFilesHere": "Files on this computer",
