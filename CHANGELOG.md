@@ -2,6 +2,16 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.17 — 2026-12
+
+Só o servidor (web). Os apps continuam na 1.0.15.
+
+- **Tamanho das pastas** na lista aparece mais rápido: um pedido só por pasta
+  aberta (antes era um por subpasta), e o servidor lembra os tamanhos já
+  calculados até algo mudar nelas.
+- Enquanto um tamanho é calculado, aparece um **círculo girando** no lugar do
+  número.
+
 ## 1.0.16 — 2026-12
 
 Só o servidor (web). Os apps continuam na 1.0.15.

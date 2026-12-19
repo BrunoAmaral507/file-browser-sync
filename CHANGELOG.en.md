@@ -2,6 +2,16 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.17 — 2026-12
+
+Server (web) only. The apps stay at 1.0.15.
+
+- **Folder sizes** in the list show up faster: one request per opened folder
+  (it used to be one per subfolder), and the server remembers sizes it has
+  already worked out until something in them changes.
+- While a size is being worked out, a **spinning circle** shows in place of
+  the number.
+
 ## 1.0.16 — 2026-12
 
 Server (web) only. The apps stay at 1.0.15.
