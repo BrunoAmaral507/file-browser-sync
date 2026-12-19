@@ -28,6 +28,9 @@ const (
 	// a ping reaches the client (and its pong comes back) before the read
 	// deadline it renews would otherwise expire.
 	syncEventsPingPeriod = 45 * time.Second
+	// syncEventsOwnedRefresh: how often an event for an unknown folder may
+	// re-read the user's folders (a new one's events reach the web at once).
+	syncEventsOwnedRefresh = 2 * time.Second
 )
 
 // syncNotConfigured is returned by every /api/sync handler when the server
@@ -545,6 +548,7 @@ func syncEventsHandler(svc *fbsync.Service) handleFunc {
 		if err != nil {
 			return syncErrToStatus(err), err
 		}
+		ownedAt := time.Now()
 
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
@@ -596,6 +600,16 @@ func syncEventsHandler(svc *fbsync.Service) handleFunc {
 				// this user owns are ever forwarded.
 				folderID, has := ev.FolderID()
 				root, mine := owned[folderID]
+				// A folder this connection doesn't know yet may be one just
+				// created (the app adding it): look again now, at most every
+				// 2 s, instead of dropping its events until the next ping.
+				if has && !mine && time.Since(ownedAt) > syncEventsOwnedRefresh {
+					ownedAt = time.Now()
+					if refreshed, err := syncOwnedFolderSet(svc, d.user.ID); err == nil {
+						owned = refreshed
+						root, mine = owned[folderID]
+					}
+				}
 				if !has || !mine {
 					continue
 				}

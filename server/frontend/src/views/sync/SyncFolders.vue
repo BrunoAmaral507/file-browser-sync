@@ -467,11 +467,48 @@ function confirmDelete(folder: ISyncFolder) {
   });
 }
 
+// Live without F5: a folder the list doesn't have yet (the app just added
+// it) reloads the list, and a known folder's events re-read its status —
+// what is still missing, the last change — at most every 3 s.
+let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+const statusTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const reloadedFor = new Set<string>();
+
+function scheduleReload() {
+  if (reloadTimer !== null) return;
+  reloadTimer = setTimeout(() => {
+    reloadTimer = null;
+    reload();
+  }, 1000);
+}
+
+function scheduleStatus(folder: ISyncFolder) {
+  if (statusTimers.has(folder.stFolderId)) return;
+  statusTimers.set(
+    folder.stFolderId,
+    setTimeout(() => {
+      statusTimers.delete(folder.stFolderId);
+      seedStatus(folder);
+    }, 3000)
+  );
+}
+
 function onSyncEvent(ev: ISyncEvent) {
-  if (ev.type !== "StateChanged") return;
   const folderId = ev.data?.folder as string | undefined;
+  if (!folderId) return;
+  const folder = folders.value.find((f) => f.stFolderId === folderId);
+  if (!folder) {
+    // Once per folder: one this list never shows must not reload forever.
+    if (!loading.value && !reloadedFor.has(folderId)) {
+      reloadedFor.add(folderId);
+      scheduleReload();
+    }
+    return;
+  }
+  scheduleStatus(folder);
+  if (ev.type !== "StateChanged") return;
   const to = ev.data?.to as string | undefined;
-  if (!folderId || !to) return;
+  if (!to) return;
   // Raw (untranslated) state — SyncStatusBadge translates only at display
   // time, keeping the internal value comparable (e.g. `=== "error"` to
   // decide whether to show the "Erros" link) regardless of locale.
@@ -489,6 +526,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   ws?.close();
+  if (reloadTimer !== null) clearTimeout(reloadTimer);
+  statusTimers.forEach((timer) => clearTimeout(timer));
 });
 </script>
 
