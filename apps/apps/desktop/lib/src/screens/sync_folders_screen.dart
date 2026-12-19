@@ -82,10 +82,55 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
 
   /// The folder state to show: an error on this computer wins over
   /// whatever the server reports.
-  String? _stateFor(String stFolderId) =>
-      _localFolderError.containsKey(stFolderId)
-      ? 'error'
-      : _liveState[stFolderId];
+  String? _stateFor(String stFolderId) {
+    if (_localFolderError.containsKey(stFolderId)) return 'error';
+    final server = _liveState[stFolderId];
+    // The state shown is the server's: a folder just added is empty and
+    // "idle" there while this computer is still reading its files — it
+    // read "Em dia" for the 10-15 s before anything moved.
+    if (server == 'idle' && _localBusy[stFolderId] != null) {
+      return _localBusy[stFolderId];
+    }
+    return server;
+  }
+
+  static const _busyStates = {
+    'scanning',
+    'scan-waiting',
+    'syncing',
+    'sync-preparing',
+    'sync-waiting',
+  };
+
+  /// This computer's engine state per folder while it is busy (scanning,
+  /// sending): the server's events say nothing about this side.
+  final Map<String, String> _localBusy = {};
+  final Set<String> _watchingLocal = {};
+
+  /// Polls this computer's state of [id] every 2 s until it settles.
+  Future<void> _watchLocalBusy(String id) async {
+    if (!_watchingLocal.add(id)) return;
+    try {
+      while (mounted && _localBusy.containsKey(id)) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        final engine = ref.read(sessionProvider).syncCoordinator?.engine;
+        if (engine == null || !mounted) break;
+        final st = await engine.localFolderStatus(id);
+        if (!mounted) break;
+        setState(() {
+          if (_busyStates.contains(st.state)) {
+            _localBusy[id] = st.state;
+          } else {
+            _localBusy.remove(id);
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _localBusy.remove(id));
+    } finally {
+      _watchingLocal.remove(id);
+    }
+  }
 
   int _fileErrors(String stFolderId) =>
       (_status[stFolderId]?.fileErrors ?? 0) + (_localErrors[stFolderId] ?? 0);
@@ -776,12 +821,20 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
       if (local != null && mounted) {
         setState(() {
           _localErrors[folder.stFolderId] = local.errors;
+          if (_busyStates.contains(local.state)) {
+            _localBusy[folder.stFolderId] = local.state;
+          } else {
+            _localBusy.remove(folder.stFolderId);
+          }
           if (local.state == 'error') {
             _localFolderError[folder.stFolderId] = local.error;
           } else {
             _localFolderError.remove(folder.stFolderId);
           }
         });
+        if (_localBusy.containsKey(folder.stFolderId)) {
+          unawaited(_watchLocalBusy(folder.stFolderId));
+        }
       }
     } catch (_) {
       // Local engine not running (yet): only the server side is known.
