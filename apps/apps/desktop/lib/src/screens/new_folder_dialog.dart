@@ -107,6 +107,7 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
   bool get _offerOnDemand => _mode != LvSyncMode.receiveOnly;
   String? _localPath;
   bool _labelEdited = false;
+  bool _advancedOpen = false;
   _ServerPathState _serverState = _ServerPathState.empty;
   Timer? _checkDebounce;
   int _checkSeq = 0;
@@ -385,15 +386,21 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
                   ),
                 ],
                 const SizedBox(height: 8),
-                Theme(
-                  data: theme.copyWith(dividerColor: Colors.transparent),
-                  child: ExpansionTile(
-                    onExpansionChanged: (open) {
-                      if (!open) return;
-                      // After the tile's own expand animation (200 ms) and the
-                      // frame that lays out its final height — scrolling any
-                      // sooner stopped short of the help text. The section is
-                      // the form's last, so the end shows field and help.
+                // Not an ExpansionTile: it reveals its body from the middle
+                // out, so the options showed up before their area had
+                // opened. This one grows from the top.
+                Semantics(
+                  button: true,
+                  expanded: _advancedOpen,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(4),
+                    onTap: () {
+                      setState(() => _advancedOpen = !_advancedOpen);
+                      if (!_advancedOpen) return;
+                      // After the expand animation (200 ms) and the frame
+                      // that lays out its final height — scrolling any sooner
+                      // stopped short of the help text. The section is the
+                      // form's last, so the end shows field and help.
                       Future.delayed(const Duration(milliseconds: 260), () {
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           if (!mounted || !_scrollController.hasClients) return;
@@ -406,72 +413,103 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
                         WidgetsBinding.instance.scheduleFrame();
                       });
                     },
-                    tilePadding: EdgeInsets.zero,
-                    // Top room for the field's floating label, which the
-                    // tile otherwise clips when it rises.
-                    childrenPadding: const EdgeInsets.only(top: 8, bottom: 4),
-                    title: Text(
-                      l10n.newFolderAdvanced,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    children: [
-                      // "Enviar e receber" fits almost everyone: the choice
-                      // moved here so "Opções avançadas" shows without
-                      // scrolling at the window's 1000 × 800.
-                      DropdownButtonFormField<LvSyncMode>(
-                        initialValue: _mode,
-                        decoration: InputDecoration(
-                          labelText: l10n.newFolderMode,
-                        ),
-                        items: [
-                          for (final mode in const [
-                            LvSyncMode.bidirectional,
-                            LvSyncMode.receiveOnly,
-                            LvSyncMode.sendOnly,
-                          ])
-                            DropdownMenuItem(
-                              value: mode,
-                              child: Text(mode.deviceLabel),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.newFolderAdvanced,
+                              style: theme.textTheme.bodyMedium,
                             ),
+                          ),
+                          AnimatedRotation(
+                            turns: _advancedOpen ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 200),
+                            child: Icon(
+                              Icons.expand_more,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ],
-                        onChanged: (value) => setState(() => _mode = value!),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        _mode.deviceHelp(l10n.newFolderThisDevice),
-                        style: muted,
-                      ),
-                      const SizedBox(height: 16),
-                      // Filled in from the server folder's name; only worth
-                      // changing for whoever wants another label in the list
-                      // — it used to be asked right after the server path.
-                      TextField(
-                        controller: _labelController,
-                        decoration: InputDecoration(
-                          labelText: l10n.newFolderLabel,
-                          helperText: l10n.newFolderLabelHelp,
-                          // Two lines: on one the end was cut ("…o mesmo nome
-                          // da ...").
-                          helperMaxLines: 2,
-                        ),
-                        onChanged: (_) => _labelEdited = true,
-                      ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: _ignorePatternsController,
-                        maxLines: 3,
-                        style: const TextStyle(fontFamily: LvTheme.monoFamily),
-                        decoration: InputDecoration(
-                          labelText: l10n.newFolderIgnored,
-                          hintText: '*.tmp\nnode_modules',
-                          // Same examples as the folder's own ⋮ → Itens
-                          // ignorados dialog: the box was blank otherwise.
-                          helperText: l10n.newFolderIgnoredHelp,
-                          helperMaxLines: 4,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeInOut,
+                  alignment: Alignment.topCenter,
+                  child: !_advancedOpen
+                      ? const SizedBox(width: double.infinity)
+                      : Padding(
+                          // Top room for the field's floating label.
+                          padding: const EdgeInsets.only(top: 8, bottom: 4),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // "Enviar e receber" fits almost everyone: the choice
+                              // moved here so "Opções avançadas" shows without
+                              // scrolling at the window's 1000 × 800.
+                              DropdownButtonFormField<LvSyncMode>(
+                                initialValue: _mode,
+                                decoration: InputDecoration(
+                                  labelText: l10n.newFolderMode,
+                                ),
+                                items: [
+                                  for (final mode in const [
+                                    LvSyncMode.bidirectional,
+                                    LvSyncMode.receiveOnly,
+                                    LvSyncMode.sendOnly,
+                                  ])
+                                    DropdownMenuItem(
+                                      value: mode,
+                                      child: Text(mode.deviceLabel),
+                                    ),
+                                ],
+                                onChanged: (value) =>
+                                    setState(() => _mode = value!),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _mode.deviceHelp(l10n.newFolderThisDevice),
+                                style: muted,
+                              ),
+                              const SizedBox(height: 16),
+                              // Filled in from the server folder's name; only worth
+                              // changing for whoever wants another label in the list
+                              // — it used to be asked right after the server path.
+                              TextField(
+                                controller: _labelController,
+                                decoration: InputDecoration(
+                                  labelText: l10n.newFolderLabel,
+                                  helperText: l10n.newFolderLabelHelp,
+                                  // Two lines: on one the end was cut ("…o mesmo nome
+                                  // da ...").
+                                  helperMaxLines: 2,
+                                ),
+                                onChanged: (_) => _labelEdited = true,
+                              ),
+                              const SizedBox(height: 16),
+                              TextField(
+                                controller: _ignorePatternsController,
+                                maxLines: 3,
+                                style: const TextStyle(
+                                  fontFamily: LvTheme.monoFamily,
+                                ),
+                                decoration: InputDecoration(
+                                  labelText: l10n.newFolderIgnored,
+                                  hintText: '*.tmp\nnode_modules',
+                                  // Same examples as the folder's own ⋮ → Itens
+                                  // ignorados dialog: the box was blank otherwise.
+                                  helperText: l10n.newFolderIgnoredHelp,
+                                  helperMaxLines: 4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                 ),
               ],
             ),

@@ -196,6 +196,34 @@ void main() {
     expect(advanced.bottom, lessThanOrEqualTo(viewport.bottom));
   });
 
+  testWidgets('"Opções avançadas" opens from the top and closes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _open(tester);
+    expect(find.byType(DropdownButtonFormField<LvSyncMode>), findsNothing);
+
+    await tester.tap(find.text('Opções avançadas'));
+    // Mid-animation the options' first field sits right under the header,
+    // at the top of the opening area — it used to be revealed from the
+    // middle out, the field drawn above the area's top edge.
+    await tester.pump(const Duration(milliseconds: 100));
+    final header = tester.getRect(find.text('Opções avançadas'));
+    final mode = tester.getRect(
+      find.byType(DropdownButtonFormField<LvSyncMode>),
+    );
+    expect(mode.top, greaterThanOrEqualTo(header.bottom));
+    expect(mode.top - header.bottom, lessThan(40));
+    await tester.pumpAndSettle();
+    expect(find.byType(DropdownButtonFormField<LvSyncMode>), findsOneWidget);
+
+    await tester.tap(find.text('Opções avançadas'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DropdownButtonFormField<LvSyncMode>), findsNothing);
+  });
+
   testWidgets('"Sincronizar" stays off until both sides are chosen', (
     tester,
   ) async {
