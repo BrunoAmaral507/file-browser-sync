@@ -2,6 +2,16 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.14 — 2026-12
+
+Desktop app only (Windows and Linux). The server stays at 1.0.12 and Android
+at 1.0.13.
+
+- **Add folder** fits the window without scrolling: **Mode** moved into
+  **Advanced options** (the default is still **Send & receive**).
+- The button that picks where the folder goes on the server is now
+  **Choose location…**, with **Location:** beside it.
+
 ## 1.0.13 — 2026-12
 
 Desktop app (Windows and Linux) and Android. The server stays at 1.0.12.

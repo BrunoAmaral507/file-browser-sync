@@ -2,6 +2,16 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.14 — 2026-12
+
+Só o app do computador (Windows e Linux). O servidor continua na 1.0.12 e o
+Android na 1.0.13.
+
+- **Adicionar pasta** cabe na janela sem rolar: o **Modo** foi para
+  **Opções avançadas** (o padrão continua **Enviar e receber**).
+- O botão que escolhe onde a pasta fica no servidor agora se chama
+  **Escolher local…**, com **Local:** ao lado.
+
 ## 1.0.13 — 2026-12
 
 App do computador (Windows e Linux) e Android. O servidor continua na 1.0.12.
