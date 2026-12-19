@@ -27,6 +27,10 @@ typedef _TrashData = ({List<LvTrashItem> items, LvVersionUsage? usage});
 class _TrashScreenState extends ConsumerState<TrashScreen> {
   Future<_TrashData>? _future;
   bool _busy = false;
+
+  /// Files being emptied, while the server works: the list gives way to a
+  /// message — 70 thousand greyed rows read as "nothing happened".
+  int? _emptying;
   StreamSubscription<LvSyncEvent>? _events;
   Timer? _reloadDebounce;
 
@@ -170,7 +174,12 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
       action: context.l10n.trashEmpty,
     );
     if (!ok || !mounted) return;
-    await _run(() async => _api?.emptyTrash(), context.l10n.trashEmptied);
+    setState(() => _emptying = count);
+    try {
+      await _run(() async => _api?.emptyTrash(), context.l10n.trashEmptied);
+    } finally {
+      if (mounted) setState(() => _emptying = null);
+    }
   }
 
   @override
@@ -277,6 +286,12 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
         ),
       );
     }
+    if (_emptying != null) {
+      return PanelMessage(
+        icon: Icons.delete_sweep_outlined,
+        message: context.l10n.trashEmptying(_emptying!),
+      );
+    }
     if (items.isEmpty) {
       return PanelMessage(
         icon: Icons.delete_outline,
@@ -284,19 +299,19 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
       );
     }
     final colorScheme = Theme.of(context).colorScheme;
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      itemCount: items.length,
-      separatorBuilder: (context, _) =>
-          Divider(height: 1, color: colorScheme.outlineVariant),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        return ListTile(
+    Widget row(LvTrashItem item) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
           leading: Icon(
             Icons.insert_drive_file_outlined,
             color: colorScheme.onSurfaceVariant,
           ),
-          title: Text(_name(item.path), overflow: TextOverflow.ellipsis),
+          title: Text(
+            _name(item.path),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           subtitle: Text(
             [
               _where(item),
@@ -304,6 +319,8 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
               context.l10n.historyVersionCount(item.versions),
               formatFileSize(item.latestSize),
             ].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -324,8 +341,18 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
               ),
             ],
           ),
-        );
-      },
+        ),
+        Divider(height: 1, color: colorScheme.outlineVariant),
+      ],
+    );
+    // One height for every row (one-line title and subtitle): the list
+    // places a row by arithmetic. With rows measured one by one, dragging
+    // the scrollbar through 70 thousand of them froze the app.
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      itemCount: items.length,
+      prototypeItem: row(items.first),
+      itemBuilder: (context, index) => row(items[index]),
     );
   }
 }

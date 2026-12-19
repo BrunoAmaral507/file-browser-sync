@@ -409,9 +409,7 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
                         Flexible(
                           child: Text(
                             name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
                         if (folder.isShared) ...[

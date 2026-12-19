@@ -1567,6 +1567,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{rule} Definido pelo administrador.'**
   String trashRuleByAdmin(String rule);
+
+  /// No description provided for @trashEmptying.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Esvaziando a lixeira…} other{Esvaziando a lixeira ({count} arquivos)… Com muitos arquivos, pode levar alguns minutos.}}'**
+  String trashEmptying(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -32,6 +32,10 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
   Future<_TrashData>? _future;
   bool _busy = false;
 
+  /// Files being emptied, while the server works: the list gives way to a
+  /// message — 70 thousand greyed rows read as "nothing happened".
+  int? _emptying;
+
   SyncApi? get _api {
     final client = ref.read(sessionProvider).client;
     return client == null ? null : SyncApi(client);
@@ -149,7 +153,12 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
       action: context.l10n.trashEmptyConfirm,
     );
     if (!ok || !mounted) return;
-    await _run(() async => _api?.emptyTrash(), appStrings.trashEmptied);
+    setState(() => _emptying = count);
+    try {
+      await _run(() async => _api?.emptyTrash(), appStrings.trashEmptied);
+    } finally {
+      if (mounted) setState(() => _emptying = null);
+    }
   }
 
   @override
@@ -254,72 +263,85 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
           ),
         ),
     ];
-    if (items.isEmpty) {
+    if (items.isEmpty || _emptying != null) {
       return ListView(
         children: [
           ...header,
           const SizedBox(height: 48),
           MessagePanel(
-            icon: Icons.delete_outline,
-            message: context.l10n.trashNothingHere,
+            icon: _emptying != null
+                ? Icons.delete_sweep_outlined
+                : Icons.delete_outline,
+            message: _emptying != null
+                ? context.l10n.trashEmptying(_emptying!)
+                : context.l10n.trashNothingHere,
           ),
         ],
       );
     }
-    return RefreshIndicator(
-      onRefresh: () async => _reload(),
-      // Built lazily: a deleted folder of 70 thousand files used to build
-      // 70 thousand rows before the first frame.
-      child: ListView.builder(
-        itemCount: header.length + items.length,
-        itemBuilder: (context, index) {
-          if (index < header.length) return header[index];
-          final item = items[index - header.length];
-          return Column(
+    Widget row(LvTrashItem item) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          // Two subtitle lines always: every row the same height.
+          isThreeLine: true,
+          leading: Icon(
+            Icons.insert_drive_file_outlined,
+            color: colorScheme.onSurfaceVariant,
+          ),
+          title: Text(
+            _name(item.path),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(
+            [
+              _where(item),
+              context.l10n.trashDeletedAt(relativeTimePtBr(item.latestTaken)),
+              formatFileSize(item.latestSize),
+            ].join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          // Restaurar in sight (why people come here); Excluir
+          // definitivamente one step away, behind ⋮.
+          trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                leading: Icon(
-                  Icons.insert_drive_file_outlined,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                title: Text(_name(item.path), overflow: TextOverflow.ellipsis),
-                subtitle: Text(
-                  [
-                    _where(item),
-                    context.l10n.trashDeletedAt(
-                      relativeTimePtBr(item.latestTaken),
-                    ),
-                    formatFileSize(item.latestSize),
-                  ].join(' · '),
-                ),
-                // Restaurar in sight (why people come here); Excluir
-                // definitivamente one step away, behind ⋮.
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton(
-                      onPressed: _busy ? null : () => _restore(item),
-                      child: Text(context.l10n.trashRestore),
-                    ),
-                    PopupMenuButton<String>(
-                      enabled: !_busy,
-                      tooltip: context.l10n.commonOptions,
-                      onSelected: (_) => _purge(item),
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: 'purge',
-                          child: Text(context.l10n.trashPurge),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+              TextButton(
+                onPressed: _busy ? null : () => _restore(item),
+                child: Text(context.l10n.trashRestore),
               ),
-              Divider(height: 1, color: colorScheme.outlineVariant),
+              PopupMenuButton<String>(
+                enabled: !_busy,
+                tooltip: context.l10n.commonOptions,
+                onSelected: (_) => _purge(item),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'purge',
+                    child: Text(context.l10n.trashPurge),
+                  ),
+                ],
+              ),
             ],
-          );
-        },
+          ),
+        ),
+        Divider(height: 1, color: colorScheme.outlineVariant),
+      ],
+    );
+    return RefreshIndicator(
+      onRefresh: () async => _reload(),
+      // Lazy and one height for every row: a row is placed by arithmetic.
+      // Measured one by one, 70 thousand rows froze a fast scroll.
+      child: CustomScrollView(
+        slivers: [
+          SliverList.list(children: header),
+          SliverPrototypeExtentList.builder(
+            prototypeItem: row(items.first),
+            itemCount: items.length,
+            itemBuilder: (context, index) => row(items[index]),
+          ),
+        ],
       ),
     );
   }

@@ -1141,6 +1141,12 @@ abstract class AppLocalizations {
   /// **'A cópia em conflito volta para a pasta como \"{name}\".'**
   String conflictsRestoreCopyMessage(String name);
 
+  /// No description provided for @trashEmptying.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Esvaziando a lixeira…} other{Esvaziando a lixeira ({count} arquivos)… Com muitos arquivos, pode levar alguns minutos.}}'**
+  String trashEmptying(int count);
+
   /// No description provided for @syncFoldersDownloadedAgain.
   ///
   /// In pt, this message translates to:

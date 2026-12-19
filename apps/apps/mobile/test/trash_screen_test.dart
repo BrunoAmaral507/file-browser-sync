@@ -110,6 +110,39 @@ void main() {
     await tester.pump(const Duration(seconds: 20)); // the client's timeouts
   });
 
+  testWidgets('70 thousand items: the end is one jump away', (tester) async {
+    HttpOverrides.global = null;
+    final taken = DateTime.now().toUtc().toIso8601String();
+    final server = await tester.runAsync(
+      () => _server(
+        trash: [
+          for (var i = 0; i < 70000; i++)
+            {
+              'folderId': 'f',
+              'folderLabel': 'Fotos',
+              'path': 'ultranet/f$i.txt',
+              'versions': 1,
+              'latestTaken': taken,
+              'latestSize': 10,
+            },
+        ],
+        used: 10,
+      ),
+    );
+    addTearDown(() => server!.close());
+    await pumpTrash(tester, server!);
+
+    // Rows of one height: the list knows where the last one is without
+    // laying out the 70 thousand before it (that froze a fast scroll).
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pump();
+    expect(find.text('f69999.txt'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 20)); // the client's timeouts
+  });
+
   testWidgets('an empty Lixeira says so, with no warning while there is room', (
     tester,
   ) async {

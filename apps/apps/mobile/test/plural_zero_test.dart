@@ -7,9 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('nenhum plural em português diz "1" para zero', () {
-    final arb =
-        jsonDecode(File('lib/l10n/app_pt.arb').readAsStringSync())
-            as Map<String, dynamic>;
+    final arb = jsonDecode(
+      File('lib/l10n/app_pt.arb').readAsStringSync(),
+    ) as Map<String, dynamic>;
     final wrong = [
       for (final e in arb.entries)
         if (e.value case final String text)

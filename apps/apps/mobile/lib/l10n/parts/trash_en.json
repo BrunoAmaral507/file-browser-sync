@@ -15,5 +15,9 @@
   "trashEmptied": "Trash emptied.",
   "trashDeletedAt": "deleted {when}",
   "trashQuotaWarning": "Your quota is nearly full (using {used} of {total}). The Trash still takes up space: empty it, or permanently delete what you no longer need.",
-  "trashRuleByAdmin": "{rule} Set by the administrator."
+  "trashRuleByAdmin": "{rule} Set by the administrator.",
+  "trashEmptying": "{count, plural, =1{Emptying the trash…} other{Emptying the trash ({count} files)… With many files it can take a few minutes.}}",
+  "@trashEmptying": {
+    "placeholders": { "count": { "type": "int" } }
+  }
 }

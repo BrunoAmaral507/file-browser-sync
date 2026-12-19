@@ -1030,4 +1030,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String trashRuleByAdmin(String rule) {
     return '$rule Set by the administrator.';
   }
+
+  @override
+  String trashEmptying(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Emptying the trash ($count files)… With many files it can take a few minutes.',
+      one: 'Emptying the trash…',
+    );
+    return '$_temp0';
+  }
 }

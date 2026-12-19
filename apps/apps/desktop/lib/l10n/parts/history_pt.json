@@ -372,5 +372,13 @@
         "type": "String"
       }
     }
+  },
+  "trashEmptying": "{count, plural, =1{Esvaziando a lixeira…} other{Esvaziando a lixeira ({count} arquivos)… Com muitos arquivos, pode levar alguns minutos.}}",
+  "@trashEmptying": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

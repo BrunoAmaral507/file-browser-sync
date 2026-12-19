@@ -755,6 +755,18 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String trashEmptying(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Esvaziando a lixeira ($count arquivos)… Com muitos arquivos, pode levar alguns minutos.',
+      one: 'Esvaziando a lixeira…',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String syncFoldersDownloadedAgain(String name) {
     return '\"$name\" volta a ser baixada neste computador.';
   }

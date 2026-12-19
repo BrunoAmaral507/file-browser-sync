@@ -1046,4 +1046,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String trashRuleByAdmin(String rule) {
     return '$rule Definido pelo administrador.';
   }
+
+  @override
+  String trashEmptying(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Esvaziando a lixeira ($count arquivos)… Com muitos arquivos, pode levar alguns minutos.',
+      one: 'Esvaziando a lixeira…',
+    );
+    return '$_temp0';
+  }
 }

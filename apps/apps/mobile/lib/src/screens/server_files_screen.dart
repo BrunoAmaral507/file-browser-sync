@@ -90,10 +90,7 @@ class _ServerFilesScreenState extends ConsumerState<ServerFilesScreen>
     } catch (e) {
       if (!mounted) return;
       _snack(
-        context.l10n.filesSendBackFailed(
-          opened.name,
-          friendlyErrorMessage(e),
-        ),
+        context.l10n.filesSendBackFailed(opened.name, friendlyErrorMessage(e)),
       );
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -372,9 +369,8 @@ class _SendBackBanner extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     l10n.filesChangedHereHint,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSecondaryContainer,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colorScheme.onSecondaryContainer),
                   ),
                   const SizedBox(height: 8),
                   Row(

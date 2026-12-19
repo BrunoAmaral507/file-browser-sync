@@ -94,5 +94,13 @@
   "conflictsKeepDeletedMessage": "\"{name}\" stays deleted. The conflicting copy goes to the Trash, where it can still be restored.",
   "conflictsRestoreCopy": "Restore the copy",
   "conflictsRestoreCopyTitle": "Restore the copy?",
-  "conflictsRestoreCopyMessage": "The conflicting copy goes back into the folder as \"{name}\"."
+  "conflictsRestoreCopyMessage": "The conflicting copy goes back into the folder as \"{name}\".",
+  "trashEmptying": "{count, plural, =1{Emptying the trash…} other{Emptying the trash ({count} files)… With many files it can take a few minutes.}}",
+  "@trashEmptying": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
