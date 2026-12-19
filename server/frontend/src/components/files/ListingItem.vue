@@ -111,7 +111,15 @@
         >
       </p>
 
-      <p v-if="isDir && dirSize" class="size" :data-order="dirSize.bytes">
+      <p v-if="sizeLoading" class="size size--loading" data-order="-1">
+        <span
+          class="size-spinner"
+          role="status"
+          :aria-label="t('files.sizeCalculating')"
+          :title="t('files.sizeCalculating')"
+        ></span>
+      </p>
+      <p v-else-if="isDir && dirSize" class="size" :data-order="dirSize.bytes">
         {{ filesize(dirSize.bytes) }}{{ dirSize.partial ? "+" : "" }}
       </p>
       <p v-else-if="isDir" class="size size--none" data-order="-1">&mdash;</p>
@@ -281,14 +289,21 @@ const isThumbsEnabled = computed(() => {
 });
 
 // A public link has no /api/size; everywhere else a folder shows its size.
-const dirSize = computed(() =>
+const sizeState = computed(() =>
   props.isDir && !props.readOnly ? folderSize(props.url) : undefined
 );
+const sizeLoading = computed(() => sizeState.value === "loading");
+const dirSize = computed(() =>
+  typeof sizeState.value === "object" ? sizeState.value : undefined
+);
+// A share received at the root lives in its owner's space: asked alone.
 onMounted(() => {
-  if (props.isDir && !props.readOnly) requestFolderSize(props.url);
+  if (props.isDir && !props.readOnly)
+    requestFolderSize(props.url, !!props.shared);
 });
 onUnmounted(() => {
-  if (props.isDir) cancelFolderSize(props.url);
+  if (props.isDir && !props.readOnly)
+    cancelFolderSize(props.url, !!props.shared);
 });
 
 const humanSize = () => {

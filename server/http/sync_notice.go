@@ -24,6 +24,15 @@ import (
 func noticingSyncWrites(syncService *fbsync.Service, fn handleFunc) handleFunc {
 	return func(w http.ResponseWriter, r *http.Request, d *data) (int, error) {
 		status, err := fn(w, r, d)
+		// Folder sizes: even a failed write may have changed something.
+		// shortcut: a move into another person's share (crossPatch) forgets
+		// the wrong place for the destination; dirSizeTTL catches it.
+		if d != nil && d.user != nil {
+			ForgetDirSize(d.diskPath(r.URL.Path))
+			if dst := r.URL.Query().Get("destination"); dst != "" {
+				ForgetDirSize(d.diskPath(dst))
+			}
+		}
 		// Only on success: a refused write changed nothing, and a failed
 		// one is not something to go looking for.
 		if err != nil || status >= http.StatusMultipleChoices {

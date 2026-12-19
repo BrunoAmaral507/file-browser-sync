@@ -114,6 +114,7 @@
     "home": "Home",
     "lastModified": "Last modified",
     "loading": "Loading...",
+    "sizeCalculating": "Calculating size…",
     "lonely": "It feels lonely here...",
     "emptyFolderTitle": "This folder is empty",
     "emptyFolderHelpTouch": "Upload files from this device or create a folder.",

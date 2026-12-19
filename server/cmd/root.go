@@ -261,6 +261,8 @@ user created with the credentials from options "username" and "password".`,
 				// A held folder (quota full) still gets its devices'
 				// deletions applied — see sync/quotamonitor.go.
 				go syncService.RunQuotaHold(context.Background(), fbsync.QuotaHoldInterval)
+				// Folder sizes in the listing forget what Syncthing changed.
+				go syncService.WatchContentChanges(context.Background(), fbhttp.ForgetDirSize)
 
 				// Catches up folders created before VersionsToKeep/
 				// MaxConflicts/IgnoreDelete existed — see

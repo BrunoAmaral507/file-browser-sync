@@ -59,14 +59,24 @@ export async function fetch(url: string, signal?: AbortSignal) {
   return data;
 }
 
-/** Bytes under a folder (server stops counting after 8 s: partial). */
-export async function folderSize(url: string, signal?: AbortSignal) {
+type FolderSizeReply = { bytes: number; files: number; partial: boolean };
+
+/**
+ * Bytes under a folder (server stops counting after 8 s: partial); with
+ * `children`, each subfolder's too, by name, from the same walk.
+ */
+export async function folderSize(
+  url: string,
+  signal?: AbortSignal,
+  children = false
+) {
   const api = apiBase(url);
-  const res = await fetchURL(`${api}/size${removePrefix(url)}`, { signal });
-  return (await res.json()) as {
-    bytes: number;
-    files: number;
-    partial: boolean;
+  const query = children ? "?children=1" : "";
+  const res = await fetchURL(`${api}/size${removePrefix(url)}${query}`, {
+    signal,
+  });
+  return (await res.json()) as FolderSizeReply & {
+    children?: Record<string, FolderSizeReply>;
   };
 }
 
