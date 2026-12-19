@@ -2,6 +2,18 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.13 — 2026-12
+
+Desktop app (Windows and Linux) and Android. The server stays at 1.0.12.
+
+- Desktop app, **Add folder**: on the server you pick **where** the folder
+  goes (**Location…**) and type its **name**, as in "Save as". It used to be a
+  single path, which read as "the folder this one goes into". A folder that
+  already holds synced ones (such as `Jogos/Online`) can be picked as the
+  location; the new one sits beside them.
+- Android: a **Trash** with many items opens fast (it builds only the rows on
+  screen).
+
 ## 1.0.12 — 2026-12
 
 Server (web) only. The apps stay at: desktop 1.0.11, Android 1.0.0.

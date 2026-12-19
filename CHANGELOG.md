@@ -2,6 +2,18 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.13 — 2026-12
+
+App do computador (Windows e Linux) e Android. O servidor continua na 1.0.12.
+
+- App do computador, **Adicionar pasta**: no servidor você escolhe **onde** a
+  pasta fica (**Onde fica…**) e digita o **nome** dela, como no "Salvar como".
+  Antes era um caminho só, que parecia "a pasta onde esta vai ficar dentro".
+  Uma pasta que já tem outras sincronizadas dentro (como `Jogos/Online`) pode
+  ser escolhida como lugar; a nova fica ao lado delas.
+- Android: a **Lixeira** com muitos itens abre rápido (monta só as linhas que
+  aparecem na tela).
+
 ## 1.0.12 — 2026-12
 
 Só o servidor (web). Os apps continuam: computador 1.0.11, Android 1.0.0.
