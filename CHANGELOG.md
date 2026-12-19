@@ -2,6 +2,19 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.15 — 2026-12
+
+App do computador (Windows e Linux) e Android. O servidor continua na 1.0.12.
+
+- **Lixeira** com milhares de itens: rolar não trava mais o app, e
+  **Esvaziar lixeira** mostra um aviso enquanto o servidor apaga, em vez de
+  deixar a lista toda cinza (computador e Android).
+- App do computador: pasta recém-adicionada mostra o que este computador está
+  fazendo (por exemplo, **Verificando alterações**) em vez de "Em dia" nos
+  primeiros segundos.
+- App do computador, **Adicionar pasta**: **Opções avançadas** abrem de cima
+  para baixo, sem as opções aparecerem antes da área abrir.
+
 ## 1.0.14 — 2026-12
 
 Só o app do computador (Windows e Linux). O servidor continua na 1.0.12 e o

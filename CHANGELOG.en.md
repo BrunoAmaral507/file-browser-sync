@@ -2,6 +2,18 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.15 — 2026-12
+
+Desktop app (Windows and Linux) and Android. The server stays at 1.0.12.
+
+- **Trash** with thousands of items: scrolling no longer freezes the app, and
+  **Empty trash** shows a notice while the server deletes, instead of leaving
+  the whole list greyed out (desktop and Android).
+- Desktop app: a folder just added shows what this computer is doing (for
+  example, **Checking for changes**) instead of "Up to date" for the first seconds.
+- Desktop app, **Add folder**: **Advanced options** open from the top down,
+  without the options showing before their area opens.
+
 ## 1.0.14 — 2026-12
 
 Desktop app only (Windows and Linux). The server stays at 1.0.12 and Android
