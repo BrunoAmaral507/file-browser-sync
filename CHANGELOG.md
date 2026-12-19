@@ -2,6 +2,14 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.16 — 2026-12
+
+Só o servidor (web). Os apps continuam na 1.0.15.
+
+- **Sincronização** na web atualiza sozinha, sem F5: uma pasta adicionada pelo
+  app aparece na lista em segundos, e o que falta sincronizar (e a última
+  alteração) acompanha o progresso.
+
 ## 1.0.15 — 2026-12
 
 App do computador (Windows e Linux) e Android. O servidor continua na 1.0.12.

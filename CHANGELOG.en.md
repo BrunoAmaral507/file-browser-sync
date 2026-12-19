@@ -2,6 +2,14 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.16 — 2026-12
+
+Server (web) only. The apps stay at 1.0.15.
+
+- **Sync** on the web updates on its own, no F5: a folder added by the app
+  shows up in the list within seconds, and what is left to sync (and the last
+  change) follows the progress.
+
 ## 1.0.15 — 2026-12
 
 Desktop app (Windows and Linux) and Android. The server stays at 1.0.12.
