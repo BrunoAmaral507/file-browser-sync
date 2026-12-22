@@ -224,7 +224,12 @@ func (s *Service) resolveScopedPath(ownerUserID uint, pathRelative string) (stri
 	base := filepath.Clean(owner.FullPath("/"))
 	abs := filepath.Clean(owner.FullPath(pathRelative))
 
-	if abs != base && !strings.HasPrefix(abs, base+string(filepath.Separator)) {
+	if !pathWithin(abs, base) {
+		return "", ErrPathEscapesScope
+	}
+	// A symlink inside the scope (they sync too) must not reach out of it:
+	// the same refusal files.ScopedFs makes for every other file route.
+	if !s.followExternalSymlinks && !pathWithin(realPath(abs), realPath(base)) {
 		return "", ErrPathEscapesScope
 	}
 	return abs, nil
@@ -577,7 +582,7 @@ func (s *Service) FolderErrors(ctx context.Context, ownerUserID uint, id string)
 
 // DeleteFolder unregisters a folder from Syncthing and forgets it. When
 // deleteFiles is false (the default) the actual files are left untouched —
-// only the sync relationship ends.
+// only the sync relationship ends; when true they go to the Lixeira.
 func (s *Service) DeleteFolder(ctx context.Context, ownerUserID uint, id string, deleteFiles bool) error {
 	scoped := s.storage.ForUser(ownerUserID)
 	folder, err := scoped.GetFolder(id)
@@ -595,6 +600,11 @@ func (s *Service) DeleteFolder(ctx context.Context, ownerUserID uint, id string,
 	if deleteFiles {
 		absPath, err := s.resolveScopedPath(ownerUserID, folder.PathRelative)
 		if err != nil {
+			return err
+		}
+		// No longer a synced folder by now, so this keeps it as one of the
+		// owner's own files.
+		if err := s.TrashBeforeDelete(ownerUserID, folder.PathRelative, true); err != nil {
 			return err
 		}
 		if err := os.RemoveAll(absPath); err != nil {
@@ -819,6 +829,50 @@ func (s *Service) RevokeDevice(ctx context.Context, ownerUserID uint, id string)
 	}
 	s.audit(ownerUserID, AuditDeviceRevoke, device.Name, device.Platform)
 	return nil
+}
+
+// ForgetDeletedUsers takes the folders and devices of accounts that no
+// longer exist off Syncthing — they would keep syncing, with nobody left to
+// see or revoke them. The files stay where they are.
+func (s *Service) ForgetDeletedUsers(ctx context.Context) error {
+	// Read before the users: an account created in between must not look
+	// deleted.
+	folders, err := s.storage.back.AllFolders()
+	if err != nil {
+		return err
+	}
+	devices, err := s.storage.back.AllDevices()
+	if err != nil {
+		return err
+	}
+	owners, err := s.users.Gets(s.serverRoot, s.followExternalSymlinks)
+	if err != nil {
+		return err
+	}
+	exists := map[uint]bool{}
+	for _, o := range owners {
+		exists[o.ID] = true
+	}
+	inUse := map[string]bool{}
+	for _, d := range devices {
+		inUse[d.STDeviceID] = inUse[d.STDeviceID] || exists[d.OwnerUserID]
+	}
+	var errs error
+	for _, f := range folders {
+		if !exists[f.OwnerUserID] {
+			errs = errors.Join(errs, s.DeleteFolder(ctx, f.OwnerUserID, f.ID, false))
+		}
+	}
+	for _, d := range devices {
+		switch {
+		case exists[d.OwnerUserID]:
+		case inUse[d.STDeviceID]: // the same computer, now on another account
+			errs = errors.Join(errs, s.storage.back.DeleteDevice(d.ID))
+		default:
+			errs = errors.Join(errs, s.RevokeDevice(ctx, d.OwnerUserID, d.ID))
+		}
+	}
+	return errs
 }
 
 // EngineStatus reports the Syncthing sidecar's own lifecycle state (running,

@@ -20,9 +20,12 @@ const (
 
 // User describes a user.
 type User struct {
-	ID                    uint          `storm:"id,increment" json:"id"`
-	Username              string        `storm:"unique" json:"username"`
-	Password              string        `json:"password"`
+	ID       uint   `storm:"id,increment" json:"id"`
+	Username string `storm:"unique" json:"username"`
+	Password string `json:"password"`
+	// PasswordChangedAt (Unix seconds, set by Storage.Update) ends every
+	// session opened before it; 0 = never changed.
+	PasswordChangedAt     int64         `json:"passwordChangedAt"`
 	Scope                 string        `json:"scope"`
 	Locale                string        `json:"locale"`
 	LockPassword          bool          `json:"lockPassword"`

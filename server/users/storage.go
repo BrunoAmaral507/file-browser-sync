@@ -2,6 +2,7 @@ package users
 
 import (
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -92,6 +93,20 @@ func (s *Storage) Update(user *User, fields ...string) error {
 	err := user.Clean("", false, fields...)
 	if err != nil {
 		return err
+	}
+
+	if len(fields) == 0 || slices.Contains(fields, "Password") {
+		old, err := s.back.GetBy(user.ID)
+		if err != nil {
+			return err
+		}
+		user.PasswordChangedAt = old.PasswordChangedAt
+		if user.Password != old.Password {
+			user.PasswordChangedAt = time.Now().Unix()
+		}
+		if len(fields) > 0 {
+			fields = append(fields, "PasswordChangedAt")
+		}
 	}
 
 	err = s.back.Update(user, fields...)

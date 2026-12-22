@@ -6,8 +6,10 @@ import (
 	"net/http"
 	gopath "path"
 	"strconv"
+	"strings"
 	"syscall"
 
+	"github.com/brunoamaral507/file-browser-sync/server/files"
 	"github.com/brunoamaral507/file-browser-sync/server/grants"
 	"github.com/brunoamaral507/file-browser-sync/server/quota"
 	"github.com/brunoamaral507/file-browser-sync/server/rules"
@@ -28,6 +30,7 @@ type data struct {
 	store    *storage.Storage
 	user     *users.User
 	raw      interface{}
+	remember bool // the session's "permanecer conectado" (see withUser)
 
 	// checkerPrefix is prepended to every path before evaluating rules. It is
 	// set when the user's filesystem has been rebased onto a subdirectory (as
@@ -55,6 +58,14 @@ func (d *data) Check(path string) bool {
 	if d.onlyName != "" {
 		clean := slashClean(path)
 		if clean != "/" && clean != "/"+d.onlyName {
+			return false
+		}
+	}
+	// Old versions and the Lixeira are reached through their own screens and
+	// limits: as plain files, a share would hand over what was deleted, and a
+	// guest could destroy the owner's versions.
+	for _, part := range strings.Split(slashClean(path), "/") {
+		if strings.EqualFold(part, files.VersionsDir) {
 			return false
 		}
 	}

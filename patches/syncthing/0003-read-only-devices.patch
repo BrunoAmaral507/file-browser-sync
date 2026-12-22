@@ -1,0 +1,145 @@
+Patch nosso sobre o Syncthing v2.1.7 (third_party/syncthing/ continua intocado;
+scripts/build-syncthing.sh e o Dockerfile aplicam este arquivo numa cópia temporária antes de compilar).
+
+Problema: "Pode ver" só valia porque o nosso app registra a pasta como
+receiveonly. Com um Syncthing comum pareado, o convidado alterava e apagava os
+arquivos do dono.
+
+Correção: cada aparelho de uma pasta ganha readOnly. O índice que ele manda é
+filtrado na chegada: um arquivo cuja versão o servidor não tem (nem teve) é
+gravado como inválido e com versão vazia, do mesmo jeito que uma pasta
+receiveonly anuncia as próprias mudanças, e por isso nunca vira a versão da
+pasta. false (o padrão) se comporta como o original.
+
+Teste: TestReadOnlyDeviceChangesAreRefused (lib/model). Falha sem a correção.
+
+diff --git a/lib/config/folderconfiguration.go b/lib/config/folderconfiguration.go
+index 5ce5f7c..9c660ab 100644
+--- a/lib/config/folderconfiguration.go
++++ b/lib/config/folderconfiguration.go
+@@ -44,6 +44,9 @@ type FolderDeviceConfiguration struct {
+ 	DeviceID           protocol.DeviceID `json:"deviceID" xml:"id,attr"`
+ 	IntroducedBy       protocol.DeviceID `json:"introducedBy" xml:"introducedBy,attr"`
+ 	EncryptionPassword string            `json:"encryptionPassword" xml:"encryptionPassword"`
++	// ReadOnly refuses the changes this device makes to the folder (see
++	// model.refuseChanges). False, the default, is the usual behaviour.
++	ReadOnly bool `json:"readOnly" xml:"readOnly,attr,omitempty"`
+ }
+ 
+ type FolderConfiguration struct {
+diff --git a/lib/model/model.go b/lib/model/model.go
+index 4c77949..5c86167 100644
+--- a/lib/model/model.go
++++ b/lib/model/model.go
+@@ -1160,6 +1160,25 @@ func (m *model) IndexUpdate(conn protocol.Connection, idxUp *protocol.IndexUpdat
+ 	return m.handleIndex(conn, idxUp.Folder, idxUp.Files, true, idxUp.PrevSequence, idxUp.LastSequence)
+ }
+ 
++// refuseChanges makes every file in fs whose version we do not already have,
++// or have had, lose to ours: a device that is read-only in the folder may
++// say what it holds but not decide what the folder holds. Such a file is
++// recorded the way a receive-only folder announces its own local changes —
++// invalid, with an empty version — so it never becomes the global one.
++func (m *model) refuseChanges(folder string, fs []protocol.FileInfo) error {
++	for i := range fs {
++		ours, ok, err := m.sdb.GetDeviceFile(folder, protocol.LocalDeviceID, fs[i].Name)
++		if err != nil {
++			return err
++		}
++		if !ok || !ours.Version.GreaterEqual(fs[i].Version) {
++			fs[i].Version = protocol.Vector{}
++			fs[i].LocalFlags |= protocol.FlagLocalRemoteInvalid
++		}
++	}
++	return nil
++}
++
+ func (m *model) handleIndex(conn protocol.Connection, folder string, fs []protocol.FileInfo, update bool, prevSequence, lastSequence int64) error {
+ 	op := "Index"
+ 	if update {
+@@ -1175,6 +1194,10 @@ func (m *model) handleIndex(conn protocol.Connection, folder string, fs []protoc
+ 	} else if cfg.Paused {
+ 		l.Debugf("%v for paused folder (ID %q) sent from device %q.", op, folder, deviceID)
+ 		return fmt.Errorf("%s: %w", folder, ErrFolderPaused)
++	} else if dev, _ := cfg.Device(deviceID); dev.ReadOnly {
++		if err := m.refuseChanges(folder, fs); err != nil {
++			return err
++		}
+ 	}
+ 
+ 	m.mut.RLock()
+diff --git a/lib/model/readonlydevice_test.go b/lib/model/readonlydevice_test.go
+new file mode 100644
+index 0000000..a3fd87e
+--- /dev/null
++++ b/lib/model/readonlydevice_test.go
+@@ -0,0 +1,69 @@
++// Copyright (C) 2014 The Syncthing Authors.
++//
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this file,
++// You can obtain one at https://mozilla.org/MPL/2.0/.
++
++package model
++
++import (
++	"testing"
++
++	"github.com/syncthing/syncthing/lib/protocol"
++)
++
++// A device marked read-only in a folder may hold the folder's files but not
++// change, delete or add any — whatever it runs on its side.
++func TestReadOnlyDeviceChangesAreRefused(t *testing.T) {
++	m, f := setupSendReceiveFolder(t)
++	fc := addFakeConn(m, device1, f.ID)
++
++	pull := func() {
++		t.Helper()
++		fc.sendIndexUpdate()
++		if _, err := f.pullerIteration(t.Context(), make(chan string, 10)); err != nil {
++			t.Fatal(err)
++		}
++	}
++	size := func(name string) int64 {
++		info, err := f.mtimefs.Lstat(name)
++		if err != nil {
++			return -1
++		}
++		return info.Size()
++	}
++
++	fc.addFile("edited", 0o644, protocol.FileInfoTypeFile, []byte("1"))
++	fc.addFile("deleted", 0o644, protocol.FileInfoTypeFile, []byte("1"))
++	fc.addFile("kept", 0o644, protocol.FileInfoTypeFile, []byte("1"))
++	pull()
++	if size("edited") != 1 || size("deleted") != 1 || size("kept") != 1 {
++		t.Fatal("a device that may write was refused")
++	}
++
++	fcfg, _ := m.cfg.Folder(f.ID)
++	for i := range fcfg.Devices {
++		fcfg.Devices[i].ReadOnly = fcfg.Devices[i].DeviceID == device1
++	}
++	setFolder(t, m.cfg, fcfg)
++
++	fc.updateFile("edited", 0o644, protocol.FileInfoTypeFile, []byte("222"))
++	fc.deleteFile("deleted")
++	fc.addFile("added", 0o644, protocol.FileInfoTypeFile, []byte("1"))
++	fc.sendIndexUpdate()
++
++	for _, name := range []string{"edited", "deleted", "added"} {
++		if g, ok, err := m.sdb.GetGlobalFile(f.ID, name); err != nil {
++			t.Fatal(err)
++		} else if ok && !g.IsInvalid() && (g.Deleted || g.Size != 1 || name == "added") {
++			t.Errorf("%s: the read-only device's change became the folder's: %v", name, g)
++		}
++	}
++	if need, err := m.sdb.CountNeed(f.ID, protocol.LocalDeviceID); err != nil || need.TotalItems() != 0 {
++		t.Errorf("nothing to pull from a read-only device, got %v (%v)", need, err)
++	}
++	// It differs from the folder in what it changed, and only in that.
++	if need, err := m.sdb.CountNeed(f.ID, device1); err != nil || need.Files != 2 || need.Bytes != 2 {
++		t.Errorf("the device needs its two changed files back, got %v (%v)", need, err)
++	}
++}

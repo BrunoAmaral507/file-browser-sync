@@ -20,6 +20,7 @@ import (
 	"github.com/brunoamaral507/file-browser-sync/server/grants"
 	"github.com/brunoamaral507/file-browser-sync/server/storage"
 	fbsync "github.com/brunoamaral507/file-browser-sync/server/sync"
+	"github.com/brunoamaral507/file-browser-sync/server/users"
 )
 
 // ErrNested: the shared folder is inside one of the owner's synced folders
@@ -55,6 +56,9 @@ func New(store *storage.Storage, svc *fbsync.Service) *Manager {
 // granteesOf lists the users a grant reaches (the user, or the group's
 // members).
 func (m *Manager) granteesOf(g *grants.Grant) []uint {
+	if !m.mayShare(g.OwnerUserID) {
+		return nil
+	}
 	if g.GranteeUserID != 0 {
 		return []uint{g.GranteeUserID}
 	}
@@ -63,6 +67,13 @@ func (m *Manager) granteesOf(g *grants.Grant) []uint {
 		return nil
 	}
 	return group.Members
+}
+
+// mayShare: an owner who may no longer share reaches nobody, as on the web
+// (applyGrant in server/http/grants.go).
+func (m *Manager) mayShare(ownerID uint) bool {
+	u, err := m.store.Users.Get("", false, ownerID)
+	return err == nil && u.Perm.Share && u.Perm.Download
 }
 
 // grantsTo lists the grants that reach userID.
@@ -86,7 +97,7 @@ func (m *Manager) SharedFolders(userID uint) ([]Access, error) {
 	byFolder := map[string]*Access{}
 	order := []string{}
 	for _, g := range list {
-		if !g.IsDir {
+		if !g.IsDir || !m.mayShare(g.OwnerUserID) {
 			continue
 		}
 		owned, err := m.svc.ListFolders(g.OwnerUserID)
@@ -183,6 +194,13 @@ func (m *Manager) StartSync(ctx context.Context, userID, grantID uint, sub strin
 			err = ErrNested
 		}
 		if err == nil {
+			var owner *users.User
+			owner, err = m.store.Users.Get("", false, g.OwnerUserID)
+			if err == nil && !fbsync.ModeBidirectional.AllowedFor(owner.Perm) {
+				err = fberrors.ErrPermissionDenied
+			}
+		}
+		if err == nil {
 			f, err = m.svc.CreateFolder(ctx, g.OwnerUserID, path.Base(target), target,
 				fbsync.ModeBidirectional, 0, 0, false)
 		}
@@ -197,10 +215,10 @@ func (m *Manager) StartSync(ctx context.Context, userID, grantID uint, sub strin
 	return m.AccessTo(userID, f.ID)
 }
 
-// guestsOf lists who, besides the owner, has access to folder f.
-func (m *Manager) guestsOf(f *fbsync.SyncFolder, all []*grants.Grant) []uint {
-	seen := map[uint]bool{}
-	out := []uint{}
+// guestsOf is who, besides the owner, has access to folder f, and whether
+// they may edit (the stronger of their grants).
+func (m *Manager) guestsOf(f *fbsync.SyncFolder, all []*grants.Grant) map[uint]bool {
+	out := map[uint]bool{}
 	want := fbsync.CleanFolderPath(f.PathRelative)
 	for _, g := range all {
 		// A share of a folder also covers the synced folders inside it.
@@ -208,13 +226,11 @@ func (m *Manager) guestsOf(f *fbsync.SyncFolder, all []*grants.Grant) []uint {
 			continue
 		}
 		for _, id := range m.granteesOf(g) {
-			if id != f.OwnerUserID && !seen[id] {
-				seen[id] = true
-				out = append(out, id)
+			if id != f.OwnerUserID {
+				out[id] = out[id] || g.Mode == grants.ModeWrite
 			}
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
 	return out
 }
 
@@ -244,6 +260,9 @@ func (m *Manager) reconcileFolder(
 func (m *Manager) Reconcile(ctx context.Context) error {
 	if m == nil || m.svc == nil {
 		return nil
+	}
+	if err := m.svc.ForgetDeletedUsers(ctx); err != nil {
+		log.Printf("sharing: removing deleted users from sync: %v", err)
 	}
 	folders, err := m.svc.AllFolders()
 	if err != nil {

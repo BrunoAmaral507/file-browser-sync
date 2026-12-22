@@ -8,8 +8,9 @@ import (
 	"github.com/spf13/afero"
 )
 
-// Copy copies a file or folder from one place to another.
-func Copy(afs afero.Fs, src, dst string, fileMode, dirMode fs.FileMode) error {
+// Copy copies a file or folder from one place to another, leaving out what
+// is inside it under a name skip accepts (nil: nothing is left out).
+func Copy(afs afero.Fs, src, dst string, fileMode, dirMode fs.FileMode, skip func(name string) bool) error {
 	if src = path.Clean("/" + src); src == "" {
 		return os.ErrNotExist
 	}
@@ -33,7 +34,7 @@ func Copy(afs afero.Fs, src, dst string, fileMode, dirMode fs.FileMode) error {
 	}
 
 	if info.IsDir() {
-		return CopyDir(afs, src, dst, fileMode, dirMode)
+		return CopyDir(afs, src, dst, fileMode, dirMode, skip)
 	}
 
 	return CopyFile(afs, src, dst, fileMode, dirMode)

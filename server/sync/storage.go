@@ -11,12 +11,14 @@ import (
 type StorageBackend interface {
 	// Folders
 	FoldersByOwner(ownerUserID uint) ([]*SyncFolder, error)
+	AllFolders() ([]*SyncFolder, error)
 	GetFolder(id string) (*SyncFolder, error)
 	SaveFolder(f *SyncFolder) error
 	DeleteFolder(id string) error
 
 	// Devices
 	DevicesByOwner(ownerUserID uint) ([]*DeviceLink, error)
+	AllDevices() ([]*DeviceLink, error)
 	GetDevice(id string) (*DeviceLink, error)
 	SaveDevice(d *DeviceLink) error
 	DeleteDevice(id string) error

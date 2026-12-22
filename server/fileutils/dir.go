@@ -10,7 +10,7 @@ import (
 // CopyDir copies a directory from source to dest and all
 // of its sub-directories. It doesn't stop if it finds an error
 // during the copy. Returns an error if any.
-func CopyDir(afs afero.Fs, source, dest string, fileMode, dirMode fs.FileMode) error {
+func CopyDir(afs afero.Fs, source, dest string, fileMode, dirMode fs.FileMode, skip func(name string) bool) error {
 	// Get properties of source.
 	srcinfo, err := afs.Stat(source)
 	if err != nil {
@@ -37,12 +37,15 @@ func CopyDir(afs afero.Fs, source, dest string, fileMode, dirMode fs.FileMode) e
 	var errs []error
 
 	for _, obj := range obs {
+		if skip != nil && skip(obj.Name()) {
+			continue
+		}
 		fsource := source + "/" + obj.Name()
 		fdest := dest + "/" + obj.Name()
 
 		if obj.IsDir() {
 			// Create sub-directories, recursively.
-			err = CopyDir(afs, fsource, fdest, fileMode, dirMode)
+			err = CopyDir(afs, fsource, fdest, fileMode, dirMode, skip)
 			if err != nil {
 				errs = append(errs, err)
 			}

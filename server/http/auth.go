@@ -213,15 +213,16 @@ func withUser(fn handleFunc) handleFunc {
 			w.Header().Add("X-Renew-Token", "true")
 		}
 
-		// Threaded through to renewHandler via the generic per-request slot
-		// (see data.raw) — nothing else in this request's handler chain uses
-		// it, same as the other withUser-wrapped routes that each repurpose
-		// it for their own single piece of transient state.
-		d.raw = tk.Remember
+		d.remember = tk.Remember
 
 		d.user, err = d.store.Users.Get(d.server.Root, d.server.FollowExternalSymlinks, tk.User.ID)
 		if err != nil {
 			return http.StatusInternalServerError, err
+		}
+
+		// Changing the password signs every other device out.
+		if d.user.PasswordChangedAt > 0 && (tk.IssuedAt == nil || tk.IssuedAt.Unix() < d.user.PasswordChangedAt) {
+			return http.StatusUnauthorized, nil
 		}
 
 		canonicalizeRequestPath(r)
@@ -382,12 +383,11 @@ func renewHandler(tokenExpireTime time.Duration) handleFunc {
 		// forward (see withUser) — a token started long-lived must keep
 		// renewing long-lived, or it would quietly fall back to the short
 		// default the moment it auto-renews, defeating the point.
-		remember, _ := d.raw.(bool)
 		expireTime := tokenExpireTime
-		if remember {
+		if d.remember {
 			expireTime = RememberTokenExpirationTime
 		}
-		return printToken(w, r, d, d.user, expireTime, remember)
+		return printToken(w, r, d, d.user, expireTime, d.remember)
 	}))
 }
 

@@ -298,11 +298,18 @@ func (allowAll) Check(string) bool { return true }
 // copyAcross copies src (in from) to dst (in to), folders recursively —
 // moving between the person's own files and a share (two different file
 // systems; MoveFile and Copy only work inside one).
-// beforeReplace gets each existing file about to be overwritten.
+// beforeReplace gets each existing file about to be overwritten. The sync
+// engine's own files are left out: the versions stay with who owned them.
 func copyAcross(from afero.Fs, src string, to afero.Fs, dst string, fileMode, dirMode os.FileMode, beforeReplace func(string) error) error {
 	return afero.Walk(from, src, func(p string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
+		}
+		if files.IsInternalName(info.Name()) {
+			if info.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
 		}
 		target := gopath.Join(dst, strings.TrimPrefix(filepath.ToSlash(p), src))
 		if info.IsDir() {
@@ -331,6 +338,29 @@ func copyAcross(from afero.Fs, src string, to afero.Fs, dst string, fileMode, di
 		}
 		return out.Close()
 	})
+}
+
+// keepVersionsLeftBehind takes the files already moved away out of src and
+// hands what is left — the old versions copyAcross does not carry — to the
+// owner's Lixeira, or removing src would destroy them.
+func keepVersionsLeftBehind(d *data, syncService *fbsync.Service, src string) error {
+	left := false
+	err := afero.Walk(d.user.Fs, src, func(p string, info os.FileInfo, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case info.IsDir() && info.Name() == files.VersionsDir:
+			left = true
+			return filepath.SkipDir
+		case info.IsDir():
+			return nil
+		}
+		return d.user.Fs.Remove(p)
+	})
+	if err != nil || !left {
+		return err
+	}
+	return syncService.TrashBeforeDelete(d.user.ID, d.scopePath(src), true)
 }
 
 // patchTarget works out where a copy/move destination dst (a path in the
@@ -412,6 +442,9 @@ func crossPatch(r *http.Request, d *data, src string, target *data, dst, action 
 	}
 	quota.Invalidate(target.user.ID)
 	if action == "rename" {
+		if err := keepVersionsLeftBehind(d, syncService, src); err != nil {
+			return errToStatus(err), err
+		}
 		if err := d.user.Fs.RemoveAll(src); err != nil {
 			return errToStatus(err), err
 		}

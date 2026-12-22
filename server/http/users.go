@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,7 +21,7 @@ import (
 )
 
 var (
-	NonModifiableFieldsForNonAdmin = []string{"Username", "Scope", "LockPassword", "Perm", "Commands", "Rules", "QuotaBytes", "VersionRetention"}
+	NonModifiableFieldsForNonAdmin = []string{"Username", "Scope", "LockPassword", "Perm", "Commands", "Rules", "QuotaBytes", "VersionRetention", "PasswordChangedAt"}
 )
 
 type modifyUserRequest struct {
@@ -265,6 +266,12 @@ var userPutHandler = withSelfOrAdmin(func(w http.ResponseWriter, r *http.Request
 	err = d.store.Users.Update(req.Data, req.Which...)
 	if err != nil {
 		return http.StatusInternalServerError, err
+	}
+
+	// The new password ended this session too: a fresh cookie keeps the
+	// person who changed it signed in (the web then calls /api/renew).
+	if req.Data.ID == d.user.ID && (len(req.Which) == 0 || slices.Contains(req.Which, "Password")) {
+		return printToken(w, r, d, d.user, DefaultTokenExpirationTime, d.remember)
 	}
 
 	return http.StatusOK, nil

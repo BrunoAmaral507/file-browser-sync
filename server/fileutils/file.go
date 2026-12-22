@@ -18,7 +18,7 @@ func MoveFile(afs afero.Fs, src, dst string, fileMode, dirMode fs.FileMode) erro
 		return nil
 	}
 	// fallback
-	err := Copy(afs, src, dst, fileMode, dirMode)
+	err := Copy(afs, src, dst, fileMode, dirMode, nil) // a move leaves nothing behind
 	if err != nil {
 		_ = afs.Remove(dst)
 		return err

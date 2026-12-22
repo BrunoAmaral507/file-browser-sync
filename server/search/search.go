@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/afero"
 
+	"github.com/brunoamaral507/file-browser-sync/server/files"
 	"github.com/brunoamaral507/file-browser-sync/server/rules"
 )
 
@@ -39,18 +40,9 @@ func Search(ctx context.Context,
 			return nil
 		}
 
-		// Old versions and the Lixeira (sync/versionarchive.go,
-		// sync/hometrash.go): hidden from listings, so from search too — a
-		// deleted file must not turn up as a result inside a hidden folder.
-		if f != nil && f.IsDir() && f.Name() == ".stversions" {
-			return filepath.SkipDir
-		}
-		// The sync engine's own files, hidden from listings too
-		// (files/file.go): the marker, the ignore list, downloads in flight;
-		// and the deployment's placeholder that keeps data/files in git.
-		if f != nil && (f.Name() == ".stfolder" || f.Name() == ".stignore" ||
-			f.Name() == ".fbsync-keep" ||
-			(strings.HasPrefix(f.Name(), ".syncthing.") && strings.HasSuffix(f.Name(), ".tmp"))) {
+		// Hidden from listings, so from search too — a deleted file must not
+		// turn up as a result.
+		if f != nil && files.IsInternalName(f.Name()) {
 			if f.IsDir() {
 				return filepath.SkipDir
 			}

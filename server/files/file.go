@@ -428,20 +428,7 @@ func (i *FileInfo) readListing(checker rules.Checker, readHeader bool, calcImgRe
 		if !checker.Check(fPath) {
 			continue
 		}
-		// Old versions and the Lixeira live here (see sync/hometrash.go):
-		// reached through those screens, not as a folder among the files.
-		// .stfolder is the synced folder's marker: deleting it by mistake
-		// makes the disk monitor pause the folder as "disk missing".
-		// .stignore holds the folder's "Itens ignorados" (edited on the
-		// folder's settings, not as a file) and .syncthing.*.tmp are
-		// downloads in flight — all the engine's, none the user's.
-		// .fbsync-keep is what keeps the repository's empty data/files
-		// folder in git (compose mounts it as /srv): the deployment's, not
-		// the user's. A plain .gitkeep stays visible — users keep those in
-		// their own code projects.
-		if name == ".stversions" || name == ".stfolder" || name == ".stignore" ||
-			name == ".fbsync-keep" ||
-			(strings.HasPrefix(name, ".syncthing.") && strings.HasSuffix(name, ".tmp")) {
+		if IsInternalName(name) {
 			continue
 		}
 
@@ -560,4 +547,24 @@ func lstatIfPossible(afs afero.Fs, name string) (os.FileInfo, error) {
 	}
 
 	return afs.Stat(name)
+}
+
+// VersionsDir is where old versions and the Lixeira live (sync/hometrash.go).
+const VersionsDir = ".stversions"
+
+// IsInternalName reports whether name is the sync engine's or the
+// deployment's, never the user's: hidden from listings, searches, zips and
+// copies. Old versions are reached through their own screens. .stfolder is
+// the synced folder's marker: deleting it by mistake makes the disk monitor
+// pause the folder as "disk missing". .stignore holds the "Itens ignorados"
+// (edited on the folder's settings) and .syncthing.*.tmp are transfers in
+// flight. .fbsync-keep keeps the repository's empty data/files folder in git
+// (compose mounts it as /srv); a plain .gitkeep stays visible — users keep
+// those in their own code projects.
+func IsInternalName(name string) bool {
+	switch name {
+	case VersionsDir, ".stfolder", ".stignore", ".fbsync-keep":
+		return true
+	}
+	return strings.HasPrefix(name, ".syncthing.") && strings.HasSuffix(name, ".tmp")
 }

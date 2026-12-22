@@ -155,6 +155,9 @@ func getFiles(d *data, path, commonPath string) ([]archives.FileInfo, error) {
 		}
 
 		for _, name := range names {
+			if files.IsInternalName(name) {
+				continue
+			}
 			fPath := filepath.Join(path, name)
 			subFiles, err := getFiles(d, fPath, commonPath)
 			if err != nil {

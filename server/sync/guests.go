@@ -133,27 +133,26 @@ func (s *Service) DevicesByUser() (DeviceMap, error) {
 }
 
 // SetFolderGuests makes the server's Syncthing share folder f with the
-// owner's devices plus every device of guestUserIDs, and with no other
-// user's device. Devices that belong to no user (the server itself) are
+// owner's devices plus every device of guests (user ID → may they edit),
+// and with no other user's device. What a guest who may only view changes
+// on their side is refused by the server's Syncthing itself, whatever
+// client they use. Devices that belong to no user (the server itself) are
 // left as they are. byUser comes from DevicesByUser; nil reads it here,
 // for a caller doing a single folder.
-func (s *Service) SetFolderGuests(ctx context.Context, f *SyncFolder, guestUserIDs []uint, byUser DeviceMap) error {
+func (s *Service) SetFolderGuests(ctx context.Context, f *SyncFolder, guests map[uint]bool, byUser DeviceMap) error {
 	if byUser == nil {
 		var err error
 		if byUser, err = s.DevicesByUser(); err != nil {
 			return err
 		}
 	}
-	allowed := map[uint]bool{f.OwnerUserID: true}
-	for _, id := range guestUserIDs {
-		allowed[id] = true
-	}
-	want, known := map[string]bool{}, map[string]bool{}
+	want, known := map[string]bool{}, map[string]bool{} // want: device → may edit
 	for userID, devices := range byUser {
 		for _, id := range devices {
 			known[id] = true
-			if allowed[userID] {
-				want[id] = true
+			mayEdit, isGuest := guests[userID]
+			if isOwner := userID == f.OwnerUserID; isOwner || isGuest {
+				want[id] = want[id] || isOwner || mayEdit
 			}
 		}
 	}
@@ -164,12 +163,13 @@ func (s *Service) SetFolderGuests(ctx context.Context, f *SyncFolder, guestUserI
 	if changed {
 		// How many people (besides the owner) now sync it; never IDs, which
 		// read as noise in Atividade.
-		s.audit(f.OwnerUserID, AuditFolderGuests, folderTarget(f), fmt.Sprintf("people=%d", len(guestUserIDs)))
+		s.audit(f.OwnerUserID, AuditFolderGuests, folderTarget(f), fmt.Sprintf("people=%d", len(guests)))
 	}
 	return nil
 }
 
-// setFolderDevices brings a folder's device list to: every device in want,
+// setFolderDevices brings a folder's device list to: every device in want
+// (read-only where false),
 // none of the other known (user) devices, and whatever unknown device was
 // there (the server's own). Reports whether anything changed.
 func (a *stAPI) setFolderDevices(ctx context.Context, stFolderID string, want, known map[string]bool) (bool, error) {
@@ -199,7 +199,10 @@ func (a *stAPI) setFolderDevices(ctx context.Context, stFolderID string, want, k
 	have := map[string]bool{}
 	changed := false
 	for _, d := range folder.Devices {
-		if known[d.DeviceID] && !want[d.DeviceID] {
+		if mayEdit, wanted := want[d.DeviceID]; wanted && d.ReadOnly == mayEdit {
+			d.ReadOnly = !mayEdit
+			changed = true
+		} else if known[d.DeviceID] && !wanted {
 			changed = true
 			continue
 		}
@@ -213,7 +216,7 @@ func (a *stAPI) setFolderDevices(ctx context.Context, stFolderID string, want, k
 	sort.Strings(ids)
 	for _, id := range ids {
 		if !have[id] {
-			devices = append(devices, stFolderDevice{DeviceID: id})
+			devices = append(devices, stFolderDevice{DeviceID: id, ReadOnly: !want[id]})
 			changed = true
 		}
 	}

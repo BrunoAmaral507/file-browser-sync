@@ -3,6 +3,7 @@ package fbhttp
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/url"
@@ -44,6 +45,8 @@ func syncErrToStatus(err error) int {
 	switch {
 	case errors.Is(err, fberrors.ErrNotExist):
 		return http.StatusNotFound
+	case errors.Is(err, fberrors.ErrPermissionDenied):
+		return http.StatusForbidden
 	case errors.Is(err, fbsync.ErrPathEscapesScope):
 		return http.StatusBadRequest
 	case errors.Is(err, fbsync.ErrFolderOverlap):
@@ -173,6 +176,9 @@ func syncFoldersHandler(svc *fbsync.Service) handleFunc {
 				if !m.Grant.IsDir {
 					return http.StatusBadRequest, sharing.ErrNotAFolder
 				}
+				if status, err := mayStartSync(d, m.Grant.ID, rest); status != 0 {
+					return status, err
+				}
 				a, err := sharingMgr.StartSync(r.Context(), d.user.ID, m.Grant.ID, rest)
 				if errors.Is(err, sharing.ErrNested) {
 					return http.StatusConflict, err
@@ -182,6 +188,12 @@ func syncFoldersHandler(svc *fbsync.Service) handleFunc {
 				return renderJSON(w, r, sharedFolderResponse(d, a, mountsFor(d)))
 			}
 
+			if !body.Mode.AllowedFor(d.user.Perm) || !d.CheckRules(body.Path) {
+				return http.StatusForbidden, nil
+			}
+			if err := checkDescendants(d, slashClean(body.Path), ""); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return errToStatus(err), err
+			}
 			folder, err := svc.CreateFolder(r.Context(), d.user.ID, body.Label, body.Path, body.Mode, body.VersionsToKeep, body.MaxConflicts, body.IgnoreDelete)
 			if err != nil {
 				return syncErrToStatus(err), err
@@ -213,6 +225,21 @@ func syncFolderHandler(svc *fbsync.Service) handleFunc {
 
 		case http.MethodDelete:
 			deleteFiles := r.URL.Query().Get("apagarArquivos") == "true"
+			if deleteFiles {
+				folder, err := svc.GetFolder(d.user.ID, id)
+				if err != nil {
+					return syncErrToStatus(err), err
+				}
+				// The same answer DELETE /api/resources gives.
+				p := slashClean(folder.PathRelative)
+				if p == "/" || !d.user.Perm.Delete || !d.CheckRules(p) {
+					return http.StatusForbidden, nil
+				}
+				if err := checkDescendants(d, p, ""); err != nil && !errors.Is(err, fs.ErrNotExist) {
+					return errToStatus(err), err
+				}
+				defer quota.Invalidate(d.user.ID)
+			}
 			if err := svc.DeleteFolder(r.Context(), d.user.ID, id, deleteFiles); err != nil {
 				return syncErrToStatus(err), err
 			}

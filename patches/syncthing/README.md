@@ -88,3 +88,22 @@ inteira — que é exatamente o contorno que isto substitui.
 **Guardas**: `TestCheckIncomingQuota` (`lib/config`) e
 `TestPullSkipsOnlyWhatDoesNotFitTheIncomingQuota` (`lib/model`, dirige o puller de verdade e exige
 que o pequeno baixe e o grande não). Os dois falham sem a correção.
+
+### `0003-read-only-devices.patch`
+
+**Corrige**: "Pode ver" só valia porque o nosso app registra a pasta como `receiveonly`. Com um
+Syncthing comum pareado, o convidado alterava e apagava os arquivos do dono.
+
+Cada aparelho de uma pasta ganha `readOnly` (o servidor grava em `Service.SetFolderGuests`). O
+índice que ele manda é filtrado na chegada: arquivo cuja versão o servidor não tem (nem teve) é
+gravado como inválido e com versão vazia, como uma pasta `receiveonly` anuncia as próprias mudanças,
+e nunca vira a versão da pasta. `false` (o padrão) é o comportamento original.
+
+**Por que não dá de fora**: quem aceita ou não o índice de um aparelho é o `lib/model`; de fora só
+existe o tipo da pasta inteira.
+
+**Limite**: o que o convidado mudou enquanto só podia ver fica recusado mesmo se ele passar a
+"Pode editar"; vale o que mudar dali em diante.
+
+**Guardas**: `TestReadOnlyDeviceChangesAreRefused` (`lib/model`) e, com três Syncthing reais,
+`TestSharedFolderSyncsWithTheGuestsDevice` (`server/sync`).

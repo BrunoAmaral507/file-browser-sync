@@ -26,6 +26,16 @@ func (s syncBackend) FoldersByOwner(ownerUserID uint) ([]*fbsync.SyncFolder, err
 	return v, err
 }
 
+func (s syncBackend) AllFolders() ([]*fbsync.SyncFolder, error) {
+	var v []*fbsync.SyncFolder
+	return v, s.db.All(&v)
+}
+
+func (s syncBackend) AllDevices() ([]*fbsync.DeviceLink, error) {
+	var v []*fbsync.DeviceLink
+	return v, s.db.All(&v)
+}
+
 func (s syncBackend) GetFolder(id string) (*fbsync.SyncFolder, error) {
 	var v fbsync.SyncFolder
 	err := s.db.One("ID", id, &v)

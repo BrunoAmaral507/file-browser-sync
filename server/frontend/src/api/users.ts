@@ -1,3 +1,5 @@
+import { useAuthStore } from "@/stores/auth";
+import { renew } from "@/utils/auth";
 import { fetchURL, fetchJSON, StatusError } from "./utils";
 
 export async function getAll() {
@@ -40,6 +42,14 @@ export async function update(
       data: user,
     }),
   });
+  // A new password ends every session, this one included; the answer set a
+  // fresh cookie, which renew() turns into this page's token.
+  if (
+    user.id === useAuthStore().user?.id &&
+    (which.includes("password") || which.includes("all"))
+  ) {
+    await renew();
+  }
 }
 
 export async function remove(

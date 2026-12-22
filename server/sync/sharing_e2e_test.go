@@ -41,7 +41,8 @@ func TestSharedFolderSyncsWithTheGuestsDevice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := &users.User{Username: "a", Password: "pw", Scope: "/a"}
+	a := &users.User{Username: "a", Password: "pw", Scope: "/a",
+		Perm: users.Permissions{Create: true, Modify: true, Delete: true, Share: true, Download: true}}
 	b := &users.User{Username: "b", Password: "pw", Scope: "/b"}
 	for _, u := range []*users.User{a, b} {
 		if err := st.Users.Save(u); err != nil {
@@ -131,6 +132,34 @@ func TestSharedFolderSyncsWithTheGuestsDevice(t *testing.T) {
 	})
 	if exists(filepath.Join(root, "b", "do-b.txt")) || exists(filepath.Join(root, "b", "Projetos")) {
 		t.Fatal("nothing must land in B's own folder")
+	}
+
+	// "Pode ver": B's client here is a plain Syncthing in "sendreceive", which
+	// knows nothing of our permissions — the server is what must refuse.
+	g.Mode = grants.ModeRead
+	if err := st.Grants.Save(g); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.Reconcile(ctx); err != nil {
+		t.Fatalf("Reconcile: %v", err)
+	}
+	writeFile(t, filepath.Join(dirB, "x.txt"), "alterado por B")
+	writeFile(t, filepath.Join(dirB, "intruso.txt"), "de B")
+	if err := os.Remove(filepath.Join(dirB, "do-b.txt")); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(8 * time.Second)
+	writeFile(t, filepath.Join(dirA, "novo-de-a.txt"), "do A")
+	waitFor(t, "A's new file to still reach B", time.Minute, func() bool {
+		return exists(filepath.Join(dirB, "novo-de-a.txt"))
+	})
+	for _, dir := range []string{serverDir, dirA} {
+		if got, _ := os.ReadFile(filepath.Join(dir, "x.txt")); string(got) != "do A" {
+			t.Errorf("a viewer changed the owner's file in %s: %q", dir, got)
+		}
+		if !exists(filepath.Join(dir, "do-b.txt")) || exists(filepath.Join(dir, "intruso.txt")) {
+			t.Errorf("a viewer deleted or added files in %s", dir)
+		}
 	}
 
 	// B leaves the group: B's device is taken off the folder.

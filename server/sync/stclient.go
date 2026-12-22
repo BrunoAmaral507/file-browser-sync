@@ -80,6 +80,8 @@ func (a *stAPI) lockFolder(stFolderID string) *sync.Mutex {
 
 type stFolderDevice struct {
 	DeviceID string `json:"deviceID"`
+	// ReadOnly: this device's changes are refused (our Syncthing patch 0003).
+	ReadOnly bool `json:"readOnly"`
 }
 
 type stFolderVersioning struct {

@@ -415,6 +415,30 @@ func SetSharing(m *sharing.Manager) { sharingMgr = m }
 // (see mountsFor).
 func kickSharing() { sharingMgr.Kick() }
 
+// mayStartSync checks what the web would before syncing rest of a share: it
+// is there, and no rule of its owner hides part of it.
+func mayStartSync(d *data, grantID uint, rest string) (int, error) {
+	owner := *d
+	if status, err := applyGrant(&owner, grantID); status != 0 {
+		return status, err
+	}
+	p := slashClean(rest)
+	info, err := owner.user.Fs.Stat(p)
+	if err != nil {
+		return errToStatus(err), err
+	}
+	if !info.IsDir() || owner.onlyName != "" {
+		return http.StatusBadRequest, sharing.ErrNotAFolder
+	}
+	if !owner.CheckRules(p) {
+		return http.StatusForbidden, nil
+	}
+	if err := checkDescendants(&owner, p, ""); err != nil {
+		return errToStatus(err), err
+	}
+	return 0, nil
+}
+
 // sharedSyncHandler: POST /api/shared/{grant}/sync — "Sincronizar" on a
 // folder shared with me: it becomes (or already is) a synced folder of its
 // owner's, shared with my devices. Returns it as the folder list does.
@@ -426,6 +450,9 @@ var sharedSyncHandler = withUser(func(w http.ResponseWriter, r *http.Request, d 
 	if err != nil {
 		return http.StatusBadRequest, err
 	}
+	if status, err := mayStartSync(d, uint(id), ""); status != 0 {
+		return status, err
+	}
 	a, err := sharingMgr.StartSync(r.Context(), d.user.ID, uint(id), "")
 	switch {
 	case errors.Is(err, sharing.ErrNested), errors.Is(err, fbsync.ErrFolderOverlap):
@@ -435,7 +462,7 @@ var sharedSyncHandler = withUser(func(w http.ResponseWriter, r *http.Request, d 
 	case errors.Is(err, fberrors.ErrNotExist):
 		return http.StatusNotFound, nil
 	case err != nil:
-		return http.StatusInternalServerError, err
+		return errToStatus(err), err
 	}
 	return renderJSON(w, r, sharedFolderResponse(d, a, mountsFor(d)))
 })

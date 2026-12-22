@@ -623,7 +623,7 @@ func patchAction(ctx context.Context, action, src, dst string, d *data, fileCach
 			return err
 		}
 
-		if err := fileutils.Copy(d.user.Fs, src, dst, d.settings.FileMode, d.settings.DirMode); err != nil {
+		if err := fileutils.Copy(d.user.Fs, src, dst, d.settings.FileMode, d.settings.DirMode, files.IsInternalName); err != nil {
 			return err
 		}
 		quota.Invalidate(d.user.ID)

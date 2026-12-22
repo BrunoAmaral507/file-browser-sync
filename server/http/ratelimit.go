@@ -81,7 +81,45 @@ func (t *loginAttemptTracker) allow(key string) (bool, time.Duration) {
 func (t *loginAttemptTracker) recordFailure(key string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	t.count(key)
+}
 
+// take counts one attempt on every key, unless one of them is locked: then
+// nothing is counted, locks is nil and the wait is returned. locks is what
+// giveBack needs to undo it.
+func (t *loginAttemptTracker) take(keys []string) (locks []time.Time, retryAfter time.Duration) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, key := range keys {
+		if st, ok := t.byKey[key]; ok {
+			if wait := time.Until(st.lockedUntil); wait > 0 {
+				return nil, wait
+			}
+		}
+	}
+	for _, key := range keys {
+		locks = append(locks, t.count(key))
+	}
+	return locks, 0
+}
+
+// giveBack undoes one counted attempt, and the lock it set if it still is
+// the one in force.
+func (t *loginAttemptTracker) giveBack(key string, lock time.Time) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	st, ok := t.byKey[key]
+	if !ok {
+		return
+	}
+	st.failures = max(st.failures-1, 0)
+	if st.lockedUntil.Equal(lock) {
+		st.lockedUntil = time.Time{}
+	}
+}
+
+// count adds one attempt to key and returns its lock. Called with t.mu held.
+func (t *loginAttemptTracker) count(key string) time.Time {
 	now := time.Now()
 	t.prune(now)
 	st, ok := t.byKey[key]
@@ -99,6 +137,7 @@ func (t *loginAttemptTracker) recordFailure(key string) {
 		}
 		st.lockedUntil = now.Add(backoff)
 	}
+	return st.lockedUntil
 }
 
 // maxBackoffFor caps how long a bucket can stay locked. A bucket anybody
@@ -120,27 +159,33 @@ func (t *loginAttemptTracker) recordSuccess(key string) {
 // loginRateLimited wraps a login handleFunc with the two-layer limiter above.
 // It must run before the request body is consumed by the underlying auther,
 // so it peeks the username itself and restores the body afterwards.
+//
+// The attempt is counted before the password is checked: many sent at once
+// would otherwise all get in before the first one failed. A login that works
+// clears the username's bucket but only takes its own attempt off the IP's —
+// or signing in to one's own account would buy fresh guesses at others.
 func loginRateLimited(fn handleFunc) handleFunc {
 	return func(w http.ResponseWriter, r *http.Request, d *data) (int, error) {
-		keys := []string{"ip:" + clientIP(r, d.server)}
+		ipKey, userKey := "ip:"+clientIP(r, d.server), ""
+		keys := []string{ipKey}
 		if username := peekLoginUsername(r); username != "" {
-			keys = append(keys, "user:"+username)
+			userKey = "user:" + username
+			keys = append(keys, userKey)
 		}
 
-		if status := checkAttempts(w, keys); status != 0 {
-			return status, nil
+		locks, retryAfter := loginAttempts.take(keys)
+		if locks == nil {
+			return tooManyAttempts(w, retryAfter), nil
 		}
 
 		status, err := fn(w, r, d)
 
-		switch status {
-		case 0:
-			for _, key := range keys {
-				loginAttempts.recordSuccess(key)
+		if status != http.StatusForbidden && status != http.StatusUnauthorized {
+			for i, key := range keys {
+				loginAttempts.giveBack(key, locks[i])
 			}
-		case http.StatusForbidden, http.StatusUnauthorized:
-			for _, key := range keys {
-				loginAttempts.recordFailure(key)
+			if status == 0 && userKey != "" {
+				loginAttempts.recordSuccess(userKey)
 			}
 		}
 
@@ -186,11 +231,15 @@ func guessRateLimited(scope string, extraKey func(*http.Request) string, failed 
 func checkAttempts(w http.ResponseWriter, keys []string) int {
 	for _, key := range keys {
 		if ok, retryAfter := loginAttempts.allow(key); !ok {
-			w.Header().Set("Retry-After", strconv.Itoa(int(retryAfter.Seconds())+1))
-			return http.StatusTooManyRequests
+			return tooManyAttempts(w, retryAfter)
 		}
 	}
 	return 0
+}
+
+func tooManyAttempts(w http.ResponseWriter, retryAfter time.Duration) int {
+	w.Header().Set("Retry-After", strconv.Itoa(int(retryAfter.Seconds())+1))
+	return http.StatusTooManyRequests
 }
 
 // shareGuessFailed counts only a wrong password actually submitted: the web
@@ -324,6 +373,8 @@ func peekLoginUsername(r *http.Request) string {
 	var cred struct {
 		Username string `json:"username"`
 	}
-	_ = json.Unmarshal(body, &cred)
+	// A Decoder, like the auther's: Unmarshal refuses a body with anything
+	// after the JSON, which hid the username from the limit.
+	_ = json.NewDecoder(bytes.NewReader(body)).Decode(&cred)
 	return cred.Username
 }

@@ -21,7 +21,11 @@
 // renderJSON.
 package sync
 
-import "time"
+import (
+	"time"
+
+	"github.com/brunoamaral507/file-browser-sync/server/users"
+)
 
 // Mode is how a SyncFolder replicates data with paired devices.
 type Mode string
@@ -31,6 +35,16 @@ const (
 	ModeSendOnly      Mode = "somente-envio"
 	ModeReceiveOnly   Mode = "somente-recepcao"
 )
+
+// AllowedFor reports whether p may have a folder in this mode: syncing
+// reads, writes and deletes on the user's behalf, so it takes the
+// permissions the same actions take by hand.
+func (m Mode) AllowedFor(p users.Permissions) bool {
+	if m != ModeReceiveOnly && !p.Download {
+		return false
+	}
+	return m == ModeSendOnly || (p.Create && p.Modify && p.Delete)
+}
 
 // SyncFolder is a folder, inside its owner's Scope, kept in sync by the
 // Syncthing sidecar.
