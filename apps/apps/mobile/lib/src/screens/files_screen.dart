@@ -11,7 +11,6 @@ import '../l10n/l10n.dart';
 import '../session/session_provider.dart';
 import '../sync/polling_sync_engine.dart';
 import '../sync/link_decision.dart';
-import '../sync/sync_coordinator.dart' show IgnoreRulesUnsupported;
 import '../sync/storage_access.dart';
 import '../sync/sync_state_store.dart' show SyncFolderState;
 import '../widgets/app_drawer.dart';
@@ -20,6 +19,7 @@ import '../widgets/share_banner.dart';
 import '../widgets/sync_status_icon.dart';
 import '../widgets/update_banner.dart';
 import '../sync/sync_activity.dart';
+import '../sync/sync_coordinator.dart';
 import '../sync/transfer_service.dart';
 import 'folder_conflicts_screen.dart';
 import 'folder_versions_screen.dart';
@@ -78,12 +78,15 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
   /// Only the badges: [_reload] would blink the whole list.
   Future<void> _refreshStates() async {
     final coordinator = ref.read(sessionProvider).syncCoordinator;
-    final loaded = await _future?.catchError(
+    final shown = _future;
+    final loaded = await shown?.catchError(
       (Object _) => (const <LvSyncFolder>[], const <String, SyncFolderState>{}),
     );
     if (coordinator == null || loaded == null) return;
     final states = await coordinator.loadStates();
-    if (!mounted) return;
+    // Reloaded meanwhile: putting the old list back would keep the address a
+    // folder had before it was renamed on the server.
+    if (!mounted || _future != shown) return;
     setState(() {
       _future = SynchronousFuture<FoldersAndStates>((loaded.$1, states));
     });
@@ -140,12 +143,28 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
       ..showSnackBar(SnackBar(content: Text(text), action: action));
   }
 
+  /// The folders as the server has them now: one may have been renamed there
+  /// since [shown] was loaded. Without a connection, [shown].
+  Future<List<LvSyncFolder>> _current(
+    SyncCoordinator coordinator,
+    List<LvSyncFolder> shown,
+  ) async {
+    try {
+      return await coordinator.syncApi.listFolders(includeShared: true);
+    } catch (_) {
+      return shown;
+    }
+  }
+
   Future<void> _syncNow(LvSyncFolder folder) async {
     final coordinator = ref.read(sessionProvider).syncCoordinator;
     if (coordinator == null || _syncingId != null) return;
     setState(() => _syncingId = folder.id);
     try {
-      final summary = await coordinator.syncFolder(folder);
+      final now = await _current(coordinator, [folder]);
+      final summary = await coordinator.syncFolder(
+        now.firstWhere((f) => f.id == folder.id, orElse: () => folder),
+      );
       if (!mounted || summary == null) return;
       _snack(
         context.l10n.syncFolderResult(folderName(folder), _describe(summary)),
@@ -179,10 +198,11 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
 
   Future<void> _syncAllNow() async {
     final coordinator = ref.read(sessionProvider).syncCoordinator;
-    final folders = (await _future)?.$1;
-    if (coordinator == null || folders == null) return;
+    final shown = (await _future)?.$1;
+    if (coordinator == null || shown == null) return;
     setState(() => _syncingAll = true);
     try {
+      final folders = await _current(coordinator, shown);
       final results = await coordinator.syncAll(folders);
       if (!mounted) return;
       final problem = _problem(folders, results);

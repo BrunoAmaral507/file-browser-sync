@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fbsync_mobile/src/screens/files_screen.dart';
 import 'package:fbsync_mobile/src/session/session_provider.dart';
+import 'package:fbsync_mobile/src/sync/polling_sync_engine.dart';
 import 'package:fbsync_mobile/src/sync/sync_activity.dart';
 import 'package:fbsync_mobile/src/sync/sync_coordinator.dart';
 import 'package:flutter/material.dart';
@@ -19,12 +20,31 @@ class _LoggedIn extends SessionNotifier {
     state = SessionState(
       client: client,
       username: 'maria',
-      syncCoordinator: SyncCoordinator(
+      syncCoordinator: _Coordinator(
         syncApi: SyncApi(client),
         client: client,
         stateFilePath: stateFile,
       ),
     );
+  }
+}
+
+/// O endereço no servidor com que cada passada foi pedida.
+final _asked = <String>[];
+
+class _Coordinator extends SyncCoordinator {
+  _Coordinator({
+    required super.syncApi,
+    required super.client,
+    required super.stateFilePath,
+  });
+
+  @override
+  Future<SyncSummary?> syncFolder(LvSyncFolder folder) async {
+    _asked.add(folder.path);
+    activity.set(folder.id, const FolderActivity());
+    activity.set(folder.id, null);
+    return const SyncSummary();
   }
 }
 
@@ -142,6 +162,23 @@ void main() {
       ..set('b', null);
     await settle(tester);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+    await settleHttp(tester);
+  });
+
+  testWidgets('a folder renamed on the web syncs at its new address', (
+    tester,
+  ) async {
+    final folder = folderJson('a', label: 'fotos')..['path'] = '/Fotos';
+    final server = await realServer(tester, [folder]);
+    final path = await stateFile(tester, {'a': '/x/a'});
+    await pump(tester, server: server, stateFilePath: path);
+    _asked.clear();
+    for (final now in ['/Album', '/Final']) {
+      folder['path'] = now; // renamed while the list is on screen
+      await tester.tap(find.byTooltip('Sincronizar tudo agora'));
+      await settle(tester);
+    }
+    expect(_asked, ['/Album', '/Final']);
     await settleHttp(tester);
   });
 
