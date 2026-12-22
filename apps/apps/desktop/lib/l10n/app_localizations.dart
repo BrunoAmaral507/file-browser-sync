@@ -1405,6 +1405,12 @@ abstract class AppLocalizations {
   /// **'Pasta criada, mas a lista de itens ignorados não foi salva. {error}'**
   String syncFoldersIgnoreNotSaved(String error);
 
+  /// No description provided for @syncFoldersLocalInUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta pasta do computador já sincroniza, ou está dentro ou em volta de uma que já sincroniza ({path}). Escolha outra.'**
+  String syncFoldersLocalInUse(String path);
+
   /// No description provided for @syncFoldersCreateFailed.
   ///
   /// In pt, this message translates to:

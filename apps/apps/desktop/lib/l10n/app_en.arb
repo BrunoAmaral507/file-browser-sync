@@ -224,6 +224,7 @@
   "syncFoldersNowIgnored": "\"{name}\" is now ignored.",
   "syncFoldersUndo": "Undo",
   "syncFoldersIgnoreNotSaved": "Folder created, but the list of ignored items wasn't saved. {error}",
+  "syncFoldersLocalInUse": "This computer folder already syncs, or is inside or around one that does ({path}). Choose another one.",
   "syncFoldersCreateFailed": "Couldn't create the folder. {error}",
   "syncFoldersAdd": "Sync folder",
   "syncFoldersAddTooltip": "Sync folder (Ctrl+N)",

@@ -143,6 +143,23 @@ void main() {
       expect(plan.deleteOnServer, isEmpty);
     });
 
+    test('a folder that cannot be listed: what is in it is unknown, not '
+        'deleted', () {
+      final plan = planReconcile(
+        state: OnDemandState(
+          kept: {'Docs/k.txt'},
+          placeholders: {'Docs/a.pdf', 'b.pdf'},
+        ),
+        global: {'Docs/a.pdf': _g(1), 'b.pdf': _g(1)},
+        scan: LocalScan(
+          hasMarker: true,
+          placeholders: {'b.pdf': 'b.pdf'},
+          unreadable: {'Docs/'},
+        ),
+      );
+      expect(plan.isEmpty, isTrue);
+    });
+
     test('a file under a pinned folder never gets a placeholder', () {
       final plan = planReconcile(
         state: OnDemandState(pinned: {'Fotos'}),
@@ -171,5 +188,12 @@ void main() {
     expect(scan.hasMarker, isTrue);
     expect(scan.realFiles, {'Docs/a.pdf'});
     expect(scan.placeholders, {'Docs/b.pdf': 'Docs/b.pdf'});
+  });
+
+  test('names Windows cannot hold are known before writing', () {
+    expect(canExistHere('Docs/a:b.txt', windows: true), isFalse);
+    expect(canExistHere('por quê?.txt', windows: true), isFalse);
+    expect(canExistHere('Docs/a.txt', windows: true), isTrue);
+    expect(canExistHere('Docs/a:b.txt', windows: false), isTrue);
   });
 }

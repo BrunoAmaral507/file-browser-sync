@@ -195,6 +195,14 @@
   "syncFoldersNowIgnored": "\"{name}\" agora é ignorado.",
   "syncFoldersUndo": "Desfazer",
   "syncFoldersIgnoreNotSaved": "Pasta criada, mas a lista de itens ignorados não foi salva. {error}",
+  "syncFoldersLocalInUse": "Esta pasta do computador já sincroniza, ou está dentro ou em volta de uma que já sincroniza ({path}). Escolha outra.",
+  "@syncFoldersLocalInUse": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "syncFoldersCreateFailed": "Não foi possível criar a pasta. {error}",
   "syncFoldersAdd": "Sincronizar pasta",
   "syncFoldersAddTooltip": "Sincronizar pasta (Ctrl+N)",

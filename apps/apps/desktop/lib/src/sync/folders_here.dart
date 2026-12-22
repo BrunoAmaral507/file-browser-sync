@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:lv_api_client/lv_api_client.dart';
 
 /// The one rule that splits the two folder screens.
@@ -46,4 +48,30 @@ List<String> leftoverFolders(
     for (final id in localPaths.keys)
       if (!known.contains(id)) id,
   ];
+}
+
+/// The folder already synced here that [localPath] is, sits inside or holds
+/// (its path), or null. Two syncs over one folder send each file to two
+/// places on the server, and a deletion comes back through the other. The
+/// Android app refuses it too (LinkNested). [except]: the folder being linked.
+String? overlappingFolder(
+  String localPath,
+  Map<String, String> localPaths, {
+  String? except,
+  bool? windows,
+}) {
+  String norm(String p) {
+    if (windows ?? Platform.isWindows) {
+      p = p.replaceAll('\\', '/').toLowerCase();
+    }
+    return '${p.replaceAll(RegExp(r'/+$'), '')}/';
+  }
+
+  final wanted = norm(localPath);
+  for (final MapEntry(:key, :value) in localPaths.entries) {
+    if (key == except) continue;
+    final there = norm(value);
+    if (wanted.startsWith(there) || there.startsWith(wanted)) return value;
+  }
+  return null;
 }

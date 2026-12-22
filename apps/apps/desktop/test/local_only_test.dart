@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fbsync_desktop/src/sync/local_only.dart';
+import 'package:fbsync_desktop/src/sync/on_demand.dart' show escapeIgnorePath;
 import 'package:lv_api_client/lv_api_client.dart';
 
 LvSyncTreeNode _file(String name, int size, String path) => LvSyncTreeNode(
@@ -34,6 +35,15 @@ void main() {
     expect(setLocalOnlyExcluded(rules, '/A', excluded: false), isEmpty);
     expect(localOnlyCount(['/A', '/B', '*.tmp']), 2);
     expect(localOnlyCount(['// comentário', '/A']), 1);
+  });
+
+  test('a name with pattern characters is written escaped', () {
+    const path = '/Fotos [2024]';
+    final rules = setLocalOnlyExcluded(const [path], path, excluded: true);
+    expect(rules, [escapeIgnorePath(path)]);
+    expect(isLocalOnlyExcluded('$path/a.jpg', rules), isTrue);
+    expect(isLocalOnlyExcluded(path, const [path]), isFalse);
+    expect(setLocalOnlyExcluded(rules, path, excluded: false), isEmpty);
   });
 
   group('planFreeSpace', () {
@@ -75,6 +85,60 @@ void main() {
       plan = planFreeSpace(dir, server);
       expect(plan.safe, isFalse);
       expect(plan.notOnServer, containsAll(['novo.txt', 'a.txt']));
+    });
+
+    test('deletes only what is still as it was compared', () {
+      File('${dir.path}/sub/a.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('12345');
+      final b = File('${dir.path}/b.txt')..writeAsStringSync('123');
+      final plan = planFreeSpace(
+        dir,
+        LvSyncTreeNode(
+          name: 'x',
+          path: '/x',
+          isDir: true,
+          ignored: false,
+          entries: [
+            LvSyncTreeNode(
+              name: 'sub',
+              path: '/x/sub',
+              isDir: true,
+              ignored: false,
+              entries: [_file('a.txt', 5, '/x/sub/a.txt')],
+            ),
+            _file('b.txt', 3, '/x/b.txt'),
+          ],
+        ),
+      );
+      expect(plan.safe, isTrue);
+      b.writeAsStringSync('salvo agora');
+      expect(deleteLocalCopy(dir, plan), 1);
+      expect(dir.listSync().map((e) => e.uri.pathSegments.last), ['b.txt']);
+    });
+
+    test('same size, another date: not the version on the server', () {
+      File('${dir.path}/a.txt').writeAsStringSync('12345');
+      final plan = planFreeSpace(
+        dir,
+        LvSyncTreeNode(
+          name: 'x',
+          path: '/x',
+          isDir: true,
+          ignored: false,
+          entries: [
+            LvSyncTreeNode(
+              name: 'a.txt',
+              path: '/x/a.txt',
+              isDir: false,
+              ignored: false,
+              size: 5,
+              modified: DateTime(2020),
+            ),
+          ],
+        ),
+      );
+      expect(plan.notOnServer, ['a.txt']);
     });
 
     test('nothing to free when the folder is not here', () {

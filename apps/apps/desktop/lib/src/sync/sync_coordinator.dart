@@ -29,6 +29,40 @@ String homeDirSuffixForServer(String serverUrl) {
   return sha256.convert(utf8.encode(normalized)).toString().substring(0, 16);
 }
 
+/// The directory with [username]'s own Syncthing state for [serverUrl].
+///
+/// One per account: with one per server, a second person signing in on the
+/// same computer found it "already paired" (as the first), never synced, and
+/// had the first one's folders unlinked as leftovers. Whoever signs in first
+/// keeps the directory from before, so nobody pairs again.
+String homeDirForAccount(String base, String serverUrl, String username) {
+  final server = homeDirSuffixForServer(serverUrl);
+  final account = sha256
+      .convert(utf8.encode('$server\n$username'))
+      .toString()
+      .substring(0, 16);
+  final shared = '$base/syncthing-$server';
+  final owner = File('$shared/.fbsync-account');
+  if (!owner.existsSync()) {
+    owner
+      ..createSync(recursive: true)
+      ..writeAsStringSync(account);
+    return shared;
+  }
+  return owner.readAsStringSync().trim() == account
+      ? shared
+      : '$shared-$account';
+}
+
+/// The chosen local folder is, holds or is inside one that already syncs.
+class LocalFolderInUse implements Exception {
+  const LocalFolderInUse(this.path);
+  final String path;
+
+  @override
+  String toString() => appStrings.syncFoldersLocalInUse(path);
+}
+
 /// Bridges the remote sync API (SyncApi, talking to the server) and this
 /// device's own local Syncthing engine — the orchestration a desktop app
 /// specifically needs (a future mobile app would have a different
@@ -69,6 +103,13 @@ class SyncCoordinator {
   final FilesApi? filesApi;
 
   SyncthingLocalEngine? _engine;
+
+  /// Still starting: [dispose] has to reach it too, or closing the app (or
+  /// signing out) while it opens left a Syncthing behind holding [homeDir],
+  /// and the next start failed.
+  SyncthingLocalEngine? _starting;
+  bool _disposed = false;
+  Timer? _watchdog;
 
   /// Each transferring folder's progress, by stFolderId. Here and not in the
   /// Sync screen: the screen is rebuilt every time the tab is opened, and
@@ -180,14 +221,26 @@ class SyncCoordinator {
     });
   }
 
+  void _checkOpen() {
+    if (_disposed) throw StateError('sync coordinator already closed');
+  }
+
   Future<void> _ensureReadyOnce() async {
+    _checkOpen();
     if (_engine == null) {
       final engine = SyncthingLocalEngine(
         binaryPath: syncthingBinaryPath,
         homeDir: homeDir,
       );
+      _starting = engine;
       await engine.start();
+      _checkOpen();
       _engine = engine;
+      // A Syncthing that dies on its own stayed dead until the app was
+      // opened again, with nothing syncing meanwhile.
+      _watchdog = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (!engine.isRunning) engine.start().catchError((_) {});
+      });
       // A free port instead of Syncthing's fixed 22000 (which another
       // Syncthing on this machine may already hold), and no public
       // discovery or relays. Awaited, not fired off: it settles the
@@ -206,6 +259,7 @@ class SyncCoordinator {
     // Not engineStatus(): that one is admin-only, and with it a regular
     // user's app could never start syncing.
     final server = await syncApi.serverDevice();
+    _checkOpen();
     final serverDeviceId = server.deviceId;
     if (serverDeviceId.isEmpty) {
       throw StateError(appStrings.syncServerNoDeviceId);
@@ -239,6 +293,7 @@ class SyncCoordinator {
       await _routeToServer(serverDeviceId, server.syncAddress, server.tunnel);
     }
 
+    _checkOpen();
     if (_onDemand == null && filesApi != null) {
       _onDemand = OnDemandService(
         engine: _engine!,
@@ -303,6 +358,7 @@ class SyncCoordinator {
       dropTunnel: () => tunnel?.drop(),
     );
     await route.start();
+    _checkOpen();
     _route = route;
     var busy = false;
     _routeTimer = Timer.periodic(const Duration(seconds: 10), (_) async {
@@ -346,6 +402,7 @@ class SyncCoordinator {
     bool onDemand = false,
   }) async {
     await ensureReady();
+    await _refuseOverlap(localPath);
 
     final folder = await syncApi.createFolder(
       path: serverPath,
@@ -369,6 +426,15 @@ class SyncCoordinator {
     return folder;
   }
 
+  Future<void> _refuseOverlap(String localPath, {String? except}) async {
+    final other = overlappingFolder(
+      localPath,
+      await engine.folderPaths(),
+      except: except,
+    );
+    if (other != null) throw LocalFolderInUse(other);
+  }
+
   /// Takes a folder that is ALREADY in the account — synced on another
   /// device, or made on the web — onto this computer. Nothing is created
   /// server-side: the server's Syncthing already offers every folder of the
@@ -383,6 +449,7 @@ class SyncCoordinator {
     bool onDemand = false,
   }) async {
     await ensureReady();
+    await _refuseOverlap(localPath, except: folder.stFolderId);
     // The rules go in before the engine knows the folder, so not one file
     // is downloaded ahead of them.
     if (onDemand) _onDemand?.prepareNewFolder(folder.stFolderId, localPath);
@@ -456,6 +523,8 @@ class SyncCoordinator {
       .where((e) => (e['data'] as Map?)?['action'] == 'deleted');
 
   Future<void> dispose() async {
+    _disposed = true;
+    _watchdog?.cancel();
     await _onDemand?.stop();
     _onDemand = null;
     syncApi.closeEventsWatch();
@@ -464,7 +533,8 @@ class SyncCoordinator {
     _route = null;
     await _tunnel?.stop();
     _tunnel = null;
-    await _engine?.stop();
+    await _starting?.stop();
+    _starting = null;
     _engine = null;
   }
 }

@@ -972,6 +972,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String syncFoldersLocalInUse(String path) {
+    return 'Esta pasta do computador já sincroniza, ou está dentro ou em volta de uma que já sincroniza ($path). Escolha outra.';
+  }
+
+  @override
   String syncFoldersCreateFailed(String error) {
     return 'Não foi possível criar a pasta. $error';
   }

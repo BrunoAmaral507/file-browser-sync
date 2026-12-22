@@ -954,6 +954,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String syncFoldersLocalInUse(String path) {
+    return 'This computer folder already syncs, or is inside or around one that does ($path). Choose another one.';
+  }
+
+  @override
   String syncFoldersCreateFailed(String error) {
     return 'Couldn\'t create the folder. $error';
   }

@@ -146,8 +146,10 @@ class LocalScan {
     required this.hasMarker,
     Set<String>? realFiles,
     Map<String, String?>? placeholders,
+    Set<String>? unreadable,
   }) : realFiles = realFiles ?? {},
-       placeholders = placeholders ?? {};
+       placeholders = placeholders ?? {},
+       unreadable = unreadable ?? {};
 
   /// `.stfolder` is there — without it the disk may be gone, and every
   /// placeholder would look deleted.
@@ -159,7 +161,19 @@ class LocalScan {
   /// Placeholders found, keyed by the path they sit at (without the
   /// suffix), with the server path written inside (null if unreadable).
   final Map<String, String?> placeholders;
+
+  /// Folders that could not be listed ("Docs/"): what is in them is
+  /// unknown, never gone.
+  final Set<String> unreadable;
+
+  bool unseen(String path) => unreadable.any(path.startsWith);
 }
+
+/// Whether this system can hold a file at [path]. Asked before writing: on
+/// Windows "a:b" does not fail, it makes a file "a".
+bool canExistHere(String path, {bool? windows}) =>
+    !(windows ?? Platform.isWindows) ||
+    !path.contains(RegExp(r'[<>:"|?*\\\x00-\x1f]'));
 
 /// Syncthing's own entries, never the person's files.
 bool _internal(String name) =>
@@ -182,6 +196,7 @@ LocalScan scanLocal(Directory root, {bool requireMarker = true}) {
     try {
       entries = dir.listSync(followLinks: false);
     } on FileSystemException {
+      scan.unreadable.add(prefix);
       return;
     }
     for (final e in entries) {
@@ -260,7 +275,7 @@ ReconcilePlan planReconcile({
 
   final deleted = <String>{};
   for (final path in global.keys) {
-    if (recentlyGone.contains(path)) continue;
+    if (recentlyGone.contains(path) || scan.unseen(path)) continue;
     final real = scan.realFiles.contains(path);
     final placeholder = scan.placeholders.containsKey(path);
     if (real) {
@@ -294,7 +309,9 @@ ReconcilePlan planReconcile({
     if (!global.containsKey(path) && !state.isHere(path)) plan.keep.add(path);
   }
   for (final path in state.kept) {
-    if (!global.containsKey(path) && !scan.realFiles.contains(path)) {
+    if (!global.containsKey(path) &&
+        !scan.realFiles.contains(path) &&
+        !scan.unseen(path)) {
       plan.forget.add(path);
     }
   }

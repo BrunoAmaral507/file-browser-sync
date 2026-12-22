@@ -60,16 +60,19 @@ class SessionNotifier extends StateNotifier<SessionState> {
         syncApi: SyncApi(client),
         filesApi: FilesApi(client),
         syncthingBinaryPath: resolveSyncthingBinaryPath(),
-        // Scoped per server (see homeDirSuffixForServer) so logging into a
-        // different server doesn't reuse another server's pairing marker.
+        // Scoped per server and account (see homeDirForAccount) so logging
+        // into another one doesn't reuse the pairing marker of the first.
         // Keyed off client.baseUrl (the resolved http(s):// address, after
         // AuthApi.connect's scheme fallback) rather than whatever raw text
         // the user typed — restore() below only ever has the resolved form
         // saved, so this must be the same value login() hashes, or a
         // restored session would land in a different homeDir than the
         // original interactive login used and look un-paired.
-        homeDir:
-            '${appSupportDir.path}/syncthing-${homeDirSuffixForServer(client.baseUrl)}',
+        homeDir: homeDirForAccount(
+          appSupportDir.path,
+          client.baseUrl,
+          username,
+        ),
         deviceName: Platform.localHostname,
         platformName: Platform.operatingSystem,
       ),

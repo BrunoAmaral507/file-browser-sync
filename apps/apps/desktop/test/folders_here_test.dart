@@ -61,4 +61,21 @@ void main() {
       expect(foldersElsewhere(all, const {}).length, 3);
     });
   });
+
+  test('a local folder that already syncs, or is in or around one that does, '
+      'is refused', () {
+    const here = {'a': '/home/ana/Fotos'};
+    String? over(String p) => overlappingFolder(p, here, windows: false);
+    expect(over('/home/ana/Fotos/'), '/home/ana/Fotos');
+    expect(over('/home/ana/Fotos/2024'), isNotNull);
+    expect(over('/home/ana'), isNotNull);
+    expect(over('/home/ana/Fotos2'), isNull);
+    expect(overlappingFolder('/home/ana/Fotos', here, except: 'a'), isNull);
+    expect(
+      overlappingFolder(r'c:\ana\fotos\x', {
+        'a': r'C:\Ana\Fotos',
+      }, windows: true),
+      isNotNull,
+    );
+  });
 }

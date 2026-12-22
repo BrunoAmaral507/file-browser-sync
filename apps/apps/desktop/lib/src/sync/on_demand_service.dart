@@ -172,7 +172,8 @@ class OnDemandService {
     if (root == null) return;
     final Map<String, GlobalFile> global;
     try {
-      global = await engine.globalFiles(folderId);
+      global = await engine.globalFiles(folderId)
+        ..removeWhere((path, _) => !canExistHere(path));
     } catch (_) {
       return;
     }
@@ -189,7 +190,12 @@ class OnDemandService {
     );
     if (plan.isEmpty &&
         state.pendingDeletes.isEmpty &&
-        state.placeholders.every(scan.placeholders.containsKey)) {
+        state.placeholders.every(
+          (p) => scan.placeholders.containsKey(p) || scan.unseen(p),
+        ) &&
+        scan.placeholders.keys.every(
+          (p) => state.placeholders.contains(p) || !global.containsKey(p),
+        )) {
       return;
     }
 
@@ -238,15 +244,23 @@ class OnDemandService {
       ..clear()
       ..addAll(plan.askToDelete);
     // What has a placeholder here now, for "was it deleted?" next time.
+    // Only what was seen on the disk: one that could not be written (a name
+    // too long, a full disk) and was recorded all the same read as deleted
+    // by the person 10 s later, and went from the server.
+    final written = plan.createPlaceholders.isEmpty
+        ? scan
+        : scanLocal(Directory(root));
+    final unseen = state.placeholders.where(scan.unseen).toSet();
     state.placeholders
       ..clear()
       ..addAll({
+        ...unseen,
         for (final p in scan.placeholders.keys)
           if ((global.containsKey(p) || _arriving.containsKey(p)) &&
               !plan.removePlaceholders.contains(p) &&
               !_recentlyGone.containsKey(p))
             p,
-        ...plan.createPlaceholders,
+        ...plan.createPlaceholders.where(written.placeholders.containsKey),
         ...plan.moveOnServer.values,
         ...plan.askToDelete,
       });
@@ -314,6 +328,14 @@ class OnDemandService {
     _save(folderId, state);
   }
 
+  /// Before taking the placeholders out: stopped halfway (a crash, the
+  /// engine down), the next pass would read them as deleted by the person.
+  void _expectNoPlaceholders(String folderId, OnDemandState state) {
+    state.placeholders.clear();
+    state.pendingDeletes.clear();
+    _save(folderId, state);
+  }
+
   /// Back to "Baixar tudo": placeholders go, the rules are cleared, and the
   /// local engine downloads the rest.
   Future<void> disable(String folderId) => _serial(() async {
@@ -321,6 +343,7 @@ class OnDemandService {
     final root = await _root(folderId);
     if (state != null && root != null) {
       final scan = scanLocal(Directory(root));
+      _expectNoPlaceholders(folderId, state);
       // Placeholders out BEFORE the rules stop ignoring them, or they
       // would go up as files.
       for (final p in scan.placeholders.keys) {
@@ -342,6 +365,7 @@ class OnDemandService {
     if (!isOnDemand(folderId)) return;
     final root = await _root(folderId);
     if (root != null) {
+      _expectNoPlaceholders(folderId, stateOf(folderId)!);
       for (final p in scanLocal(Directory(root)).placeholders.keys) {
         _deletePlaceholder(root, p);
       }
@@ -437,13 +461,20 @@ class OnDemandService {
       }
     }
     var freed = 0;
-    for (final f in safe.where((f) => !unsafe.contains(f))) {
+    for (final f in safe.toSet().difference(unsafe.toSet())) {
       final file = File('$root/$f');
       try {
+        // Saved in the seconds since the check above: only here.
+        if (!sameAsIndexed(file, global[f]!)) {
+          state.kept.add(f);
+          unsafe.add(f);
+          continue;
+        }
         freed += file.lengthSync();
         file.deleteSync();
+        // Recorded by the next pass, once it sees it there.
         _writePlaceholder(root, f, global[f]!);
-        state.placeholders.add(f);
+        state.placeholders.remove(f);
       } catch (_) {
         state.kept.add(f);
       }
@@ -454,6 +485,16 @@ class OnDemandService {
     if (unsafe.isNotEmpty) throw NotOnServerYet(unsafe);
     return freed;
   });
+
+  /// Whether [file] is still the version the index knows. Two seconds of
+  /// slack: that is as fine as FAT keeps a date.
+  @visibleForTesting
+  static bool sameAsIndexed(File file, GlobalFile indexed) {
+    final now = file.statSync();
+    return now.size == indexed.size &&
+        now.modified.difference(indexed.modified).abs() <=
+            const Duration(seconds: 2);
+  }
 
   Future<bool> _ignoredHere(String folderId, String path) async {
     for (var i = 0; i < 20; i++) {
@@ -497,6 +538,8 @@ class OnDemandService {
     for (final path in state.pendingDeletes) {
       final file = global[path];
       if (file != null) _writePlaceholder(root, path, file);
+      // Recorded again by the next pass, once it sees it there.
+      state.placeholders.remove(path);
     }
     state.pendingDeletes.clear();
     _save(folderId, state);

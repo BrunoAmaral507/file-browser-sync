@@ -111,6 +111,77 @@ void main() {
     );
 
     test(
+      'stop() while it is still starting leaves nothing behind',
+      () async {
+        for (final wait in [0, 30, 300]) {
+          engine = SyncthingLocalEngine(
+            binaryPath: binaryPath!,
+            homeDir: tempHome.path,
+          );
+          final failed = expectLater(
+            engine!.start(),
+            throwsA(isA<SyncthingEngineException>()),
+          );
+          await Future<void>.delayed(Duration(milliseconds: wait));
+          await engine!.stop();
+          await failed;
+          expect(engine!.isRunning, isFalse);
+        }
+        // The home directory is free: a second instance could not take it.
+        engine = SyncthingLocalEngine(
+          binaryPath: binaryPath!,
+          homeDir: tempHome.path,
+        );
+        await engine!.start();
+      },
+      skip: binaryPath == null
+          ? 'binário do Syncthing não compilado (rode scripts/build-syncthing.sh)'
+          : false,
+    );
+
+    test(
+      'a process that died on its own can be started again, and events() '
+      'goes on',
+      () async {
+        engine = SyncthingLocalEngine(
+          binaryPath: binaryPath!,
+          homeDir: tempHome.path,
+        );
+        await engine!.start();
+        final id = engine!.deviceId;
+        final seen = <int>[];
+        final sub = engine!
+            .events(types: const ['ConfigSaved'])
+            .listen((_) => seen.add(1));
+        // Behind the engine's back, as a crash would be.
+        await http.post(
+          Uri.parse('${engine!.baseUrl}/rest/system/shutdown'),
+          headers: {'X-API-Key': engine!.apiKeyForTest},
+        );
+        for (var i = 0; i < 100 && engine!.isRunning; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        expect(engine!.isRunning, isFalse);
+
+        await engine!.start();
+        expect(engine!.deviceId, id);
+        seen.clear();
+        await engine!.applyPrivateNetworking();
+        for (var i = 0; i < 100 && seen.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        expect(seen, isNotEmpty);
+        await sub.cancel().timeout(
+          const Duration(seconds: 1),
+          onTimeout: () {},
+        );
+      },
+      skip: binaryPath == null
+          ? 'binário do Syncthing não compilado (rode scripts/build-syncthing.sh)'
+          : false,
+    );
+
+    test(
       'setDeviceAddresses makes the server dialable instead of discovered',
       () async {
         engine = SyncthingLocalEngine(
@@ -146,7 +217,10 @@ void main() {
           '/rest/config/devices/$serverId',
           engine!.apiKeyForTest,
         );
-        expect(config['addresses'], ['dynamic', 'tcp://servidor.exemplo:22000']);
+        expect(config['addresses'], [
+          'dynamic',
+          'tcp://servidor.exemplo:22000',
+        ]);
         // The PATCH may not have cost the device anything else: a PUT here
         // would have reset the name to the default device's.
         expect(config['name'], 'Servidor');
@@ -257,7 +331,8 @@ void main() {
           await engine!.isSafelyOnServer(
             'teste-pasta-4',
             'Docs/a.txt',
-            serverDeviceId: 'AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-'
+            serverDeviceId:
+                'AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-'
                 'AAAAAAA-AAAAAAA',
           ),
           isFalse,

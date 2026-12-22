@@ -74,6 +74,11 @@ class SyncthingLocalEngine {
 
   Process? _process;
   bool _startupExited = false;
+  bool _stopRequested = false;
+  Future<void>? _starting;
+
+  /// How many processes were started, for [events] to notice a new one.
+  int _runs = 0;
   String? _apiKey;
   int? _port;
   String? _deviceId;
@@ -89,6 +94,7 @@ class SyncthingLocalEngine {
   String get deviceId =>
       _deviceId ?? (throw StateError('SyncthingLocalEngine not started'));
 
+  /// False too once the process died on its own; [start] brings it back.
   bool get isRunning => _process != null;
 
   /// Exposes the API key for tests that need to make ground-truth REST
@@ -107,20 +113,25 @@ class SyncthingLocalEngine {
   /// (third_party/syncthing/lib/syncthing/syncthing.go, WaitForStart). A
   /// process that is alive but silent is never retried: it would be just as
   /// silent on another port, and three 20 s waits would only delay the error.
-  Future<void> start() async {
+  Future<void> start() =>
+      _starting ??= _start().whenComplete(() => _starting = null);
+
+  Future<void> _start() async {
     if (_process != null) return;
+    _stopRequested = false;
     for (var attempt = 1; ; attempt++) {
       try {
         await _startOnce();
         return;
       } on SyncthingEngineException {
-        if (attempt == 3 || !_startupExited) rethrow;
+        if (_stopRequested || attempt == 3 || !_startupExited) rethrow;
       }
     }
   }
 
   Future<void> _startOnce() async {
     _startupExited = false;
+    _runs++;
     await Directory(homeDir).create(recursive: true);
     _apiKey = _randomApiKey();
     _port = await (debugPortPicker ?? _findFreePort)();
@@ -151,7 +162,10 @@ class SyncthingLocalEngine {
     // Nothing else notices a process that dies while starting: without this,
     // a port lost to another program (see [start]) left _waitHealthy polling
     // a dead port for its whole 20 s and then blaming a timeout.
-    process.exitCode.then((_) => _startupExited = true);
+    process.exitCode.then((_) {
+      _startupExited = true;
+      if (identical(_process, process)) _process = null;
+    });
 
     // Forward the subprocess's own log output for visibility while
     // debugging — Syncthing already prefixes/timestamps its own lines.
@@ -163,10 +177,12 @@ class SyncthingLocalEngine {
     });
 
     try {
+      _checkWanted();
       await _waitHealthy();
       _deviceId = await _fetchDeviceId();
+      _checkWanted();
     } catch (e) {
-      await stop();
+      await _stopProcess();
       rethrow;
     }
   }
@@ -182,7 +198,25 @@ class SyncthingLocalEngine {
     }
   }
 
+  void _checkWanted() {
+    if (_stopRequested) {
+      throw SyncthingEngineException('o Syncthing local foi parado');
+    }
+  }
+
+  /// Also stops one that is still starting, and returns only once nothing
+  /// of it is left.
   Future<void> stop() async {
+    _stopRequested = true;
+    await _stopProcess();
+    try {
+      await _starting;
+    } catch (_) {
+      // Whoever asked for the start hears about it.
+    }
+  }
+
+  Future<void> _stopProcess() async {
     final process = _process;
     final apiKey = _apiKey;
     final port = _port;
@@ -319,22 +353,21 @@ class SyncthingLocalEngine {
   ///
   /// PATCH, never PUT: Syncthing's PUT for this resource starts from
   /// defaults and would reset every option not named here.
-  Future<void> applyPrivateNetworking() =>
-      _patchJson('/rest/config/options', {
-        'listenAddresses': ['tcp://0.0.0.0:0', 'quic://0.0.0.0:0'],
-        'globalAnnounceEnabled': false,
-        'relaysEnabled': false,
-        // Also what switches off STUN, which asks third-party servers for
-        // this machine's external address (IsStunDisabled).
-        'natEnabled': false,
-        'crashReportingEnabled': false,
-        // -1 is "declined", where 0 means "not asked yet" and keeps
-        // Syncthing's own GUI prompting.
-        'urAccepted': -1,
-        // Syncthing's default is 20 s between dials; a proxy on the way may
-        // cut a connection at any time, so come back sooner (5 is its floor).
-        'reconnectionIntervalS': 5,
-      });
+  Future<void> applyPrivateNetworking() => _patchJson('/rest/config/options', {
+    'listenAddresses': ['tcp://0.0.0.0:0', 'quic://0.0.0.0:0'],
+    'globalAnnounceEnabled': false,
+    'relaysEnabled': false,
+    // Also what switches off STUN, which asks third-party servers for
+    // this machine's external address (IsStunDisabled).
+    'natEnabled': false,
+    'crashReportingEnabled': false,
+    // -1 is "declined", where 0 means "not asked yet" and keeps
+    // Syncthing's own GUI prompting.
+    'urAccepted': -1,
+    // Syncthing's default is 20 s between dials; a proxy on the way may
+    // cut a connection at any time, so come back sooner (5 is its floor).
+    'reconnectionIntervalS': 5,
+  });
 
   /// Seconds the folder watcher gathers changes before reporting them.
   /// Syncthing's default (10) made a file deleted here take 10-15 s to
@@ -517,7 +550,8 @@ class SyncthingLocalEngine {
       headers: _authHeaders,
     );
     if (resp.statusCode >= 300) return false;
-    final json = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    final json =
+        jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     final local = json['local'] as Map<String, dynamic>?;
     final global = json['global'] as Map<String, dynamic>?;
     if (local == null || global == null) return false;
@@ -526,8 +560,9 @@ class SyncthingLocalEngine {
         local['blocksHash'] != global['blocksHash']) {
       return false;
     }
-    final available = (json['availability'] as List<dynamic>? ?? const [])
-        .map((a) => (a as Map<String, dynamic>)['id'] as String?);
+    final available = (json['availability'] as List<dynamic>? ?? const []).map(
+      (a) => (a as Map<String, dynamic>)['id'] as String?,
+    );
     return available.contains(serverDeviceId);
   }
 
@@ -543,7 +578,8 @@ class SyncthingLocalEngine {
       headers: _authHeaders,
     );
     if (resp.statusCode >= 300) return false;
-    final json = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    final json =
+        jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     return (json['local'] as Map<String, dynamic>?)?['ignored'] == true;
   }
 
@@ -609,15 +645,21 @@ class SyncthingLocalEngine {
   /// This engine's own events (`GET /rest/events`, long-polled), filtered
   /// to [types] — e.g. ItemFinished for files THIS computer received, which
   /// the server's event feed never sees (there it is the sender). Raw JSON
-  /// maps, same shape the server relays. Ends once the engine stops; a
-  /// failed poll is retried after a short pause rather than ending the
+  /// maps, same shape the server relays. Ends once [stop] is called; a
+  /// failed poll (or a process that died and came back) is retried after a short pause rather than ending the
   /// stream.
   Stream<Map<String, dynamic>> events({
     List<String> types = const ['ItemFinished'],
   }) async* {
     var since = 0;
-    while (isRunning) {
+    var run = _runs;
+    while (_runs > 0 && !_stopRequested) {
       try {
+        // A new process numbers its events from 1 again.
+        if (run != _runs) {
+          run = _runs;
+          since = 0;
+        }
         final resp = await http.get(
           Uri.parse(
             '$baseUrl/rest/events?since=$since&timeout=60'
@@ -636,7 +678,7 @@ class SyncthingLocalEngine {
           yield event;
         }
       } catch (_) {
-        if (!isRunning) return;
+        if (_stopRequested) return;
         await Future<void>.delayed(const Duration(seconds: 2));
       }
     }

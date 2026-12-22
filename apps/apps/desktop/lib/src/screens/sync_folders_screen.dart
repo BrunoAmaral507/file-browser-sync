@@ -15,6 +15,7 @@ import '../notifications/trash_quota_notice.dart';
 import '../session/session_provider.dart';
 import '../sync/ignore_patterns.dart';
 import '../sync/local_only.dart';
+import '../sync/sync_coordinator.dart' show LocalFolderInUse;
 import '../sync/folders_here.dart';
 import '../sync/on_demand.dart';
 import '../sync/on_demand_service.dart';
@@ -409,6 +410,20 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
         _snack(l10n.syncFoldersServerOnlyNothingHere(name));
         return;
       }
+      // Only what the engine already ignores can be deleted here without
+      // being deleted on the server.
+      var notIgnored = 0;
+      if (plan.safe) {
+        for (final f in plan.files.keys) {
+          final path = '${node.path.substring(1)}/$f';
+          if (!await engine.isIgnoredHere(id, path)) notIgnored++;
+        }
+      }
+      if (!mounted) return;
+      if (notIgnored > 0) {
+        _snack(l10n.syncFoldersNotDownloadedTitle(name));
+        return;
+      }
       await _offerFreeSpace(name, local, plan);
     } catch (e) {
       if (!mounted) return;
@@ -469,8 +484,11 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
     );
     if (delete != true) return;
     try {
-      await local.delete(recursive: true);
-      if (mounted) {
+      final stayed = deleteLocalCopy(local, plan);
+      if (!mounted) return;
+      if (stayed > 0) {
+        _snack(l10n.syncFoldersCopyStaysNotOnServer(stayed));
+      } else {
         _snack(l10n.syncFoldersFreed(formatFileSize(plan.localBytes), name));
       }
     } catch (e) {
@@ -953,7 +971,10 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            context.l10n.otherDevicesFailed(name, friendlyErrorMessage(e)),
+            context.l10n.otherDevicesFailed(
+              name,
+              e is LocalFolderInUse ? '$e' : friendlyErrorMessage(e),
+            ),
           ),
         ),
       );
@@ -1196,7 +1217,11 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(l10n.syncFoldersCreateFailed(friendlyErrorMessage(e))),
+          content: Text(
+            l10n.syncFoldersCreateFailed(
+              e is LocalFolderInUse ? '$e' : friendlyErrorMessage(e),
+            ),
+          ),
         ),
       );
     }

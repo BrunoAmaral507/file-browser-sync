@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fbsync_desktop/src/sync/sync_coordinator.dart';
 
@@ -39,5 +41,21 @@ void main() {
     final suffix = homeDirSuffixForServer('https://nuvem.minhacasa.com:8443/x');
     expect(suffix, matches(RegExp(r'^[a-f0-9]+$')));
     expect(suffix, isNotEmpty);
+  });
+
+  test('a second account on this computer gets its own directory; the first '
+      'keeps the one from before', () {
+    final base = Directory.systemTemp.createTempSync('home_dir_');
+    addTearDown(() => base.deleteSync(recursive: true));
+    const url = 'https://nuvem.casa.com';
+    String dir(String user) => homeDirForAccount(base.path, url, user);
+    final before = Directory(
+      '${base.path}/syncthing-${homeDirSuffixForServer(url)}',
+    )..createSync();
+
+    expect(dir('ana'), before.path);
+    expect(dir('bia'), isNot(before.path));
+    expect(dir('bia'), dir('bia'));
+    expect(dir('ana'), before.path);
   });
 }
