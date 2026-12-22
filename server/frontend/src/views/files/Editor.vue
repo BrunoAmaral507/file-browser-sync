@@ -184,10 +184,11 @@ import { read, copy } from "@/utils/clipboard";
 // this server, not from a CDN that would run code in a signed-in page.
 const aceFiles = import.meta.glob<string>(
   "/node_modules/ace-builds/src-min-noconflict/{mode,theme,ext,worker,snippets/*}*.js",
-  { query: "?url", import: "default", eager: true }
+  { query: "?url&no-inline", import: "default", eager: true }
 );
 for (const [path, address] of Object.entries(aceFiles)) {
-  const [, kind, name] = /([a-z]+)[-/]([^/]+)\.js$/.exec(path)!;
+  const [, kind, name] =
+    /(mode|theme|ext|worker|snippets)[-/]([^/]+)\.js$/.exec(path)!;
   ace.config.setModuleUrl(
     kind === "worker" ? `ace/mode/${name}_worker` : `ace/${kind}/${name}`,
     address
@@ -405,7 +406,8 @@ const initEditor = (fileContent: string) => {
 };
 
 const keyEvent = (event: KeyboardEvent) => {
-  if (event.code === "Escape") {
+  // With a dialog open, Esc is the dialog's.
+  if (event.code === "Escape" && !layoutStore.currentPrompt) {
     close();
   }
 
