@@ -14,7 +14,7 @@ correções: vale atualizar todos.
   arquivos foram corrigidos (cartão SD trocado, conflito, envio recusado,
   arquivo editado durante a sincronização). Uma falha agora aparece como erro,
   não como "Em dia".
-- **App do computador**: "Só baixar o que eu abrir" e "Não baixar neste
+- **App do computador**: **Arquivos virtuais** e "Não baixar neste
   computador" não apagam mais nada no servidor por engano, e a sincronização
   volta sozinha se o motor cair.
 - **Servidor**: um envio interrompido nunca estraga o arquivo que ia

@@ -13,7 +13,7 @@ worth updating everything.
 - **Android**: fixed several cases where syncing could lose or delete files (SD
   card swapped, conflict, refused upload, file edited during the sync). A
   failure now shows as an error, not as "Up to date".
-- **Desktop app**: "Only download what I open" and "Don't download to this
+- **Desktop app**: **Virtual files** and "Don't download to this
   computer" no longer delete anything on the server by mistake, and syncing
   comes back on its own if the engine stops.
 - **Server**: an interrupted upload never damages the file it was replacing;
