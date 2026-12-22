@@ -507,7 +507,11 @@ func crossPatch(r *http.Request, d *data, src string, target *data, dst, action 
 		return syncService.ArchiveBeforeWrite(target.user.ID, target.scopePath(p), false)
 	}
 	d.touched = append(d.touched, target.at(dst))
-	if err := copyAcross(d.user.Fs, src, target.user.Fs, dst, d.settings.FileMode, d.settings.DirMode, archive); err != nil {
+	err = copyAcross(d.user.Fs, src, target.user.Fs, dst, d.settings.FileMode, d.settings.DirMode, archive)
+	if former := undoCopyAtFormerPath(target, syncService, dst); former != nil {
+		return errToStatus(former), former
+	}
+	if err != nil {
 		return errToStatus(err), err
 	}
 	quota.Invalidate(target.user.ID)

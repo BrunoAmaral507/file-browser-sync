@@ -248,3 +248,71 @@ func TestInterruptedMoveIsSettled(t *testing.T) {
 	}
 	e.at(f.ID, "/Fotos", false, "/Album", "/Capas", "/Discos")
 }
+
+// Renamed while a big file is on its way in each direction: both arrive
+// whole, at the new path, and nothing is left at the old one.
+func TestMoveDuringABigTransfer(t *testing.T) {
+	e := newMoveEnv(t)
+	device := newRunningEngine(t)
+	serverAddr, deviceAddr := isolate(t, e.engine), isolate(t, device)
+	for _, engine := range []*syncthingmgr.Engine{e.engine, device} {
+		stCall(t, engine, http.MethodPatch, "/rest/config/options",
+			map[string]any{"maxSendKbps": 8000, "limitBandwidthInLan": true})
+	}
+	big := func(seed byte) []byte {
+		b := make([]byte, 64<<20)
+		for i := range b {
+			b[i] = byte(i>>12)*seed + byte(i)
+		}
+		return b
+	}
+	down, up := big(3), big(7)
+	if err := os.MkdirAll(e.abs("Fotos"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	folder, err := e.svc.CreateFolder(e.ctx, e.user, "Fotos", "/Fotos", fbsync.ModeBidirectional, 0, 0, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	devID, srvID := deviceID(t, device), deviceID(t, e.engine)
+	token, err := e.svc.IssuePairingCode(e.user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.PairDevice(e.ctx, token.Code, devID, "Computador", "linux"); err != nil {
+		t.Fatal(err)
+	}
+	stCall(t, e.engine, http.MethodPatch, "/rest/config/devices/"+devID, map[string]any{"addresses": []string{deviceAddr}})
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, ".stfolder"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, e.abs("Fotos/down.bin"), string(down))
+	writeFile(t, filepath.Join(dir, "up.bin"), string(up))
+	stCall(t, device, http.MethodPost, "/rest/config/devices", map[string]any{
+		"deviceID": srvID, "name": "servidor", "addresses": []string{serverAddr},
+	})
+	stCall(t, device, http.MethodPost, "/rest/config/folders", map[string]any{
+		"id": folder.STFolderID, "label": "Fotos", "path": dir, "type": "sendreceive",
+		"devices":         []map[string]string{{"deviceID": srvID}},
+		"rescanIntervalS": 2, "fsWatcherEnabled": false,
+	})
+	waitFor(t, "both transfers to be under way", time.Minute, func() bool {
+		return exists(e.abs("Fotos/.syncthing.up.bin.tmp")) && exists(filepath.Join(dir, ".syncthing.down.bin.tmp"))
+	})
+	e.move("/Fotos", "/Album")
+	if exists(e.abs("Album/up.bin")) || exists(filepath.Join(dir, "down.bin")) {
+		t.Fatal("a transfer had already ended: the move did not catch it")
+	}
+	same := func(p string, want []byte) bool {
+		got, err := os.ReadFile(p)
+		return err == nil && string(got) == string(want)
+	}
+	waitFor(t, "both files to arrive whole", 90*time.Second, func() bool {
+		return same(e.abs("Album/up.bin"), up) && same(filepath.Join(dir, "down.bin"), down)
+	})
+	if exists(e.abs("Fotos")) {
+		t.Error("the old folder came back")
+	}
+	e.at(folder.ID, "/Album", false, "/Fotos")
+}

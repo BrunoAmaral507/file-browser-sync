@@ -604,6 +604,23 @@ func delThumbs(ctx context.Context, fileCache FileCache, file *files.FileInfo) e
 	return nil
 }
 
+// undoCopyAtFormerPath removes a copy whose destination's synced folder was
+// renamed while it ran: it brought the old folder back, incomplete, at an
+// address where nothing can be deleted any more. The originals are untouched.
+func undoCopyAtFormerPath(d *data, syncService *fbsync.Service, dst string) error {
+	return syncService.LeaveFormerPath(d.user.ID, d.scopePath(dst), func() {
+		if err := d.user.Fs.RemoveAll(dst); err != nil {
+			log.Printf("WARNING: removing the copy left at %s: %v", dst, err)
+		}
+		// And the folders the copy made on the way there, while empty.
+		for p := path.Dir(dst); syncService.RefuseFormerPath(d.user.ID, d.scopePath(p)) != nil; p = path.Dir(p) {
+			if d.user.Fs.Remove(p) != nil {
+				break
+			}
+		}
+	})
+}
+
 func patchAction(ctx context.Context, action, src, dst string, d *data, fileCache FileCache, syncService *fbsync.Service) error {
 	switch action {
 	case "copy":
@@ -632,7 +649,11 @@ func patchAction(ctx context.Context, action, src, dst string, d *data, fileCach
 			return err
 		}
 
-		if err := fileutils.Copy(d.user.Fs, src, dst, d.settings.FileMode, d.settings.DirMode, files.IsInternalName); err != nil {
+		err = fileutils.Copy(d.user.Fs, src, dst, d.settings.FileMode, d.settings.DirMode, files.IsInternalName)
+		if former := undoCopyAtFormerPath(d, syncService, dst); former != nil {
+			return former
+		}
+		if err != nil {
 			return err
 		}
 		quota.Invalidate(d.user.ID)

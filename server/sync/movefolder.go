@@ -102,6 +102,22 @@ func (s *Service) AtCurrentPath(ownerUserID uint, pathRelative string, create fu
 	return create()
 }
 
+// LeaveFormerPath is for what was written at pathRelative without AtCurrentPath
+// (a copy can take minutes): if a synced folder moved away from there
+// meanwhile, clear removes it, with no move in between, and the answer is
+// ErrFormerPath.
+func (s *Service) LeaveFormerPath(ownerUserID uint, pathRelative string, clear func()) error {
+	if s == nil {
+		return nil
+	}
+	defer s.ReadPaths()()
+	err := s.RefuseFormerPath(ownerUserID, pathRelative)
+	if errors.Is(err, ErrFormerPath) {
+		clear()
+	}
+	return err
+}
+
 // MoveSynced renames an item of ownerUserID's files that is a synced folder,
 // or has some inside, and keeps them synced. moved is false when there is
 // none: the caller then moves it as any other item. rename does the rename on

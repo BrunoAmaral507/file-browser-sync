@@ -32,6 +32,6 @@ endereço novo. O endereço antigo fica reservado enquanto a pasta existir: resp
 ## Limites
 
 - Pasta antiga recriada por fora (Samba, direto no disco) escapa da reserva para listagens.
-- Uma cópia feita pela web para dentro da pasta, em andamento na hora do rename, pode recriar o
-  endereço antigo.
+- Uma cópia feita pela web para dentro da pasta, em andamento na hora do rename, é interrompida e o
+  que ela gravou no endereço antigo é desfeito (`undoCopyAtFormerPath`); os originais ficam.
 - Links públicos não acompanham o rename, como em qualquer pasta.
