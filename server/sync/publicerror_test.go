@@ -44,3 +44,25 @@ func TestPublicEvent(t *testing.T) {
 		t.Fatalf("event without error changed: %s", got.Data)
 	}
 }
+
+// A real device ID never reaches a user, whichever event carries it.
+func TestPublicEventHidesDeviceIDs(t *testing.T) {
+	t.Parallel()
+	const id = "P56IOI7-MZJNU2Y-IQGDREY-DM2MGTI-MGL3BXN-PQ6W5BM-TBBZ4TJ-XZWICQ2"
+	for name, data := range map[string]string{
+		"FolderCompletion":       `{"folder":"abc","completion":50,"device":"` + id + `"}`,
+		"RemoteIndexUpdated":     `{"folder":"abc","items":1,"device":"` + id + `"}`,
+		"RemoteDownloadProgress": `{"folder":"abc","state":{"a.bin":3},"device":"` + id + `"}`,
+		"RemoteChangeDetected":   `{"folder":"abc","path":"a","modifiedBy":"P56IOI7"}`,
+		"FolderSummary":          `{"folder":"abc","summary":{"state":"idle","remoteSequence":{"` + id + `":7}}}`,
+		"unreadable":             `{"folder":"abc","device":"` + id + `"`,
+	} {
+		out := string(PublicEvent(syncthingmgr.Event{Type: name, Data: json.RawMessage(data)}, "").Data)
+		if strings.Contains(out, "P56IOI7") {
+			t.Errorf("%s leaks a device ID: %s", name, out)
+		}
+		if name != "unreadable" && !strings.Contains(out, `"folder":"abc"`) {
+			t.Errorf("%s lost its folder: %s", name, out)
+		}
+	}
+}

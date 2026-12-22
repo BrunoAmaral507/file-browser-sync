@@ -30,36 +30,45 @@ func PublicSyncError(raw, folderAbs string) string {
 	return raw
 }
 
-// PublicEvent is ev with every error text in its payload passed through
-// PublicSyncError — ItemFinished and StateChanged carry "error", and
-// FolderErrors a list of {"path", "error"}. Anything that does not parse
-// is left as it was: the events feed never fails over a payload.
+// PublicEvent is ev as a user may see it: every error text passed through
+// PublicSyncError, and no real Syncthing device ID — of the owner's devices
+// or a guest's. A payload that does not parse is dropped, never sent raw.
 func PublicEvent(ev syncthingmgr.Event, folderAbs string) syncthingmgr.Event {
-	if len(ev.Data) == 0 || !strings.Contains(string(ev.Data), `"error`) {
-		return ev
-	}
-	var data map[string]any
-	if err := json.Unmarshal(ev.Data, &data); err != nil {
-		return ev
-	}
-	if s, ok := data["error"].(string); ok {
-		data["error"] = PublicSyncError(s, folderAbs)
-	}
-	if list, ok := data["errors"].([]any); ok {
-		for _, item := range list {
-			if m, ok := item.(map[string]any); ok {
-				if s, ok := m["error"].(string); ok {
-					m["error"] = PublicSyncError(s, folderAbs)
-				}
-			}
-		}
-	}
-	out, err := json.Marshal(data)
+	var data any
+	err := json.Unmarshal(ev.Data, &data)
+	ev.Data = nil
 	if err != nil {
 		return ev
 	}
-	ev.Data = out
+	cleanEventData(data, folderAbs)
+	if out, err := json.Marshal(data); err == nil {
+		ev.Data = out
+	}
 	return ev
+}
+
+func cleanEventData(v any, folderAbs string) {
+	switch v := v.(type) {
+	case map[string]any:
+		// "device": FolderCompletion, RemoteIndexUpdated and
+		// RemoteDownloadProgress; "modifiedBy" (short ID):
+		// Local/RemoteChangeDetected; "remoteSequence" (keyed by device ID):
+		// FolderSummary.
+		for _, key := range []string{"device", "deviceID", "modifiedBy", "remoteSequence"} {
+			delete(v, key)
+		}
+		for key, item := range v {
+			if s, ok := item.(string); ok && (key == "error" || key == "watchError") {
+				v[key] = PublicSyncError(s, folderAbs)
+			} else {
+				cleanEventData(item, folderAbs)
+			}
+		}
+	case []any:
+		for _, item := range v {
+			cleanEventData(item, folderAbs)
+		}
+	}
 }
 
 // FolderRoots maps each of the owner's folders (by Syncthing folder ID) to
