@@ -2,6 +2,31 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.18 — 2026-12
+
+Servidor (web), app do computador (Windows e Linux) e Android. Versão de
+correções: vale atualizar todos.
+
+- **Renomear ou mover uma pasta sincronizada** pela web não para mais a
+  sincronização: os aparelhos continuam ligados e não baixam nada de novo. O
+  nome antigo fica reservado enquanto a pasta for sincronizada.
+- **Android**: vários casos em que a sincronização podia perder ou apagar
+  arquivos foram corrigidos (cartão SD trocado, conflito, envio recusado,
+  arquivo editado durante a sincronização). Uma falha agora aparece como erro,
+  não como "Em dia".
+- **App do computador**: "Só baixar o que eu abrir" e "Não baixar neste
+  computador" não apagam mais nada no servidor por engano, e a sincronização
+  volta sozinha se o motor cair.
+- **Servidor**: um envio interrompido nunca estraga o arquivo que ia
+  substituir; pastas pausadas também guardam versões e Lixeira; restaurar um
+  backup volta a funcionar.
+- **Segurança**: "Pode ver" é garantido pelo servidor, trocar a senha encerra
+  as outras sessões, e uma conta excluída para de sincronizar.
+- **Web**: enviar arquivos vazios funciona, o editor pergunta antes de sair com
+  texto não salvo e não depende mais de um site externo.
+
+Depois de trocar a senha, os apps pedem para entrar de novo.
+
 ## 1.0.17 — 2026-12
 
 Só o servidor (web). Os apps continuam na 1.0.15.

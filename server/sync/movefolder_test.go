@@ -7,12 +7,14 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
 
 	"github.com/asdine/storm/v3"
 
+	"github.com/brunoamaral507/file-browser-sync/server/quota"
 	"github.com/brunoamaral507/file-browser-sync/server/storage"
 	"github.com/brunoamaral507/file-browser-sync/server/storage/bolt"
 	fbsync "github.com/brunoamaral507/file-browser-sync/server/sync"
@@ -167,6 +169,42 @@ func TestMovedFolderKeepsSyncing(t *testing.T) {
 	if m, _ := filepath.Glob(filepath.Join(dir, "*sync-conflict*")); len(m) > 0 {
 		t.Errorf("conflicts: %v", m)
 	}
+}
+
+// Renamed while the full quota holds it: still held at the new path, and let go
+// there once there is room.
+func TestHeldFolderIsMovedHeld(t *testing.T) {
+	e := newMoveEnv(t)
+	if err := os.MkdirAll(e.abs("Fotos"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, e.abs("Fotos/a.txt"), strings.Repeat("a", 1000))
+	folder, err := e.svc.CreateFolder(e.ctx, e.user, "Fotos", "/Fotos", fbsync.ModeBidirectional, 0, 0, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	limit := func(bytes uint64, want string) {
+		t.Helper()
+		u, err := e.st.Users.Get(e.root, false, e.user)
+		if err != nil {
+			t.Fatal(err)
+		}
+		u.QuotaBytes = bytes
+		if err := e.st.Users.Save(u); err != nil {
+			t.Fatal(err)
+		}
+		quota.Invalidate(e.user)
+		e.svc.CheckQuotas(e.ctx)
+		if cfg, _ := getSTFolder(t, e.engine, folder.STFolderID); cfg == nil || cfg.Type != want {
+			t.Errorf("quota %d: %+v, want %s", bytes, cfg, want)
+		}
+	}
+	limit(500, "sendonly")
+	e.move("/Fotos", "/Album")
+	limit(500, "sendonly")
+	e.at(folder.ID, "/Album", false, "/Fotos")
+	limit(1_000_000, "sendreceive")
+	e.at(folder.ID, "/Album", false, "/Fotos")
 }
 
 // Whatever step the server stops at, the next monitor pass (the first one

@@ -201,6 +201,18 @@ void main() {
     expect(s.patches, 1);
   });
 
+  // Trying again took 33 s, at an address that never works again.
+  test('the synced folder was renamed: stops at once, as offline', () async {
+    final s = tusServer()
+      ..refuse = 503
+      ..refusal = '503 Service Unavailable (former synced path)';
+    await expectLater(
+      send(s, big(3 * chunk)),
+      throwsA(predicate<Object>(isConnectionError)),
+    );
+    expect(s.patches, 1);
+  });
+
   // The server puts the file in place when the declared length arrives: a
   // file that changed meanwhile must never complete.
   for (final delta in [-1, 1]) {
@@ -255,7 +267,7 @@ class _Tus {
           final bytes = await bodyStream.toBytes();
           final code = _handle(request, bytes);
           return http.StreamedResponse(
-            const Stream.empty(),
+            Stream.value(utf8.encode(refusal)),
             code,
             headers: {'upload-offset': '${stored.length}', 'upload-key': ?key},
           );
@@ -275,6 +287,7 @@ class _Tus {
   /// Which PATCHes (0-based) fail, and how.
   var dropPatch = <int>{}, loseAnswer = <int>{}, halfPatch = <int>{};
   int? forgetAt, refuse;
+  var refusal = '';
 
   int _handle(http.BaseRequest r, Uint8List bytes) {
     if (!r.url.path.startsWith('/api/tus/')) {

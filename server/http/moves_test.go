@@ -269,6 +269,49 @@ func TestUploadCaughtByAMoveIsToldToComeBack(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(e.root, "a", "Fotos")); err == nil {
 		t.Error("the old folder came back")
 	}
+	noTemps(t, e.root)
+}
+
+// The piece being written goes along with the folder, still open.
+func TestResumableUploadCaughtByAMoveLeavesNoTemp(t *testing.T) {
+	e := newShareEnv(t)
+	api := apiOf(t, e)
+	e.syncFolder("f", "/Fotos")
+	a := e.token(1, "a")
+	svc := fbsync.NewService(e.st.Sync, e.st.Users, e.root, false, newFakeSyncthing(t))
+	cache := newMemoryUploadCache()
+	t.Cleanup(cache.Close)
+	send := func(method string, h handleFunc, body io.Reader, header, value string) int {
+		req, _ := http.NewRequest(method, "/Fotos/x.bin", body)
+		req.Header.Set("X-Auth", a)
+		req.Header.Set("Content-Type", "application/offset+octet-stream")
+		req.Header.Set(header, value)
+		rec := httptest.NewRecorder()
+		handle(noticingSyncWrites(svc, h), "", e.st, e.server).ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if code := send("POST", tusPostHandler(cache, svc), nil, "Upload-Length", "10"); code != 201 {
+		t.Fatalf("start: %d", code)
+	}
+	body := io.MultiReader(strings.NewReader("12345"), bodyFunc(func() {
+		if rec := api(a, "PATCH", move("/Fotos", "/Album"), ""); rec.Code != 200 {
+			t.Errorf("rename: %d %s", rec.Code, rec.Body)
+		}
+	}))
+	if code := send("PATCH", tusPatchHandler(cache, svc), body, "Upload-Offset", "0"); code != 503 {
+		t.Errorf("want 503, got %d", code)
+	}
+	noTemps(t, e.root)
+}
+
+func noTemps(t *testing.T, root string) {
+	t.Helper()
+	_ = filepath.Walk(root, func(p string, _ os.FileInfo, _ error) error {
+		if strings.HasSuffix(p, ".fbupload.tmp") {
+			t.Errorf("left behind: %s", p)
+		}
+		return nil
+	})
 }
 
 // bodyFunc runs once while the body is read, then ends it.

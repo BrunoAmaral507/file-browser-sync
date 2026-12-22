@@ -149,8 +149,12 @@ class FilesApi {
       } catch (e) {
         // 409: a piece whose answer got lost did arrive; ask again where
         // the server is. 404: the server restarted and forgot the upload.
+        // A renamed synced folder: this address never works again, only the
+        // next pass knows the new one.
         final again =
-            isConnectionError(e) ||
+            isConnectionError(e) &&
+                !(e is LvApiException &&
+                    e.message.contains('(former synced path)')) ||
             e is LvApiException && (e.statusCode == 409 || e.statusCode == 404);
         if (!again || failures >= uploadRetries.length) rethrow;
         await Future<void>.delayed(uploadRetries[failures++]);

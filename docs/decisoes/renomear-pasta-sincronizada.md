@@ -32,6 +32,10 @@ endereço novo. O endereço antigo fica reservado enquanto a pasta existir: resp
 ## Limites
 
 - Pasta antiga recriada por fora (Samba, direto no disco) escapa da reserva para listagens.
-- Uma cópia feita pela web para dentro da pasta, em andamento na hora do rename, é interrompida e o
-  que ela gravou no endereço antigo é desfeito (`undoCopyAtFormerPath`); os originais ficam.
+- Uma cópia (ou uma mudança de lugar que vira cópia: outro disco, pasta que já existe) feita pela web
+  para dentro da pasta, em andamento na hora do rename, é recusada e o que ela gravou no endereço
+  antigo é desfeito (`undoCopyAtFormerPath`); a origem fica. O que já tinha chegado antes do rename
+  vai junto com a pasta para o endereço novo.
+- O pedaço de um envio pego pelo rename é apagado na hora (`removeMovedTemp`). O de um envio parado
+  entre dois pedaços sai quando o envio expira (15 min na web, 24 h nos apps) ou é refeito.
 - Links públicos não acompanham o rename, como em qualquer pasta.

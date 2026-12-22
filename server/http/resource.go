@@ -550,7 +550,12 @@ func writeFile(d *data, syncService *fbsync.Service, dst string, in io.Reader) (
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = afs.Remove(tmp) }() // gone already when all went well
+	done := false
+	defer func() {
+		if !done && afs.Remove(tmp) != nil {
+			removeMovedTemp(d, syncService, tmp, nil)
+		}
+	}()
 
 	_, err = io.Copy(file, in)
 	if err == nil {
@@ -572,6 +577,7 @@ func writeFile(d *data, syncService *fbsync.Service, dst string, in io.Reader) (
 	if err := afs.Rename(tmp, dst); err != nil {
 		return nil, err
 	}
+	done = true
 	return afs.Stat(dst)
 }
 
@@ -706,7 +712,10 @@ func patchAction(ctx context.Context, action, src, dst string, d *data, fileCach
 			}
 		}
 
-		if err := fileutils.MoveFile(d.user.Fs, src, dst, d.settings.FileMode, d.settings.DirMode); err != nil {
+		err = fileutils.MoveFile(d.user.Fs, src, dst, d.settings.FileMode, d.settings.DirMode, func() error {
+			return undoCopyAtFormerPath(d, syncService, dst)
+		})
+		if err != nil {
 			return err
 		}
 		// What was shared with people follows the item to its new place.

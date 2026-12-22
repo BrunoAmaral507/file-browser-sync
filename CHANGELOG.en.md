@@ -2,6 +2,29 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.18 — 2026-12
+
+Server (web), desktop app (Windows and Linux) and Android. A release of fixes:
+worth updating everything.
+
+- **Renaming or moving a synced folder** on the web no longer stops the sync:
+  devices stay connected and download nothing again. The old name stays
+  reserved while the folder is synced.
+- **Android**: fixed several cases where syncing could lose or delete files (SD
+  card swapped, conflict, refused upload, file edited during the sync). A
+  failure now shows as an error, not as "Up to date".
+- **Desktop app**: "Only download what I open" and "Don't download to this
+  computer" no longer delete anything on the server by mistake, and syncing
+  comes back on its own if the engine stops.
+- **Server**: an interrupted upload never damages the file it was replacing;
+  paused folders also keep versions and Trash; restoring a backup works again.
+- **Security**: "Can view" is enforced by the server, changing the password
+  ends the other sessions, and a deleted account stops syncing.
+- **Web**: uploading empty files works, the editor asks before leaving with
+  unsaved text and no longer depends on an external site.
+
+After changing the password, the apps ask you to sign in again.
+
 ## 1.0.17 — 2026-12
 
 Server (web) only. The apps stay at 1.0.15.

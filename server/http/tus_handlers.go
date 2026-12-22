@@ -54,6 +54,15 @@ func uploadTempPath(p string) string {
 	return dir + ".syncthing." + base + ".fbupload.tmp"
 }
 
+// removeMovedTemp removes a temp file that a synced folder took along when it
+// was renamed during the upload: nobody would, until the server restarts.
+// mine (nil: always) tells it from a new upload of the same file there.
+func removeMovedTemp(d *data, syncService *fbsync.Service, tmpPath string, mine func(now string) bool) {
+	if now := syncService.MovedAddress(d.user.ID, d.scopePath(tmpPath)); now != "" && (mine == nil || mine(now)) {
+		_ = os.Remove(now)
+	}
+}
+
 // SweepStaleUploads removes what uploads left under root when the server last
 // stopped: nothing in memory knows them any more, so none can be continued.
 func SweepStaleUploads(root string) {
@@ -229,6 +238,8 @@ func tusPostHandler(cache UploadCache, syncService *fbsync.Service) handleFunc {
 		if err != nil {
 			return errToStatus(err), err
 		}
+		// A leftover may still be written to by the upload that left it.
+		_ = d.user.Fs.Remove(tmpPath)
 		openFile, err := d.user.Fs.OpenFile(tmpPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, d.settings.FileMode)
 		if err != nil {
 			return errToStatus(err), err
@@ -266,7 +277,14 @@ func tusPostHandler(cache UploadCache, syncService *fbsync.Service) handleFunc {
 			// stay counted against the user's quota forever once this TTL
 			// eviction fires.
 			quota.ReleaseReservation(userID, uploadLength)
-			return d.user.Fs.Remove(uploadPath)
+			err := d.user.Fs.Remove(uploadPath)
+			if err != nil {
+				removeMovedTemp(d, syncService, uploadPath, func(now string) bool {
+					_, busy := cache.GetLength(now)
+					return busy != nil
+				})
+			}
+			return err
 		})
 
 		return http.StatusCreated, nil
@@ -415,6 +433,20 @@ func tusPatchUpload(w http.ResponseWriter, r *http.Request, d *data, cache Uploa
 	// to prevent file corruption.
 	if err := openFile.Sync(); err != nil {
 		return http.StatusInternalServerError, fmt.Errorf("could not sync file: %w", err)
+	}
+
+	// The folder was renamed meanwhile, with this upload in it: it cannot go
+	// on from either address.
+	if err := syncService.RefuseFormerPath(d.user.ID, d.scopePath(r.URL.Path)); err != nil {
+		if written, statErr := openFile.Stat(); statErr == nil {
+			removeMovedTemp(d, syncService, tmpPath, func(now string) bool {
+				there, err := os.Lstat(now)
+				return err == nil && os.SameFile(written, there)
+			})
+		}
+		cache.Complete(key)
+		quota.ReleaseReservation(d.user.ID, uploadLength)
+		return errToStatus(err), err
 	}
 
 	newOffset := uploadOffset + bytesWritten

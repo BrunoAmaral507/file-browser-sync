@@ -102,6 +102,38 @@ func (s *Service) AtCurrentPath(ownerUserID uint, pathRelative string, create fu
 	return create()
 }
 
+// MovedAddress is where on disk what was at pathRelative is now, "" unless a
+// synced folder took it along when it moved.
+func (s *Service) MovedAddress(ownerUserID uint, pathRelative string) string {
+	if s == nil {
+		return ""
+	}
+	defer s.ReadPaths()()
+	abs, err := s.resolveScopedPath(ownerUserID, pathRelative)
+	if err != nil {
+		return ""
+	}
+	folders, err := s.AllFolders()
+	if err != nil {
+		return ""
+	}
+	at := realPath(abs)
+	for _, f := range folders {
+		for _, p := range f.FormerPaths {
+			former, err := s.resolveScopedPath(f.OwnerUserID, p)
+			if err != nil || !pathWithin(at, realPath(former)) {
+				continue
+			}
+			now, err := s.resolveScopedPath(f.OwnerUserID, f.PathRelative)
+			rel, relErr := filepath.Rel(realPath(former), at)
+			if err == nil && relErr == nil {
+				return filepath.Join(now, rel)
+			}
+		}
+	}
+	return ""
+}
+
 // LeaveFormerPath is for what was written at pathRelative without AtCurrentPath
 // (a copy can take minutes): if a synced folder moved away from there
 // meanwhile, clear removes it, with no move in between, and the answer is
