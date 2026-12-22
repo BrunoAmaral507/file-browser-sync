@@ -317,7 +317,12 @@ const humanTime = () => {
   return dayjs(props.modified).fromNow();
 };
 
-const dragStart = () => {
+// Tells our own rows from files coming from outside: a dragged thumbnail
+// also says "Files".
+const DRAG_TYPE = "application/x-fbsync-items";
+
+const dragStart = (event: DragEvent) => {
+  event.dataTransfer?.setData(DRAG_TYPE, "1");
   if (fileStore.selectedCount === 0) {
     fileStore.selected.push(props.index);
     return;
@@ -345,7 +350,10 @@ const dragOver = (event: Event) => {
   }
 };
 
-const drop = async (event: Event) => {
+const drop = async (event: DragEvent) => {
+  // Files from the computer are an upload (FileListing.vue's drop): what
+  // happens to be selected must not move along with them.
+  if (!event.dataTransfer?.types.includes(DRAG_TYPE)) return;
   if (!canDrop.value) return;
   event.preventDefault();
 

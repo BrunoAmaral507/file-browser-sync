@@ -331,6 +331,8 @@ user created with the credentials from options "username" and "password".`,
 			}
 		}
 
+		go fbhttp.SweepStaleUploads(server.Root)
+
 		handler, err := fbhttp.NewHandler(imageService, fileCache, uploadCache, st.Storage, server, assetsFs, syncService)
 		if err != nil {
 			return err

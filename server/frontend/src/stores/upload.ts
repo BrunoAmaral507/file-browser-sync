@@ -100,7 +100,9 @@ export const useUploadStore = defineStore("upload", () => {
       window.removeEventListener("beforeunload", beforeUnload);
       buttons.success("upload");
       reset();
-      fileStore.reload = true;
+      // Only a listing has something new to show: reloading an open file
+      // threw away what was being typed in the editor.
+      if (fileStore.req?.isDir) fileStore.reload = true;
     }
 
     if (isActiveUploadsOnLimit() && hasPendingUploads()) {

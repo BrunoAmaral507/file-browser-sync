@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -137,24 +138,19 @@ func UsageWithin(userID uint, fs afero.Fs, maxAge time.Duration) (uint64, error)
 	return v.(uint64), nil
 }
 
-// PathSize sums the size of every regular file at or under path within fs.
-// It is exported so callers that need the size of a specific subtree before
-// an operation (e.g. a copy) can check it without waiting for Usage's cache.
+// IsUploadTemp recognises the hidden file of an upload still in progress
+// (uploadTempPath in the http package). Its size is already counted: the
+// upload reserved all of it.
+func IsUploadTemp(name string) bool {
+	return strings.HasPrefix(name, ".syncthing.") && strings.HasSuffix(name, ".fbupload.tmp")
+}
+
+// PathSize sums the size of every regular file at or under path within fs,
+// except uploads in progress. It is exported so callers that need the size of
+// a specific subtree before an operation (e.g. a copy) can check it without
+// waiting for Usage's cache.
 func PathSize(fs afero.Fs, path string) (int64, error) {
-	var total int64
-	err := afero.Walk(fs, path, func(_ string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-		if !info.IsDir() {
-			total += info.Size()
-		}
-		return nil
-	})
-	if err != nil {
-		return 0, err
-	}
-	return total, nil
+	return pathSizeExcept(fs, path, "")
 }
 
 // pathSizeExcept is PathSize skipping every directory named skipDir.
@@ -162,15 +158,21 @@ func pathSizeExcept(fs afero.Fs, path, skipDir string) (int64, error) {
 	var total int64
 	err := afero.Walk(fs, path, func(p string, info os.FileInfo, err error) error {
 		if err != nil {
+			// Gone since its folder was listed: it takes no space.
+			if p != path && errors.Is(err, os.ErrNotExist) {
+				return nil
+			}
 			return err
 		}
 		if info.IsDir() {
-			if info.Name() == skipDir {
+			if skipDir != "" && info.Name() == skipDir {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		total += info.Size()
+		if !IsUploadTemp(info.Name()) {
+			total += info.Size()
+		}
 		return nil
 	})
 	if err != nil {

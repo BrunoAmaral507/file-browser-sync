@@ -165,7 +165,7 @@ describe("upload conflict resolution", () => {
 
     await bindings.drop({
       preventDefault: vi.fn(),
-      dataTransfer: { files: [upload.file], items: [] },
+      dataTransfer: { files: [upload.file], items: [], types: ["Files"] },
       target: {
         classList: { contains: () => false },
         parentElement: null,
@@ -185,7 +185,7 @@ describe("upload conflict resolution", () => {
 
     await bindings.drop({
       preventDefault: vi.fn(),
-      dataTransfer: { files: [upload.file], items: [] },
+      dataTransfer: { files: [upload.file], items: [], types: ["Files"] },
       target: {
         classList: { contains: () => false },
         parentElement: null,

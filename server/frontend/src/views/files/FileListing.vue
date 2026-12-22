@@ -1159,6 +1159,8 @@ const drop = async (event: DragEvent) => {
   let el: HTMLElement | null = event.target as HTMLElement;
 
   if (fileStore.req === null || dt === null || dt.files.length <= 0) return;
+  // One of our own rows, dragged by its thumbnail (ListingItem.vue).
+  if (dt.types.includes("application/x-fbsync-items")) return;
 
   for (let i = 0; i < 5; i++) {
     if (el !== null && !el.classList.contains("item")) {

@@ -170,7 +170,13 @@ import {
   watchEffect,
 } from "vue";
 import { useI18n } from "vue-i18n";
-import { onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
+import {
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+  useRoute,
+  useRouter,
+  type NavigationGuardNext,
+} from "vue-router";
 import { useFileVersionsLink } from "@/utils/fileVersionsLink";
 import { read, copy } from "@/utils/clipboard";
 
@@ -235,7 +241,7 @@ const startEditing = () => {
 // back to reading. It used to ask "discard?" with Descartar as the loudest
 // button — the one place a click could lose the edit.
 const stopEditing = async () => {
-  if (!editor.value?.session.getUndoManager().isClean()) {
+  if (unsaved()) {
     try {
       await save(true);
     } catch {
@@ -248,8 +254,10 @@ const stopEditing = async () => {
 
 // Unsaved changes, for "• Não salvo" by the name.
 const dirty = ref(false);
+const unsaved = () =>
+  editor.value?.session.getUndoManager().isClean() === false;
 const syncDirty = () => {
-  dirty.value = !editor.value?.session.getUndoManager().isClean();
+  dirty.value = unsaved();
 };
 
 const executeEditorCommand = (name: string) => {
@@ -323,25 +331,42 @@ onBeforeUnmount(() => {
   editor.value?.destroy();
 });
 
-onBeforeRouteUpdate((to, from, next) => {
-  if (editor.value?.session.getUndoManager().isClean()) {
-    next();
+// Asked on every way out: closing, the browser's back, "Versões", the
+// sidebar. An answer is given once; closing the prompt means staying.
+const guardUnsaved = (next: NavigationGuardNext) => {
+  if (!unsaved()) return next();
 
-    return;
-  }
+  let answered = false;
+  const answer = (leave: boolean) => {
+    if (answered) return;
+    answered = true;
+    if (leave) layoutStore.closeHovers();
+    next(leave ? undefined : false);
+  };
 
   layoutStore.showHover({
     prompt: "discardEditorChanges",
     confirm: (event: Event) => {
       event.preventDefault();
-      next();
+      answer(true);
     },
     saveAction: async () => {
-      await save();
-      next();
+      try {
+        await save(true);
+        answer(true);
+      } catch {
+        // save() showed the error; the text is still here
+        layoutStore.closeHovers();
+      }
+    },
+    close: async () => {
+      answer(false);
+      return "";
     },
   });
-});
+};
+onBeforeRouteUpdate((to, from, next) => guardUnsaved(next));
+onBeforeRouteLeave((to, from, next) => guardUnsaved(next));
 
 const initEditor = (fileContent: string) => {
   editor.value = ace.edit("editor", {
@@ -388,7 +413,7 @@ const keyEvent = (event: KeyboardEvent) => {
 };
 
 const handlePageChange = (event: BeforeUnloadEvent) => {
-  if (!editor.value?.session.getUndoManager().isClean()) {
+  if (unsaved()) {
     event.preventDefault();
     // returnValue is now depecrated, though keeping in for legacy browser support
     // https://developer.mozilla.org/en-US/docs/Web/API/BeforeUnloadEvent/returnValue
@@ -397,13 +422,17 @@ const handlePageChange = (event: BeforeUnloadEvent) => {
 };
 
 const save = async (throwError?: boolean) => {
+  if (!editor.value) return;
   const button = "save";
   buttons.loading("save");
 
   try {
-    const content = editor.value?.getValue() ?? "";
-    await api.put(route.path, content);
-    editor.value?.session.getUndoManager().markClean();
+    // Only what is sent counts as saved: what is typed meanwhile starts a
+    // group of its own, still unsaved.
+    const undo = editor.value.session.getUndoManager();
+    const sent = undo.startNewGroup();
+    await api.put(route.path, editor.value.getValue());
+    undo.bookmark(sent);
     syncDirty();
     buttons.success(button);
   } catch (e: any) {
@@ -428,29 +457,7 @@ const decreaseFontSize = () => {
 };
 
 const close = () => {
-  if (!editor.value?.session.getUndoManager().isClean()) {
-    layoutStore.showHover({
-      prompt: "discardEditorChanges",
-      confirm: (event: Event) => {
-        event.preventDefault();
-        editor.value?.session.getUndoManager().reset();
-        finishClose();
-      },
-      saveAction: async () => {
-        try {
-          await save(true);
-          finishClose();
-        } catch {}
-      },
-    });
-    return;
-  }
-  finishClose();
-};
-
-const finishClose = () => {
-  const uri = url.removeLastDir(route.path) + "/";
-  router.push({ path: uri });
+  router.push({ path: url.removeLastDir(route.path) + "/" });
 };
 
 const preview = () => {

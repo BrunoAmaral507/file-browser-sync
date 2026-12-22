@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path"
@@ -53,6 +54,30 @@ func uploadTempPath(p string) string {
 	return dir + ".syncthing." + base + ".fbupload.tmp"
 }
 
+// SweepStaleUploads removes what uploads left under root when the server last
+// stopped: nothing in memory knows them any more, so none can be continued.
+func SweepStaleUploads(root string) {
+	started := time.Now()
+	_ = filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
+		if err != nil {
+			return nil // unreadable: leave it
+		}
+		if e.IsDir() {
+			if e.Name() == files.VersionsDir {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !quota.IsUploadTemp(e.Name()) {
+			return nil
+		}
+		if info, err := e.Info(); err == nil && info.Mode().IsRegular() && info.ModTime().Before(started) {
+			_ = os.Remove(p)
+		}
+		return nil
+	})
+}
+
 // uploadCacheKey is the key an upload is tracked under: the host path of
 // its temp file, the same thing files.FileInfo.RealPath returns — so a
 // caller that has not built a FileInfo yet (tusPostHandler, before it
@@ -66,6 +91,34 @@ func uploadCacheKey(d *data, tmpPath string) string {
 		}
 	}
 	return tmpPath
+}
+
+// statUpload finds the unfinished upload at tmpPath. Straight from the
+// filesystem: the caller checked the real name already, and the temp name is
+// ours — "hide dotfiles" or a one-file share would refuse it.
+func statUpload(d *data, tmpPath string) (key string, size int64, err error) {
+	info, err := d.user.Fs.Stat(tmpPath)
+	if err != nil {
+		return "", 0, err
+	}
+	return uploadCacheKey(d, tmpPath), info.Size(), nil
+}
+
+// finishUpload gives a complete upload its real name. A file it replaces
+// becomes an old version first (fail-safe: if that cannot be done, nothing is
+// replaced and the upload stays put).
+func finishUpload(d *data, syncService *fbsync.Service, tmpPath, dst string) (int, error) {
+	if existing, err := d.user.Fs.Stat(dst); err == nil && !existing.IsDir() {
+		if err := syncService.ArchiveBeforeWrite(d.user.ID, d.scopePath(dst), false); err != nil {
+			return errToStatus(err), err
+		}
+	}
+	if err := d.user.Fs.Rename(tmpPath, dst); err != nil {
+		return http.StatusInternalServerError, fmt.Errorf("could not finish upload: %w", err)
+	}
+	quota.Invalidate(d.user.ID)
+	_ = d.RunHook(func() error { return nil }, "upload", dst, "", d.user)
+	return 0, nil
 }
 
 // keepUploadActive periodically touches the cache entry to prevent eviction during transfer
@@ -104,24 +157,9 @@ func tusPostHandler(cache UploadCache, syncService *fbsync.Service) handleFunc {
 		if err != nil || uploadLength < 0 {
 			return http.StatusBadRequest, fmt.Errorf("invalid upload length: %w", err)
 		}
-		// The reservation this makes outlives tusPostHandler itself — the
-		// actual bytes land (or the upload is abandoned) in later, separate
-		// PATCH/DELETE requests or on TTL expiry, so the returned release
-		// closure is useless here (it would fire the moment this handler
-		// returns, releasing the reservation before any byte is written).
-		// Released explicitly via quota.ReleaseReservation at every real
-		// terminus of this upload's lifecycle instead — see tusPatchUpload's
-		// completion branch, tusDeleteHandler, and the eviction callback
-		// passed to cache.Register below.
-		//
-		// Starting the same upload again (the client restarted, the page
-		// was reloaded) replaces the cache entry without its eviction
-		// callback ever firing, so the first attempt's reservation would
-		// be orphaned AND a second one stacked on top: re-sending a file
-		// within the 15 min TTL was refused for lack of space it was
-		// already counted as using. Give the earlier one back first.
 		tmpPath := uploadTempPath(r.URL.Path)
-		unlock, err := tusLocks.lock(r.Context(), uploadCacheKey(d, tmpPath))
+		key := uploadCacheKey(d, tmpPath)
+		unlock, err := tusLocks.lock(r.Context(), key)
 		if err != nil {
 			return http.StatusRequestTimeout, err
 		}
@@ -129,12 +167,6 @@ func tusPostHandler(cache UploadCache, syncService *fbsync.Service) handleFunc {
 		uploadID, chosen, err := newUploadID(r)
 		if err != nil {
 			return http.StatusInternalServerError, err
-		}
-		if prev, err := cache.GetLength(uploadCacheKey(d, tmpPath)); err == nil {
-			quota.ReleaseReservation(d.user.ID, prev)
-		}
-		if _, quotaErr := quota.CheckBeforeWrite(d.user.ID, d.user.Fs, d.user.QuotaBytes, uploadLength); quotaErr != nil {
-			return http.StatusInsufficientStorage, quotaErr
 		}
 
 		file, err := files.NewFileInfo(&files.FileOptions{
@@ -145,15 +177,7 @@ func tusPostHandler(cache UploadCache, syncService *fbsync.Service) handleFunc {
 			ReadHeader: d.server.TypeDetectionByHeader,
 			Checker:    d,
 		})
-		switch {
-		case errors.Is(err, afero.ErrFileNotFound):
-			dirPath := filepath.Dir(r.URL.Path)
-			if _, statErr := d.user.Fs.Stat(dirPath); os.IsNotExist(statErr) {
-				if mkdirErr := d.user.Fs.MkdirAll(dirPath, d.settings.DirMode); mkdirErr != nil {
-					return http.StatusInternalServerError, err
-				}
-			}
-		case err != nil:
+		if err != nil && !errors.Is(err, afero.ErrFileNotFound) {
 			return errToStatus(err), err
 		}
 
@@ -173,27 +197,53 @@ func tusPostHandler(cache UploadCache, syncService *fbsync.Service) handleFunc {
 				return http.StatusForbidden, nil
 			}
 			// The file it replaces is archived (and replaced) only once the
-			// whole upload is here — tusPatchUpload.
+			// whole upload is here — finishUpload.
 		}
 
-		// tmpPath computed above, before the quota reservation.
+		// Starting the same upload again (the client restarted, the page was
+		// reloaded) replaces the first attempt: its reservation goes back
+		// before the new one is asked for, or re-sending a file was refused
+		// for lack of the very space it was already counted as using.
+		if prev, err := cache.GetLength(key); err == nil {
+			quota.ReleaseReservation(d.user.ID, prev)
+			cache.Complete(key)
+			_ = d.user.Fs.Remove(tmpPath)
+		}
+		release, quotaErr := quota.CheckBeforeWrite(d.user.ID, d.user.Fs, d.user.QuotaBytes, uploadLength)
+		if quotaErr != nil {
+			return http.StatusInsufficientStorage, quotaErr
+		}
+		// Once registered, the reservation outlives this request: it is given
+		// back where the upload ends (the last PATCH, DELETE, or expiry).
+		// Every way out before that gives it back here.
+		registered := false
+		defer func() {
+			if !registered {
+				release()
+			}
+		}()
+
+		if err := d.user.Fs.MkdirAll(path.Dir(r.URL.Path), d.settings.DirMode); err != nil {
+			return errToStatus(err), err
+		}
 		openFile, err := d.user.Fs.OpenFile(tmpPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, d.settings.FileMode)
 		if err != nil {
 			return errToStatus(err), err
 		}
-		defer openFile.Close()
-
-		file, err = files.NewFileInfo(&files.FileOptions{
-			Fs:         d.user.Fs,
-			Path:       tmpPath,
-			Modify:     d.user.Perm.Modify,
-			Expand:     false,
-			ReadHeader: false,
-			Checker:    d,
-			Content:    false,
-		})
-		if err != nil {
+		if err := openFile.Close(); err != nil {
 			return errToStatus(err), err
+		}
+
+		// Relative to the address asked: inside a share, r.URL.Path is the
+		// owner's and would point at another file.
+		w.Header().Set("Location", "?"+uploadIDParam+"="+uploadID)
+		// Nothing more will come for an empty file: the client sends no PATCH.
+		if uploadLength == 0 {
+			if status, err := finishUpload(d, syncService, tmpPath, r.URL.Path); err != nil {
+				_ = d.user.Fs.Remove(tmpPath)
+				return status, err
+			}
+			return http.StatusCreated, nil
 		}
 
 		// Enables the user to utilize the PATCH endpoint for uploading file data.
@@ -205,7 +255,8 @@ func tusPostHandler(cache UploadCache, syncService *fbsync.Service) handleFunc {
 		if chosen {
 			ttl = uploadKeyedTTL
 		}
-		cache.Register(file.RealPath(), uploadLength, uploadID, ttl, func() error {
+		registered = true
+		cache.Register(key, uploadLength, uploadID, ttl, func() error {
 			// Mirrors quota.CheckBeforeWrite's reservation above: an
 			// abandoned upload never gets a normal completion (tusPatchUpload
 			// / tusDeleteHandler), so its reserved bytes would otherwise
@@ -215,9 +266,6 @@ func tusPostHandler(cache UploadCache, syncService *fbsync.Service) handleFunc {
 			return d.user.Fs.Remove(uploadPath)
 		})
 
-		// Relative to the address asked: inside a share, r.URL.Path is the
-		// owner's and would point at another file.
-		w.Header().Set("Location", "?"+uploadIDParam+"="+uploadID)
 		return http.StatusCreated, nil
 	})
 }
@@ -229,35 +277,29 @@ func tusHeadHandler(cache UploadCache) handleFunc {
 			return http.StatusForbidden, nil
 		}
 
-		unlock, err := tusLocks.lock(r.Context(), uploadCacheKey(d, uploadTempPath(r.URL.Path)))
+		tmpPath := uploadTempPath(r.URL.Path)
+		unlock, err := tusLocks.lock(r.Context(), uploadCacheKey(d, tmpPath))
 		if err != nil {
 			return http.StatusRequestTimeout, err
 		}
 		defer unlock()
 
-		file, err := files.NewFileInfo(&files.FileOptions{
-			Fs:         d.user.Fs,
-			Path:       uploadTempPath(r.URL.Path),
-			Modify:     d.user.Perm.Modify,
-			Expand:     false,
-			ReadHeader: d.server.TypeDetectionByHeader,
-			Checker:    d,
-		})
+		key, size, err := statUpload(d, tmpPath)
 		if err != nil {
 			return errToStatus(err), err
 		}
 
-		uploadLength, err := cache.GetLength(file.RealPath())
+		uploadLength, err := cache.GetLength(key)
 		if err != nil {
 			return http.StatusNotFound, err
 		}
 
-		if otherUpload(r, cache, file.RealPath()) {
+		if otherUpload(r, cache, key) {
 			return http.StatusLocked, nil
 		}
 
-		w.Header().Set("Upload-Key", cache.GetID(file.RealPath()))
-		w.Header().Set("Upload-Offset", strconv.FormatInt(file.Size, 10))
+		w.Header().Set("Upload-Key", cache.GetID(key))
+		w.Header().Set("Upload-Offset", strconv.FormatInt(size, 10))
 		w.Header().Set("Upload-Length", strconv.FormatInt(uploadLength, 10))
 
 		return http.StatusOK, nil
@@ -296,28 +338,21 @@ func tusPatchUpload(w http.ResponseWriter, r *http.Request, d *data, cache Uploa
 		return http.StatusRequestTimeout, err
 	}
 	defer unlock()
-	file, err := files.NewFileInfo(&files.FileOptions{
-		Fs:         d.user.Fs,
-		Path:       tmpPath,
-		Modify:     d.user.Perm.Modify,
-		Expand:     false,
-		ReadHeader: d.server.TypeDetectionByHeader,
-		Checker:    d,
-	})
+	key, size, err := statUpload(d, tmpPath)
 
 	switch {
-	case errors.Is(err, afero.ErrFileNotFound):
+	case errors.Is(err, os.ErrNotExist):
 		return http.StatusNotFound, nil
 	case err != nil:
 		return errToStatus(err), err
 	}
 
-	uploadLength, err := cache.GetLength(file.RealPath())
+	uploadLength, err := cache.GetLength(key)
 	if err != nil {
 		return http.StatusNotFound, err
 	}
 
-	if otherUpload(r, cache, file.RealPath()) {
+	if otherUpload(r, cache, key) {
 		return http.StatusLocked, nil
 	}
 
@@ -326,16 +361,13 @@ func tusPatchUpload(w http.ResponseWriter, r *http.Request, d *data, cache Uploa
 	}
 
 	// Prevent the upload from being evicted during the transfer
-	stop := keepUploadActive(cache, file.RealPath())
+	stop := keepUploadActive(cache, key)
 	defer stop()
 
-	switch {
-	case file.IsDir:
-		return http.StatusBadRequest, fmt.Errorf("cannot upload to a directory %s", file.RealPath())
-	case file.Size != uploadOffset:
+	if size != uploadOffset {
 		return http.StatusConflict, fmt.Errorf(
 			"%s file size doesn't match the provided offset: %d",
-			file.RealPath(),
+			key,
 			uploadOffset,
 		)
 	}
@@ -386,22 +418,13 @@ func tusPatchUpload(w http.ResponseWriter, r *http.Request, d *data, cache Uploa
 	w.Header().Set("Upload-Offset", strconv.FormatInt(newOffset, 10))
 
 	if newOffset >= uploadLength {
-		// Everything is here: only now does the real name change. A file
-		// it replaces becomes an old version first (fail-safe: if that
-		// cannot be done, nothing is replaced and the upload stays put).
+		// Everything is here: only now does the real name change.
 		_ = openFile.Close()
-		if existing, statErr := d.user.Fs.Stat(r.URL.Path); statErr == nil && !existing.IsDir() {
-			if err := syncService.ArchiveBeforeWrite(d.user.ID, d.scopePath(r.URL.Path), false); err != nil {
-				return errToStatus(err), err
-			}
+		if status, err := finishUpload(d, syncService, tmpPath, r.URL.Path); err != nil {
+			return status, err
 		}
-		if err := d.user.Fs.Rename(tmpPath, r.URL.Path); err != nil {
-			return http.StatusInternalServerError, fmt.Errorf("could not finish upload: %w", err)
-		}
-		cache.Complete(file.RealPath())
+		cache.Complete(key)
 		quota.ReleaseReservation(d.user.ID, uploadLength)
-		quota.Invalidate(d.user.ID)
-		_ = d.RunHook(func() error { return nil }, "upload", r.URL.Path, "", d.user)
 	}
 
 	return http.StatusNoContent, nil
@@ -409,7 +432,8 @@ func tusPatchUpload(w http.ResponseWriter, r *http.Request, d *data, cache Uploa
 
 func tusDeleteHandler(cache UploadCache) handleFunc {
 	return withUser(func(_ http.ResponseWriter, r *http.Request, d *data) (int, error) {
-		if r.URL.Path == "/" || !d.user.Perm.Delete {
+		// Cancelling one's own unfinished upload is not deleting a file.
+		if r.URL.Path == "/" || !d.user.Perm.Create || !d.Check(r.URL.Path) {
 			return http.StatusForbidden, nil
 		}
 
@@ -419,22 +443,15 @@ func tusDeleteHandler(cache UploadCache) handleFunc {
 			return http.StatusRequestTimeout, err
 		}
 		defer unlock()
-		file, err := files.NewFileInfo(&files.FileOptions{
-			Fs:         d.user.Fs,
-			Path:       tmpPath,
-			Modify:     d.user.Perm.Modify,
-			Expand:     false,
-			ReadHeader: d.server.TypeDetectionByHeader,
-			Checker:    d,
-		})
+		key, _, err := statUpload(d, tmpPath)
 		if err != nil {
 			return errToStatus(err), err
 		}
-		if otherUpload(r, cache, file.RealPath()) {
+		if otherUpload(r, cache, key) {
 			return http.StatusLocked, nil
 		}
 
-		uploadLength, err := cache.GetLength(file.RealPath())
+		uploadLength, err := cache.GetLength(key)
 		if err != nil {
 			return http.StatusNotFound, err
 		}
@@ -445,7 +462,7 @@ func tusDeleteHandler(cache UploadCache) handleFunc {
 			return errToStatus(err), err
 		}
 
-		cache.Complete(file.RealPath())
+		cache.Complete(key)
 		quota.ReleaseReservation(d.user.ID, uploadLength)
 		quota.Invalidate(d.user.ID)
 
