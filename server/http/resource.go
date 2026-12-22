@@ -126,16 +126,6 @@ func resourceDeleteHandler(fileCache FileCache, syncService *fbsync.Service) han
 			return errToStatus(err), err
 		}
 
-		err = d.store.Share.DeleteWithPathPrefix(d.scopePath(file.Path), d.user.ID)
-		if err != nil {
-			log.Printf("WARNING: Error(s) occurred while deleting associated shares with file: %s", err)
-		}
-		// What was shared with people goes with the item.
-		err = d.store.Grants.DeleteUnder(d.user.ID, d.scopePath(file.Path))
-		if err != nil {
-			log.Printf("WARNING: Error(s) occurred while deleting associated shares with file: %s", err)
-		}
-
 		// delete thumbnails
 		err = delThumbs(r.Context(), fileCache, file)
 		if err != nil {
@@ -157,6 +147,16 @@ func resourceDeleteHandler(fileCache FileCache, syncService *fbsync.Service) han
 			return errToStatus(err), err
 		}
 		quota.Invalidate(d.user.ID)
+
+		err = d.store.Share.DeleteWithPathPrefix(d.scopePath(file.Path), d.user.ID)
+		if err != nil {
+			log.Printf("WARNING: Error(s) occurred while deleting associated shares with file: %s", err)
+		}
+		// What was shared with people goes with the item.
+		err = d.store.Grants.DeleteUnder(d.user.ID, d.scopePath(file.Path))
+		if err != nil {
+			log.Printf("WARNING: Error(s) occurred while deleting associated shares with file: %s", err)
+		}
 
 		return http.StatusNoContent, nil
 	})
@@ -383,6 +383,13 @@ func resourcePatchHandler(fileCache FileCache, syncService *fbsync.Service) hand
 			return errToStatus(err), err
 		}
 
+		if action == "rename" {
+			if err := syncService.RefuseIfSynced(d.user.ID, d.scopePath(src)); err != nil {
+				return errToStatus(err), err
+			}
+		}
+
+		d.touched = append(d.touched, d.at(dst))
 		err = d.RunHook(func() error {
 			return patchAction(r.Context(), action, src, dst, d, fileCache, syncService)
 		}, action, src, dst, d.user)

@@ -232,4 +232,28 @@ void main() {
     await pass(state);
     expect(server.keys, {'a b.txt'});
   });
+
+  test('names that differ only in case: neither is touched, on either '
+      'side', () async {
+    final state = SyncFolderState(localPath: dir.path);
+    put('Foto.jpg', 'uma');
+    put('b.txt', 'b');
+    await pass(state);
+    put('foto.jpg', 'outra');
+    for (var i = 0; i < 2; i++) {
+      final result = await pass(state);
+      expect(result.failed, 2);
+      expect(result.failureReason, contains('foto.jpg'));
+    }
+    expect(here('Foto.jpg').readAsStringSync(), 'uma');
+    expect(server.keys, containsAll(['Foto.jpg', 'foto.jpg', 'b.txt']));
+    expect(writes, isEmpty);
+
+    // One of them renamed: both go on.
+    server['outra.jpg'] = server.remove('foto.jpg')!;
+    expect((await pass(state)).failed, 0);
+    expect(here('outra.jpg').readAsStringSync(), 'outra');
+    expect(here('Foto.jpg').readAsStringSync(), 'uma');
+    expect(writes, isEmpty);
+  });
 }

@@ -687,7 +687,9 @@ watch(
     fileStore.req?.isDir && fileStore.req.url.startsWith("/files")
       ? `${fileStore.req.url}\n${fileStore.req.items.length}\n${sharedStore.revision}`
       : "",
-  async (key) => {
+  async (key, _, onCleanup) => {
+    let stale = false; // another folder by the time the answer came
+    onCleanup(() => (stale = true));
     if (!key || !authStore.user?.perm.share) {
       sharedHere.value = new Set();
       return;
@@ -696,9 +698,10 @@ watch(
       decodeURIComponent(removePrefix(key.split("\n")[0])).replace(/\/$/, "") ||
       "/";
     try {
-      sharedHere.value = new Set(await grantsApi.sharedNames(dir));
+      const names = await grantsApi.sharedNames(dir);
+      if (!stale) sharedHere.value = new Set(names);
     } catch {
-      sharedHere.value = new Set();
+      if (!stale) sharedHere.value = new Set();
     }
   },
   { immediate: true }
@@ -710,7 +713,9 @@ watch(
       ? `${found.status.folder.id}\n${found.rel}\n${fileStore.req?.items.length}`
       : "";
   },
-  async (key) => {
+  async (key, _, onCleanup) => {
+    let stale = false;
+    onCleanup(() => (stale = true));
     if (!key) {
       ignoredHere.value = new Set();
       return;
@@ -718,9 +723,9 @@ watch(
     const [id, rel] = key.split("\n");
     try {
       const names = await syncApi.listIgnoredIn(id, rel);
-      ignoredHere.value = new Set(names);
+      if (!stale) ignoredHere.value = new Set(names);
     } catch {
-      ignoredHere.value = new Set();
+      if (!stale) ignoredHere.value = new Set();
     }
   },
   { immediate: true }
@@ -818,7 +823,8 @@ onBeforeUnmount(() => {
   window.removeEventListener("scroll", scrollEvent);
   window.removeEventListener("resize", windowsResize);
 
-  if (authStore.user && !authStore.perm?.create) return;
+  // Always: what is allowed here may have changed since they were added, and
+  // one left behind uploads everything twice.
   document.removeEventListener("dragover", preventDefault);
   document.removeEventListener("dragenter", dragEnter);
   document.removeEventListener("dragleave", dragLeave);
@@ -1016,12 +1022,12 @@ const copyCut = (event: Event | KeyboardEvent): void => {
 const paste = async (event: Event) => {
   if ((event.target as HTMLElement).tagName?.toLowerCase() === "input") return;
 
-  // TODO router location should it be
+  const path = route.path.endsWith("/") ? route.path : route.path + "/";
   const items: any[] = [];
 
   for (const item of clipboardStore.items) {
     const from = item.from.endsWith("/") ? item.from.slice(0, -1) : item.from;
-    const to = route.path + encodeURIComponent(item.name);
+    const to = path + encodeURIComponent(item.name);
     items.push({
       from,
       to,
@@ -1038,7 +1044,7 @@ const paste = async (event: Event) => {
     return;
   }
 
-  const preselect = removePrefix(route.path) + items[0].name;
+  const preselect = removePrefix(path) + items[0].name;
 
   let action = (overwrite?: boolean, rename?: boolean) => {
     api
@@ -1063,7 +1069,6 @@ const paste = async (event: Event) => {
     };
   }
 
-  const path = route.path.endsWith("/") ? route.path : route.path + "/";
   const conflict = await upload.checkConflict(items, path, true);
 
   if (conflict.length > 0) {

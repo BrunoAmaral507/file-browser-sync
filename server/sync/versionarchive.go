@@ -3,11 +3,13 @@ package sync
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -155,11 +157,7 @@ func archiveOneFileAs(folderAbsRoot, srcRel, versionOfRel string, keep int) erro
 	tagged := fmt.Sprintf("%s~%s%s", base, time.Now().Format(versionTimeFormat), ext)
 	dst := filepath.Join(dstDir, tagged)
 
-	// .stversions always lives inside the same folder root, so this never
-	// crosses a filesystem boundary — a plain rename is safe and cheap,
-	// unlike Syncthing's own osutil.RenameOrCopy, which also has to handle a
-	// separately configured versioner path this project never exposes.
-	if err := os.Rename(src, dst); err != nil {
+	if err := moveFile(src, dst); err != nil {
 		return err
 	}
 	if err := os.Chtimes(dst, info.ModTime(), info.ModTime()); err != nil {
@@ -169,13 +167,55 @@ func archiveOneFileAs(folderAbsRoot, srcRel, versionOfRel string, keep int) erro
 	return cleanVersions(versionsRoot, relPath, keep)
 }
 
+// moveFile is os.Rename that also works between disks: another one may be
+// mounted inside the user's files, away from their .stversions. The source
+// goes only once the copy is whole.
+func moveFile(src, dst string) error {
+	err := os.Rename(src, dst)
+	if !errors.Is(err, syscall.EXDEV) {
+		return err
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	info, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(dst), ".syncthing.*.fbupload.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name()) // gone already when all went well
+	_, err = io.Copy(tmp, in)
+	if err == nil {
+		err = tmp.Sync()
+	}
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil {
+		err = os.Chmod(tmp.Name(), info.Mode().Perm())
+	}
+	if err == nil {
+		err = os.Chtimes(tmp.Name(), info.ModTime(), info.ModTime())
+	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), dst)
+	}
+	if err != nil {
+		return err
+	}
+	return os.Remove(src)
+}
+
 // adoptNestedVersions moves every kept version under folderAbsRoot/nestedRel
 // (a "<dir>/.stversions" of a folder that was synced) to
 // folderAbsRoot/.stversions/<dir>/…, keeping each tagged name — so
 // "<dir>/.stversions/a/nota~T.txt" becomes an old version of "<dir>/a/nota.txt"
-// taken at T. Symlinks are left behind (never followed or archived). A rename
-// across filesystems fails, and with it the delete: kept versions are never
-// dropped silently.
+// taken at T. Symlinks are left behind (never followed or archived).
 func adoptNestedVersions(folderAbsRoot, nestedRel string) error {
 	src := filepath.Join(folderAbsRoot, nestedRel)
 	dst := filepath.Join(folderAbsRoot, versionsDirName, filepath.Dir(nestedRel))
@@ -197,7 +237,7 @@ func adoptNestedVersions(folderAbsRoot, nestedRel string) error {
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 			return err
 		}
-		return os.Rename(p, target)
+		return moveFile(p, target)
 	})
 }
 

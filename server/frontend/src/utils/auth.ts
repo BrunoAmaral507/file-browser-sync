@@ -31,7 +31,8 @@ export function parseToken(token: string) {
   const timeout = expiresAt.getTime() - Date.now();
   authStore.setLogoutTimer(
     setSafeTimeout(() => {
-      logout("inactivity");
+      // Renewed, or someone else signed in since: not this session's end.
+      if (authStore.jwt === token) logout("inactivity");
     }, timeout)
   );
 }

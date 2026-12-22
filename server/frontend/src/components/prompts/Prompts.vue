@@ -24,11 +24,9 @@ import NewDir from "./NewDir.vue";
 import NewSyncFolder from "./NewSyncFolder.vue";
 import ConfirmAction from "./ConfirmAction.vue";
 import PairDevice from "./PairDevice.vue";
-import Replace from "./Replace.vue";
 import Share from "./Share.vue";
 import ShareWith from "./ShareWith.vue";
 import ShareDelete from "./ShareDelete.vue";
-import Upload from "./Upload.vue";
 import DiscardEditorChanges from "./DiscardEditorChanges.vue";
 import ResolveConflict from "./ResolveConflict.vue";
 import CurrentPassword from "./CurrentPassword.vue";
@@ -49,10 +47,8 @@ const components = new Map<string, any>([
   ["confirmAction", ConfirmAction],
   ["pairDevice", PairDevice],
   ["download", Download],
-  ["replace", Replace],
   ["share", Share],
   ["shareWith", ShareWith],
-  ["upload", Upload],
   ["share-delete", ShareDelete],
   ["deleteUser", DeleteUser],
   ["discardEditorChanges", DiscardEditorChanges],

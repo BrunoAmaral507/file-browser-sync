@@ -238,6 +238,7 @@ func withUser(fn handleFunc) handleFunc {
 			}
 			r = r2
 		}
+		d.touched = []touchedPath{d.at(r.URL.Path)}
 		return fn(w, r, d)
 	}
 }

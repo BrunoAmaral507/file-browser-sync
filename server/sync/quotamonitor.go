@@ -119,9 +119,10 @@ func (s *Service) checkQuotas(ctx context.Context, maxAge time.Duration) {
 					log.Printf("sync quota monitor: resuming %s: %v", folder.STFolderID, err)
 					continue
 				}
-				folder.Paused = false
-				folder.PausedReason = ""
-				if err := scoped.SaveFolder(folder); err != nil {
+				err := scoped.UpdateFolder(folder, func(f *SyncFolder) {
+					f.Paused, f.PausedReason = false, ""
+				})
+				if err != nil {
 					continue
 				}
 			}
@@ -132,8 +133,7 @@ func (s *Service) checkQuotas(ctx context.Context, maxAge time.Duration) {
 					log.Printf("sync quota monitor: holding %s: %v", folder.STFolderID, err)
 					continue
 				}
-				folder.QuotaHeld = true
-				if err := scoped.SaveFolder(folder); err != nil {
+				if err := scoped.UpdateFolder(folder, func(f *SyncFolder) { f.QuotaHeld = true }); err != nil {
 					continue
 				}
 				s.recordAudit(&AuditEntry{OwnerUserID: owner.ID, Action: AuditQuotaFull, Target: folderTarget(folder)})
@@ -144,8 +144,7 @@ func (s *Service) checkQuotas(ctx context.Context, maxAge time.Duration) {
 					log.Printf("sync quota monitor: letting go %s: %v", folder.STFolderID, err)
 					continue
 				}
-				folder.QuotaHeld = false
-				if err := scoped.SaveFolder(folder); err != nil {
+				if err := scoped.UpdateFolder(folder, func(f *SyncFolder) { f.QuotaHeld = false }); err != nil {
 					continue
 				}
 				s.recordAudit(&AuditEntry{OwnerUserID: owner.ID, Action: AuditQuotaBack, Target: folderTarget(folder)})

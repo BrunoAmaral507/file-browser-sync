@@ -7,7 +7,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 
 const emit = defineEmits(["closed"]);
 
@@ -29,12 +29,15 @@ const backgroundClick = (event: Event) => {
   }
 };
 
-window.addEventListener("keydown", (event) => {
+const onKeydown = (event: KeyboardEvent) => {
   if (event.key === "Escape") {
     event.stopImmediatePropagation();
     emit("closed");
   }
-});
+};
+window.addEventListener("keydown", onKeydown);
+// Left behind, it went on swallowing every Esc of the page.
+onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 </script>
 
 <style scoped>

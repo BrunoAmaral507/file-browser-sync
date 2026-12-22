@@ -332,8 +332,7 @@ func (s *Service) ApplyRetention(ctx context.Context, ownerUserID uint, all bool
 				continue
 			}
 			if folder.VersionsToKeep != policy.KeepPerFile {
-				folder.VersionsToKeep = policy.KeepPerFile
-				_ = scoped.SaveFolder(folder)
+				_ = scoped.UpdateFolder(folder, func(f *SyncFolder) { f.VersionsToKeep = policy.KeepPerFile })
 			}
 		}
 		if err := s.PruneVersions(owner.ID); err != nil {

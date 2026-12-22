@@ -38,6 +38,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String engineCaseClash(String names) {
+    return 'Nomes que só mudam em maiúsculas e minúsculas não cabem juntos no celular: $names. Renomeie um deles.';
+  }
+
+  @override
   String get engineStorageChanged =>
       'A pasta do celular não é a mesma que sincronizava aqui: pode ser outro cartão SD, ou ela foi apagada e criada de novo. Nada foi alterado. Se é a pasta certa, toque em ⋮, Parar de sincronizar neste celular, e escolha a pasta outra vez em Outros aparelhos.';
 

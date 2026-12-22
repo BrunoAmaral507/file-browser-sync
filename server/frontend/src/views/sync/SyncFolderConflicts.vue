@@ -90,6 +90,7 @@ import { inject, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import dayjs from "dayjs";
+import url from "@/utils/url";
 import { files as filesApi, sync as api } from "@/api";
 import { filesize } from "@/utils";
 import { useLayoutStore } from "@/stores/layout";
@@ -137,7 +138,7 @@ function parseConflict(copyPath: string): ConflictView {
 }
 
 const fileUrl = (relPath: string) =>
-  `/files/${[folderPath, relPath].filter(Boolean).join("/")}`;
+  `/files/${url.encodePath([folderPath, relPath].filter(Boolean).join("/"))}`;
 
 const humanDate = (iso: string) => dayjs(iso).format("L LT");
 

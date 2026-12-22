@@ -325,13 +325,21 @@ class PollingSyncEngine {
 
     final allNames = <String>{};
     final newIgnored = <String>{};
+    final clashes = _caseClashes(
+      {...curLocal.keys, ...curRemote.keys}.where((n) => !ignored(n)),
+    );
+    if (clashes.isNotEmpty) {
+      failed += clashes.where((n) => !_isDir(n)).length;
+      failureReason = appStrings.engineCaseClash(clashes.take(2).join(', '));
+    }
     for (final name in {
       ...curLocal.keys,
       ...curRemote.keys,
       ...state.lastLocal.keys,
       ...state.lastRemote.keys,
     }) {
-      if (!ignored(name)) {
+      // Clashing ones wait the same way, until one of them is renamed.
+      if (!ignored(name) && !clashes.contains(name)) {
         allNames.add(name);
         continue;
       }
@@ -859,6 +867,29 @@ class PollingSyncEngine {
       );
     }
     return result;
+  }
+
+  /// The names that differ from another one only in upper and lower case
+  /// ("Foto.jpg", "foto.jpg"), and all that is inside such a folder. The
+  /// server keeps both, the phone's storage has room for one: fetching the
+  /// second wrote over the first, which then read as deleted here.
+  static Set<String> _caseClashes(Iterable<String> names) {
+    List<String> levels(String name) => [
+      for (var i = 0; i < name.length; i++)
+        if (i == name.length - 1 || name[i + 1] == '/')
+          if (name[i] != '/') name.substring(0, i + 1),
+    ];
+    final spelled = <String, String>{};
+    final twice = <String>{};
+    for (final level in names.expand(levels)) {
+      final key = level.toLowerCase();
+      if (spelled.putIfAbsent(key, () => level) != level) twice.add(key);
+    }
+    if (twice.isEmpty) return const {};
+    return {
+      for (final name in names)
+        if (levels(name).any((l) => twice.contains(l.toLowerCase()))) name,
+    };
   }
 
   static FileStat _statOf(File file) {

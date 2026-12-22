@@ -15,7 +15,7 @@ class FilesApi {
   FilesApi(this._client, {this.base = '/api'});
 
   /// The files of what someone shared with this user ("Compartilhado
-  /// comigo"), [grant] being [LvSharedItem.id].
+  /// comigo"), [grant] being its id.
   FilesApi.shared(LvApiClient client, int grant)
     : this(client, base: '/api/shared/$grant');
 

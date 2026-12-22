@@ -108,6 +108,7 @@ import { computed, inject, ref } from "vue";
 import { useLayoutStore } from "@/stores/layout";
 import { sync as api } from "@/api";
 import { useI18n } from "vue-i18n";
+import { encodePath } from "@/utils/url";
 import FileList from "@/components/prompts/FileList.vue";
 import RetentionSummary from "@/components/sync/RetentionSummary.vue";
 import { useSyncStatusStore } from "@/stores/syncStatus";
@@ -120,7 +121,7 @@ const { t } = useI18n();
 // Opened with props.path (scope-relative, e.g. from "Sincronizar esta
 // pasta" in the file listing) the picker starts already inside it.
 const initialPath = (layoutStore.currentPrompt?.props?.path as string) ?? "";
-const startUrl = `/files/${initialPath ? `${initialPath.replace(/^\/+|\/+$/g, "")}/` : ""}`;
+const startUrl = `/files/${initialPath ? `${encodePath(initialPath.replace(/^\/+|\/+$/g, ""))}/` : ""}`;
 
 // Folders that already sync are left out of the picker. The snapshot is
 // TTL-bounded, so opening the dialog doesn't re-query every time.

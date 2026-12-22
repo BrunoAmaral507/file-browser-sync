@@ -123,6 +123,8 @@ export async function fetchURL(
     const error = new StatusError(
       (body.includes("folder already synced") &&
         i18n.global.t("errors.folderAlreadySynced")) ||
+        (body.includes("(synced folder)") &&
+          i18n.global.t("errors.syncedFolderMove")) ||
         body || `${res.status} ${res.statusText}`,
       res.status
     );

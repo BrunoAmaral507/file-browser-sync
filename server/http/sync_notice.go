@@ -17,36 +17,20 @@ import (
 // several success paths, and a new writing route would otherwise have to
 // remember this on its own.
 //
-// It runs after the handler, with the same *data the handler itself got —
-// which for a shared route is already the OWNER's, swapped in by
-// sharedRoute, so the folder lookup lands on the person whose folder it
-// actually is.
+// It runs after the handler, on what the handler left in d.touched: the
+// request's own path is not enough — through a share it is not the owner's,
+// and a copy or move lands somewhere else, maybe in another person's files.
 func noticingSyncWrites(syncService *fbsync.Service, fn handleFunc) handleFunc {
 	return func(w http.ResponseWriter, r *http.Request, d *data) (int, error) {
 		status, err := fn(w, r, d)
-		// Folder sizes: even a failed write may have changed something.
-		// shortcut: a move into another person's share (crossPatch) forgets
-		// the wrong place for the destination; dirSizeTTL catches it.
-		if d != nil && d.user != nil {
-			ForgetDirSize(d.diskPath(r.URL.Path))
-			if dst := r.URL.Query().Get("destination"); dst != "" {
-				ForgetDirSize(d.diskPath(dst))
+		for _, t := range d.touched {
+			// Folder sizes: even a failed write may have changed something.
+			ForgetDirSize(t.disk)
+			// Only on success: a refused write changed nothing, and a failed
+			// one is not something to go looking for.
+			if err == nil && status < http.StatusMultipleChoices {
+				syncService.NoticeLocalChange(r.Context(), t.owner, t.path)
 			}
-		}
-		// Only on success: a refused write changed nothing, and a failed
-		// one is not something to go looking for.
-		if err != nil || status >= http.StatusMultipleChoices {
-			return status, err
-		}
-		if d == nil || d.user == nil {
-			return status, err
-		}
-		syncService.NoticeLocalChange(r.Context(), d.user.ID, d.scopePath(r.URL.Path))
-		// A copy or a move (PATCH ?action=&destination=) changed a second
-		// place, usually in another folder entirely — without this the
-		// file would arrive at the devices only as a deletion.
-		if dst := r.URL.Query().Get("destination"); dst != "" {
-			syncService.NoticeLocalChange(r.Context(), d.user.ID, d.scopePath(dst))
 		}
 		return status, err
 	}

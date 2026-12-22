@@ -390,10 +390,7 @@ const drop = async (event: DragEvent) => {
   const path = el.__vue__.url;
 
   const action = (overwrite?: boolean, rename?: boolean) => {
-    const action =
-      (event as KeyboardEvent).ctrlKey || (event as KeyboardEvent).metaKey
-        ? api.copy
-        : api.move;
+    const action = event.ctrlKey || event.metaKey ? api.copy : api.move;
     action(items, overwrite, rename)
       .then(() => {
         fileStore.reload = true;

@@ -22,7 +22,6 @@ dependencies:
 
   flutter_riverpod: ^2.6.1
   go_router: ^14.6.2
-  cupertino_icons: ^1.0.8
   path_provider: ^2.1.5
   # Needs to be much newer than desktop's (^8.1.7, fine on Linux): file_picker
   # 8.x's own Android module compiles against API 34, which conflicts with

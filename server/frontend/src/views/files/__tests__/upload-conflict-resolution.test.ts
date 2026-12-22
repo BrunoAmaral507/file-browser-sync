@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import FileListing from "@/views/files/FileListing.vue";
-import UploadPrompt from "@/components/prompts/Upload.vue";
 
 const harness = vi.hoisted(() => ({
   checkConflict: vi.fn(),
@@ -232,20 +231,5 @@ describe("upload conflict resolution", () => {
       false,
       "text"
     );
-  });
-
-  it("matches the Upload prompt per-file overwrite semantics", async () => {
-    const conflicting = file("file-0.txt");
-    const nonconflicting = file("new-file.txt");
-    harness.checkConflict.mockResolvedValue([conflict(0, ["origin"])]);
-    const bindings = setup(UploadPrompt);
-
-    await bindings.uploadInput({
-      currentTarget: { files: [conflicting.file, nonconflicting.file] },
-    });
-    confirmPrompt([conflict(0, ["origin"])]);
-    await runActualHandleFiles();
-
-    expect(uploadFlags()).toEqual([true, false]);
   });
 });

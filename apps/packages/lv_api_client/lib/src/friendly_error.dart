@@ -60,6 +60,14 @@ String friendlyErrorMessage(Object error, {String? fallback}) {
             'one that is — possibly by another account. Choose another one.',
       );
     }
+    if (code == 409 && error.message.contains('(synced folder)')) {
+      return _t(
+        'Esta pasta é sincronizada, ou tem uma pasta sincronizada dentro. '
+            'Para mover ou renomear, remova antes a sincronização.',
+        'This folder is synced, or holds one that is. To move or rename it, '
+            'stop syncing it first.',
+      );
+    }
     if (code == 409) {
       return _t(
         'Já existe algo com esse nome ou caminho.',

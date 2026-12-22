@@ -111,6 +111,7 @@ import { computed, inject, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import dayjs from "dayjs";
+import url from "@/utils/url";
 import { sync as api, files as filesApi } from "@/api";
 import { filesize } from "@/utils";
 import { useLayoutStore } from "@/stores/layout";
@@ -212,7 +213,9 @@ async function loadCurrent(folderPath: string) {
   const full = `${folderPath.replace(/^\/+|\/+$/g, "")}/${onlyFile.value}`;
   const slash = full.lastIndexOf("/");
   try {
-    const dir = await filesApi.fetch(`/files/${full.slice(0, slash + 1)}`);
+    const dir = await filesApi.fetch(
+      `/files/${url.encodePath(full.slice(0, slash + 1))}`
+    );
     const item = dir.items?.find((i) => i.name === full.slice(slash + 1));
     current.value = item ? { size: item.size, modified: item.modified } : null;
   } catch {

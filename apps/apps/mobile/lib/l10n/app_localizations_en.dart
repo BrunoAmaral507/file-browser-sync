@@ -38,6 +38,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String engineCaseClash(String names) {
+    return 'Names that differ only in upper and lower case cannot sit together on the phone: $names. Rename one of them.';
+  }
+
+  @override
   String get engineStorageChanged =>
       'The phone folder is not the one that was syncing here: it may be another SD card, or it was deleted and made again. Nothing was changed. If it is the right folder, tap ⋮, Stop syncing on this phone, and choose the folder again in Other devices.';
 

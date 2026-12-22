@@ -293,9 +293,17 @@ ReconcilePlan planReconcile({
 
   for (final entry in scan.placeholders.entries) {
     final at = entry.key;
-    if (global.containsKey(at) && !recentlyGone.contains(at)) continue;
-    if (arriving.contains(at)) continue;
     final original = entry.value;
+    if (global.containsKey(at) && !recentlyGone.contains(at)) {
+      // Moved over another one ("Substituir"): on the server that would mean
+      // deleting one of the two files, so both placeholders come back.
+      if (original != null && original != at && deleted.remove(original)) {
+        plan.createPlaceholders.add(original);
+        if (!scan.realFiles.contains(at)) plan.createPlaceholders.add(at);
+      }
+      continue;
+    }
+    if (arriving.contains(at)) continue;
     if (original != null && original != at && deleted.remove(original)) {
       plan.moveOnServer[original] = at;
     } else if (state.placeholders.contains(at)) {

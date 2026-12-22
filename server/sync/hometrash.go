@@ -123,7 +123,7 @@ func (s *Service) restoreVersionOnDisk(ownerUserID uint, folderID, path string, 
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
-	if err := os.Rename(found.abs, dst); err != nil {
+	if err := moveFile(found.abs, dst); err != nil {
 		return err
 	}
 	s.audit(ownerUserID, AuditVersionRestore, folderTarget(found.folder),

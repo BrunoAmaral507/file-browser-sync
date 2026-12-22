@@ -65,9 +65,13 @@ func (s *Service) CheckFolderDisks(ctx context.Context) {
 					log.Printf("sync disk monitor: pausing %s: %v", folder.STFolderID, err)
 					continue
 				}
-				folder.Paused = true
-				folder.PausedReason = PausedReasonDiskMissing
-				if err := scoped.SaveFolder(folder); err != nil {
+				err := scoped.UpdateFolder(folder, func(f *SyncFolder) {
+					// Paused by the owner meanwhile: that is not undone later.
+					if !f.Paused {
+						f.Paused, f.PausedReason = true, PausedReasonDiskMissing
+					}
+				})
+				if err != nil {
 					log.Printf("sync disk monitor: saving %s: %v", folder.STFolderID, err)
 					continue
 				}
@@ -79,9 +83,10 @@ func (s *Service) CheckFolderDisks(ctx context.Context) {
 					log.Printf("sync disk monitor: resuming %s: %v", folder.STFolderID, err)
 					continue
 				}
-				folder.Paused = false
-				folder.PausedReason = ""
-				if err := scoped.SaveFolder(folder); err != nil {
+				err := scoped.UpdateFolder(folder, func(f *SyncFolder) {
+					f.Paused, f.PausedReason = false, ""
+				})
+				if err != nil {
 					log.Printf("sync disk monitor: saving %s: %v", folder.STFolderID, err)
 					continue
 				}

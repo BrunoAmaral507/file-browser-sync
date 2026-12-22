@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:lv_api_client/lv_api_client.dart';
@@ -164,6 +165,11 @@ class OnDemandService {
   String _serverPath(String folderPath, String rel) =>
       '/$folderPath/$rel'.replaceAll(RegExp('/+'), '/');
 
+  /// Off the interface's thread: it opens every placeholder of the folder,
+  /// every 10 s.
+  static Future<LocalScan> _scan(String root) =>
+      Isolate.run(() => scanLocal(Directory(root)));
+
   /// One pass over [folderId] (see planReconcile).
   Future<void> reconcile(String folderId) => _serial(() async {
     final state = stateOf(folderId);
@@ -180,7 +186,7 @@ class OnDemandService {
     // Rules first: a folder created or switched a moment ago must ignore
     // before anything else happens.
     await _writeRules(folderId, state);
-    final scan = scanLocal(Directory(root));
+    final scan = await _scan(root);
     final plan = planReconcile(
       state: state,
       global: global,
@@ -247,9 +253,7 @@ class OnDemandService {
     // Only what was seen on the disk: one that could not be written (a name
     // too long, a full disk) and was recorded all the same read as deleted
     // by the person 10 s later, and went from the server.
-    final written = plan.createPlaceholders.isEmpty
-        ? scan
-        : scanLocal(Directory(root));
+    final written = plan.createPlaceholders.isEmpty ? scan : await _scan(root);
     final unseen = state.placeholders.where(scan.unseen).toSet();
     state.placeholders
       ..clear()

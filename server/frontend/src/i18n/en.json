@@ -90,6 +90,7 @@
   },
   "errors": {
     "folderAlreadySynced": "This folder is already synced, or sits inside (or around) one that is — possibly by another account. Choose another one.",
+    "syncedFolderMove": "This folder is synced, or holds one that is. To move or rename it, stop syncing it first and start again in the new place.",
     "forbidden": "You don't have permission to access this.",
     "internal": "Something went wrong on the server. Try again in a moment.",
     "notFound": "This page or file doesn't exist (or isn't here anymore).",

@@ -160,6 +160,18 @@ void main() {
       expect(plan.isEmpty, isTrue);
     });
 
+    test('a placeholder moved over another one deletes neither file', () {
+      final plan = planReconcile(
+        state: OnDemandState(placeholders: {'A/x.pdf', 'B/x.pdf'}),
+        global: {'A/x.pdf': _g(1), 'B/x.pdf': _g(2)},
+        scan: LocalScan(hasMarker: true, placeholders: {'B/x.pdf': 'A/x.pdf'}),
+      );
+      expect(plan.deleteOnServer, isEmpty);
+      expect(plan.askToDelete, isEmpty);
+      expect(plan.moveOnServer, isEmpty);
+      expect(plan.createPlaceholders, {'A/x.pdf', 'B/x.pdf'});
+    });
+
     test('a file under a pinned folder never gets a placeholder', () {
       final plan = planReconcile(
         state: OnDemandState(pinned: {'Fotos'}),

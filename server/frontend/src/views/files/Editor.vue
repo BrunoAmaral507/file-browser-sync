@@ -147,7 +147,7 @@
 import { files as api } from "@/api";
 import buttons from "@/utils/buttons";
 import url from "@/utils/url";
-import ace, { Ace, version as ace_version } from "ace-builds";
+import ace, { Ace } from "ace-builds";
 import "ace-builds/src-noconflict/ext-language_tools";
 import modelist from "ace-builds/src-noconflict/ext-modelist";
 import DOMPurify from "dompurify";
@@ -179,6 +179,20 @@ import {
 } from "vue-router";
 import { useFileVersionsLink } from "@/utils/fileVersionsLink";
 import { read, copy } from "@/utils/clipboard";
+
+// Ace fetches its languages, themes and checkers when a file needs them: from
+// this server, not from a CDN that would run code in a signed-in page.
+const aceFiles = import.meta.glob<string>(
+  "/node_modules/ace-builds/src-min-noconflict/{mode,theme,ext,worker,snippets/*}*.js",
+  { query: "?url", import: "default", eager: true }
+);
+for (const [path, address] of Object.entries(aceFiles)) {
+  const [, kind, name] = /([a-z]+)[-/]([^/]+)\.js$/.exec(path)!;
+  ace.config.setModuleUrl(
+    kind === "worker" ? `ace/mode/${name}_worker` : `ace/${kind}/${name}`,
+    address
+  );
+}
 
 const $showError = inject<IToastError>("$showError")!;
 
@@ -304,11 +318,6 @@ onMounted(() => {
       }
     }
   });
-
-  ace.config.set(
-    "basePath",
-    `https://cdn.jsdelivr.net/npm/ace-builds@${ace_version}/src-min-noconflict/`
-  );
 
   if (!layoutStore.loading) {
     initEditor(fileContent);

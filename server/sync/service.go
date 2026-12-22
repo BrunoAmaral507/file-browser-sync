@@ -184,17 +184,14 @@ func (s *Service) EnsureFolderSyncSettings(ctx context.Context) error {
 	for _, w := range work {
 		group.Go(func() error {
 			folder := w.folder
-			changed := false
-			if folder.VersionsToKeep != w.policy.KeepPerFile {
-				folder.VersionsToKeep = w.policy.KeepPerFile
-				changed = true
-			}
-			if folder.MaxConflicts <= 0 {
-				folder.MaxConflicts = defaultMaxConflicts
-				changed = true
-			}
-			if changed {
-				if err := w.scoped.SaveFolder(folder); err != nil {
+			if folder.VersionsToKeep != w.policy.KeepPerFile || folder.MaxConflicts <= 0 {
+				err := w.scoped.UpdateFolder(folder, func(f *SyncFolder) {
+					f.VersionsToKeep = w.policy.KeepPerFile
+					if f.MaxConflicts <= 0 {
+						f.MaxConflicts = defaultMaxConflicts
+					}
+				})
+				if err != nil {
 					return fmt.Errorf("backfilling sync settings for folder %s: %w", folder.STFolderID, err)
 				}
 			}
@@ -328,6 +325,36 @@ func (s *Service) checkOverlap(absPath string) error {
 		have := realPath(abs)
 		if pathWithin(want, have) || pathWithin(have, want) {
 			return ErrFolderOverlap
+		}
+	}
+	return nil
+}
+
+// ErrHoldsSyncedFolder: moving the item would take a synced folder away from
+// where its devices expect it.
+var ErrHoldsSyncedFolder = errors.New("sync: holds a synced folder")
+
+// RefuseIfSynced returns ErrHoldsSyncedFolder when pathRelative (in
+// ownerUserID's files) is a synced folder, of any account, or has one inside.
+// Renamed, it would only look like a disk that went missing.
+func (s *Service) RefuseIfSynced(ownerUserID uint, pathRelative string) error {
+	if s == nil {
+		return nil
+	}
+	folders, err := s.AllFolders()
+	if err != nil || len(folders) == 0 {
+		return err
+	}
+	abs, err := s.resolveScopedPath(ownerUserID, pathRelative)
+	if err != nil {
+		return err
+	}
+	// Renaming a link moves the link, not what it points to.
+	moved := filepath.Join(realPath(filepath.Dir(abs)), filepath.Base(abs))
+	for _, f := range folders {
+		at, err := s.resolveScopedPath(f.OwnerUserID, f.PathRelative)
+		if err == nil && pathWithin(realPath(at), moved) {
+			return ErrHoldsSyncedFolder
 		}
 	}
 	return nil
@@ -628,12 +655,14 @@ func (s *Service) SetFolderPaused(ctx context.Context, ownerUserID uint, id stri
 	if err := s.st.pauseFolder(ctx, folder.STFolderID, paused); err != nil {
 		return nil, err
 	}
-	folder.Paused = paused
 	// An explicit pause/resume by the owner takes over from the disk
 	// monitor: a manual pause is never auto-resumed, and a manual resume
 	// while the disk is still missing is simply re-paused on the next pass.
-	folder.PausedReason = ""
-	if err := scoped.SaveFolder(folder); err != nil {
+	err = scoped.UpdateFolder(folder, func(f *SyncFolder) {
+		f.Paused = paused
+		f.PausedReason = ""
+	})
+	if err != nil {
 		return nil, err
 	}
 	action := AuditFolderResume
@@ -667,10 +696,12 @@ func (s *Service) SetFolderSettings(ctx context.Context, ownerUserID uint, id st
 	if err := s.st.setFolderSyncSettings(ctx, folder.STFolderID, policy, maxConflicts, ignoreDelete); err != nil {
 		return nil, err
 	}
-	folder.VersionsToKeep = versionsToKeep
-	folder.MaxConflicts = maxConflicts
-	folder.IgnoreDelete = ignoreDelete
-	if err := scoped.SaveFolder(folder); err != nil {
+	err = scoped.UpdateFolder(folder, func(f *SyncFolder) {
+		f.VersionsToKeep = versionsToKeep
+		f.MaxConflicts = maxConflicts
+		f.IgnoreDelete = ignoreDelete
+	})
+	if err != nil {
 		return nil, err
 	}
 	s.audit(ownerUserID, AuditFolderSettings, folderTarget(folder),

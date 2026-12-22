@@ -14,7 +14,6 @@ export 'src/models/file_entry.dart';
 export 'src/models/sync_models.dart';
 export 'src/server_address.dart';
 export 'src/share_notice.dart';
-export 'src/sharing_api.dart';
 export 'src/sync_api.dart';
 export 'src/sync_copy.dart';
 export 'src/sync_events_client.dart';

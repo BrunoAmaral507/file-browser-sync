@@ -1,5 +1,7 @@
 #include "single_instance.h"
 
+#include <cwchar>
+
 namespace {
 
 HANDLE g_mutex = nullptr;
@@ -24,7 +26,8 @@ std::vector<std::wstring> UnpackPaths(const wchar_t* data, size_t bytes) {
   const size_t count = bytes / sizeof(wchar_t);
   size_t i = 0;
   while (i < count && data[i] != L'\0') {
-    paths.emplace_back(&data[i]);
+    // Never past the message: another program can send one with no end.
+    paths.emplace_back(&data[i], ::wcsnlen(&data[i], count - i));
     i += paths.back().size() + 1;
   }
   return paths;

@@ -435,11 +435,13 @@ watch(tab, (value) => {
 });
 
 async function loadShares() {
-  if (!url.value) return;
+  const asked = url.value;
+  if (!asked) return;
   shares.value = null;
   creatingShare.value = false;
   try {
-    const links = await shareApi.get(url.value);
+    const links = await shareApi.get(asked);
+    if (url.value !== asked) return; // another item by now
     shares.value = (Array.isArray(links) ? links : [links]).sort((a, b) => {
       if (!a.expire) return -1;
       if (!b.expire) return 1;
@@ -505,6 +507,7 @@ async function checksum(event: Event, algo: ChecksumAlg) {
   const link = url.value ?? route.path;
   try {
     const hash = await api.checksum(link, algo);
+    if ((url.value ?? route.path) !== link) return; // another item by now
     checksums.value = { ...checksums.value, [algo]: hash };
   } catch (e) {
     if (e instanceof Error) $showError(e);

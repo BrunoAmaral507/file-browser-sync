@@ -3,6 +3,7 @@ import { baseURL, tusEndpoint, tusSettings, origin } from "@/utils/constants";
 import { useAuthStore } from "@/stores/auth";
 import { apiBase, quotaErrorFrom, removePrefix } from "@/api/utils";
 import i18n from "@/i18n";
+import { renew } from "@/utils/auth";
 
 const RETRY_BASE_DELAY = 1000;
 const RETRY_MAX_DELAY = 20000;
@@ -49,8 +50,12 @@ export async function upload(
       // server keeps the unfinished part hidden for 15 min.
       storeFingerprintForResuming: true,
       removeFingerprintOnSuccess: true,
-      headers: {
-        "X-Auth": authStore.jwt,
+      // Asked for each request: a long upload outlives the token it began with.
+      onBeforeRequest: (req) => req.setHeader("X-Auth", authStore.jwt),
+      onAfterResponse: async (_, res) => {
+        if (res.getHeader("X-Renew-Token") === "true") {
+          await renew(authStore.jwt).catch(() => {});
+        }
       },
       onShouldRetry: function (err) {
         const status = err.originalResponse

@@ -42,7 +42,8 @@ $stActual = ((& $syncthing --version) -split ' ')[1]
 if ($stActual -ne $stExpected) {
     throw "syncthing.exe diz $stActual, mas foi empacotado como $stExpected - rode scripts\build-syncthing.ps1 de novo."
 }
-$newestPatch = (Get-ChildItem (Join-Path $root 'patches\syncthing') -Filter *.patch |
+$newestPatch = (Get-ChildItem (Join-Path $root 'patches\syncthing') -File |
+    Where-Object { $_.Extension -eq '.patch' -or $_.Name -eq 'DEPS' } |
     Measure-Object LastWriteTime -Maximum).Maximum
 if ($newestPatch -and (Get-Item $stVersionFile).LastWriteTime -lt $newestPatch) {
     throw "patches/syncthing mudou depois deste syncthing.exe - rode scripts\build-syncthing.ps1 de novo."

@@ -12,7 +12,6 @@ set -euo pipefail
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="$root_dir/dist/apps"
-mobile_version="$(grep '^version:' "$root_dir/apps/apps/mobile/pubspec.yaml" | awk '{print $2}' | cut -d+ -f1)"
 
 # The version of each package comes from the package's own file name, never
 # from the pubspec: the three desktop artifacts are built on different
@@ -66,6 +65,14 @@ if [ -f "$apk" ]; then
     echo "error: that APK is not signed with the release key, so it is NOT published." >&2
     echo "       Expected SHA-256 $release_cert_sha256." >&2
     echo "       Check apps/apps/mobile/android/key.properties and build again -- a debug-signed APK cannot install over the published one." >&2
+    apk=""
+  fi
+fi
+# Its own version, for the same reason as the packages above.
+if [ -f "$apk" ]; then
+  mobile_version="$("$(dirname "$signer")/aapt2" dump badging "$apk" | sed -nE "s/^package:.* versionName='([^']+)'.*/\1/p")" || true
+  if [ -z "$mobile_version" ]; then
+    echo "error: could not read the APK's own version (aapt2, next to $signer), so it is NOT published." >&2
     apk=""
   fi
 fi

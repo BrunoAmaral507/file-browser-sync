@@ -51,6 +51,20 @@ type data struct {
 	// sent back (userPath).
 	mountPrefix     string
 	mountGrantIsDir bool
+
+	// The places the request writes to, on their owner's side: its path
+	// (withUser) and, for a copy or move, where it landed. noticingSyncWrites
+	// reports them.
+	touched []touchedPath
+}
+
+type touchedPath struct {
+	owner      uint
+	path, disk string
+}
+
+func (d *data) at(p string) touchedPath {
+	return touchedPath{owner: d.user.ID, path: d.scopePath(p), disk: d.diskPath(p)}
 }
 
 // Check implements rules.Checker.
@@ -167,6 +181,9 @@ func handle(fn handleFunc, prefix string, store *storage.Storage, server *settin
 			// Lets the clients tell this 409 from "that name already exists".
 			if errors.Is(err, fbsync.ErrFolderOverlap) || errors.Is(err, sharing.ErrNested) {
 				txt += " (folder already synced)"
+			}
+			if errors.Is(err, fbsync.ErrHoldsSyncedFolder) {
+				txt += " (synced folder)"
 			}
 			// Said in the body too, for clients that read only the body
 			// (the apps): the server's storage, not the person's quota.

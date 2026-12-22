@@ -49,6 +49,9 @@ type Storage struct {
 	// unauthenticated pairing endpoint (POST /api/sync/devices/pair) makes
 	// this reachable without any other layer of protection.
 	pairingMu sync.Mutex
+
+	// folderMu makes UpdateFolder's read-change-save one step.
+	folderMu sync.Mutex
 }
 
 // NewStorage creates a sync domain storage from a backend.
@@ -59,15 +62,16 @@ func NewStorage(back StorageBackend) *Storage {
 // ForUser returns a UserScoped handle: the only way callers outside this
 // package read or write sync data, so ownership can never be forgotten.
 func (s *Storage) ForUser(userID uint) *UserScoped {
-	return &UserScoped{userID: userID, back: s.back}
+	return &UserScoped{userID: userID, back: s.back, folderMu: &s.folderMu}
 }
 
 // UserScoped is a Storage handle bound to one owner. GetFolder/GetDevice
 // verify ownership internally and return fberrors.ErrNotExist for anything
 // belonging to someone else, rather than exposing existence.
 type UserScoped struct {
-	userID uint
-	back   StorageBackend
+	userID   uint
+	back     StorageBackend
+	folderMu *sync.Mutex
 }
 
 func (u *UserScoped) ListFolders() ([]*SyncFolder, error) {
@@ -90,7 +94,28 @@ func (u *UserScoped) SaveFolder(f *SyncFolder) error {
 	return u.back.SaveFolder(f)
 }
 
+// UpdateFolder applies change to the folder as it is stored now, and leaves
+// the result in f. f may be minutes old (a monitor waiting on a slow
+// Syncthing): saving it whole undid a pause made meanwhile, or brought back a
+// folder that had just been removed.
+func (u *UserScoped) UpdateFolder(f *SyncFolder, change func(*SyncFolder)) error {
+	u.folderMu.Lock()
+	defer u.folderMu.Unlock()
+	now, err := u.GetFolder(f.ID)
+	if err != nil {
+		return err
+	}
+	change(now)
+	if err := u.back.SaveFolder(now); err != nil {
+		return err
+	}
+	*f = *now
+	return nil
+}
+
 func (u *UserScoped) DeleteFolder(id string) error {
+	u.folderMu.Lock()
+	defer u.folderMu.Unlock()
 	if _, err := u.GetFolder(id); err != nil {
 		return err
 	}

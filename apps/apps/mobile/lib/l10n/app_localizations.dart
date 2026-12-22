@@ -140,6 +140,12 @@ abstract class AppLocalizations {
   /// **'Não foi possível ler a pasta no servidor: {error}'**
   String engineServerReadFailed(String error);
 
+  /// No description provided for @engineCaseClash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nomes que só mudam em maiúsculas e minúsculas não cabem juntos no celular: {names}. Renomeie um deles.'**
+  String engineCaseClash(String names);
+
   /// No description provided for @engineStorageChanged.
   ///
   /// In pt, this message translates to:

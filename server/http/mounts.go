@@ -223,6 +223,10 @@ func applyMount(d *data, r *http.Request) (*http.Request, int, error) {
 	d.mountPrefix = "/" + m.Name
 	d.mountGrantIsDir = m.Grant.IsDir
 	inner := pathInMount(m, rest)
+	// "New folder" is a POST to a path ending in "/".
+	if m.Grant.IsDir && strings.HasSuffix(p, "/") && !strings.HasSuffix(inner, "/") {
+		inner += "/"
+	}
 	if pathVar != "" {
 		vars := mux.Vars(r)
 		nv := make(map[string]string, len(vars))
@@ -406,6 +410,11 @@ func crossPatch(r *http.Request, d *data, src string, target *data, dst, action 
 	if !target.user.Perm.Create || (action == "rename" && (!d.user.Perm.Rename || !d.user.Perm.Delete)) {
 		return http.StatusForbidden, nil
 	}
+	if action == "rename" {
+		if err := syncService.RefuseIfSynced(d.user.ID, d.scopePath(src)); err != nil {
+			return errToStatus(err), err
+		}
+	}
 	override := r.URL.Query().Get("override") == "true"
 	if r.URL.Query().Get("rename") == "true" {
 		dst = addVersionSuffix(dst, target.user.Fs)
@@ -437,6 +446,7 @@ func crossPatch(r *http.Request, d *data, src string, target *data, dst, action 
 	archive := func(p string) error {
 		return syncService.ArchiveBeforeWrite(target.user.ID, target.scopePath(p), false)
 	}
+	d.touched = append(d.touched, target.at(dst))
 	if err := copyAcross(d.user.Fs, src, target.user.Fs, dst, d.settings.FileMode, d.settings.DirMode, archive); err != nil {
 		return errToStatus(err), err
 	}
