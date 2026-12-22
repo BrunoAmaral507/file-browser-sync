@@ -1,7 +1,9 @@
 package sync_test
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -36,9 +38,13 @@ func newArchiveTestService(t *testing.T, userScope string) (*fbsync.Service, uin
 		t.Fatalf("saving user: %v", err)
 	}
 
+	archiveTestUsers = st.Users
 	svc := fbsync.NewService(st.Sync, st.Users, userScope, false, nil)
 	return svc, user.ID, st.Sync
 }
+
+// archiveTestUsers is the last newArchiveTestService's user store.
+var archiveTestUsers users.Store
 
 func newSyncedFolder(t *testing.T, syncStorage *fbsync.Storage, userID uint, userScope, id, pathRelative string, versionsToKeep int) string {
 	t.Helper()
@@ -155,11 +161,13 @@ func TestArchiveBeforeWriteNoopOutsideSyncFolder(t *testing.T) {
 	}
 }
 
-func TestArchiveBeforeWriteNoopWhenFolderPaused(t *testing.T) {
+// Pausing stops the sync, not the web: a delete there still goes to the
+// Lixeira, and comes back from it without Syncthing.
+func TestDeleteInPausedFolderGoesToTrashAndBack(t *testing.T) {
 	userScope := t.TempDir()
 	svc, userID, syncStorage := newArchiveTestService(t, userScope)
-	absFolderRoot := newSyncedFolder(t, syncStorage, userID, userScope, "f1", "fotos", 5)
-
+	root := newSyncedFolder(t, syncStorage, userID, userScope, "f1", "fotos", 5)
+	writeFile(t, filepath.Join(root, ".stfolder"), "")
 	folder, err := syncStorage.ForUser(userID).GetFolder("f1")
 	if err != nil {
 		t.Fatalf("GetFolder: %v", err)
@@ -168,15 +176,65 @@ func TestArchiveBeforeWriteNoopWhenFolderPaused(t *testing.T) {
 	if err := syncStorage.ForUser(userID).SaveFolder(folder); err != nil {
 		t.Fatalf("SaveFolder: %v", err)
 	}
-
-	filePath := filepath.Join(absFolderRoot, "ferias.txt")
+	filePath := filepath.Join(root, "ferias.txt")
 	writeFile(t, filePath, "conteudo original")
 
-	if err := svc.ArchiveBeforeWrite(userID, "fotos/ferias.txt", false); err != nil {
-		t.Fatalf("ArchiveBeforeWrite: %v", err)
+	if err := svc.TrashBeforeDelete(userID, "fotos/ferias.txt", false); err != nil {
+		t.Fatalf("TrashBeforeDelete: %v", err)
 	}
-	if versions := listVersionFiles(t, absFolderRoot); len(versions) != 0 {
-		t.Errorf("a paused folder must not be archived into, got %v", versions)
+	items, err := svc.ListTrash(userID)
+	if err != nil || len(items) != 1 {
+		t.Fatalf("the deleted file must be in the Lixeira: %v %v", items, err)
+	}
+	if err := svc.RestoreVersion(context.Background(), userID, "f1", "ferias.txt", items[0].LatestTaken); err != nil {
+		t.Fatalf("RestoreVersion: %v", err)
+	}
+	if got := readFile(t, filePath); got != "conteudo original" {
+		t.Errorf("restored %q", got)
+	}
+}
+
+// Deleting README must not count (or drop) README.md's versions, nor may
+// "nota~final.txt" push out what was just kept of "nota.txt".
+func TestKeepLimitOnlyCountsTheSameFile(t *testing.T) {
+	userScope := t.TempDir()
+	svc, userID, syncStorage := newArchiveTestService(t, userScope)
+	root := newSyncedFolder(t, syncStorage, userID, userScope, "f1", "fotos", 5)
+	vdir := filepath.Join(root, ".stversions")
+	if err := os.MkdirAll(vdir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i <= 5; i++ {
+		writeFile(t, filepath.Join(vdir, fmt.Sprintf("README~2026010%d-000000.md", i)), "md")
+		writeFile(t, filepath.Join(vdir, fmt.Sprintf("nota~final~2026010%d-000000.txt", i)), "final")
+	}
+	for _, name := range []string{"README", "nota.txt"} {
+		writeFile(t, filepath.Join(root, name), "x")
+		if err := svc.ArchiveBeforeWrite(userID, "fotos/"+name, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := listVersionFiles(t, root); len(got) != 12 {
+		t.Errorf("want the 10 old versions and the 2 new ones, got %v", got)
+	}
+}
+
+// An admin replacing a file inside someone's synced folder reaches that
+// person's devices, so it must keep a version there like their own write.
+func TestArchiveInAnotherAccountsSyncedFolder(t *testing.T) {
+	root := t.TempDir()
+	svc, adminID, syncStorage := newArchiveTestService(t, root)
+	ana := &users.User{Username: "ana", Password: "pw", Scope: "/ana"}
+	if err := archiveTestUsers.Save(ana); err != nil {
+		t.Fatal(err)
+	}
+	folderRoot := newSyncedFolder(t, syncStorage, ana.ID, filepath.Join(root, "ana"), "f1", "docs", 5)
+	writeFile(t, filepath.Join(folderRoot, "a.txt"), "de ana")
+	if err := svc.ArchiveBeforeWrite(adminID, "/ana/docs/a.txt", false); err != nil {
+		t.Fatal(err)
+	}
+	if got := listVersionFiles(t, folderRoot); len(got) != 1 {
+		t.Errorf("no version kept in the owner's folder: %v", got)
 	}
 }
 

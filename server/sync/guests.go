@@ -220,6 +220,6 @@ func (a *stAPI) setFolderDevices(ctx context.Context, stFolderID string, want, k
 	if !changed {
 		return false, nil
 	}
-	folder.Devices = devices
-	return true, a.do(ctx, http.MethodPut, "/rest/config/folders/"+stFolderID, folder)
+	// PATCH, never PUT: see shareFolderWithDevice.
+	return true, a.do(ctx, http.MethodPatch, "/rest/config/folders/"+stFolderID, map[string]any{"devices": devices})
 }

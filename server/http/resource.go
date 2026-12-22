@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"log"
 	"net/http"
 	"net/url"
@@ -185,6 +184,9 @@ func resourcePostHandler(fileCache FileCache, syncService *fbsync.Service) handl
 			ReadHeader: d.server.TypeDetectionByHeader,
 			Checker:    d,
 		})
+		if lengthRequired(r, d) {
+			return http.StatusLengthRequired, nil
+		}
 		// Net new bytes this write adds: an overwrite frees the replaced
 		// file's own size first, so re-saving a same-size file at quota
 		// doesn't get rejected for space it already occupies.
@@ -192,6 +194,10 @@ func resourcePostHandler(fileCache FileCache, syncService *fbsync.Service) handl
 		keepsVersion := false
 		replacing := err == nil
 		if replacing {
+			// A file never takes a folder's place.
+			if file.IsDir {
+				return http.StatusConflict, nil
+			}
 			if r.URL.Query().Get("override") != "true" {
 				return http.StatusConflict, nil
 			}
@@ -223,19 +229,8 @@ func resourcePostHandler(fileCache FileCache, syncService *fbsync.Service) handl
 		}
 		defer releaseQuota()
 
-		// Only now: archiving MOVES the file being replaced into
-		// .stversions, so doing it before the quota check left a refused
-		// upload with the original gone and nothing in its place — and,
-		// inside a synced folder, that deletion reaching every device.
-		// Same order as resourcePutHandler.
-		if replacing {
-			if err = syncService.ArchiveBeforeWrite(d.user.ID, d.scopePath(r.URL.Path), false); err != nil {
-				return errToStatus(err), err
-			}
-		}
-
 		err = d.RunHook(func() error {
-			info, writeErr := writeFile(d.user.Fs, r.URL.Path, r.Body, d.settings.FileMode, d.settings.DirMode)
+			info, writeErr := writeFile(d, syncService, r.URL.Path, r.Body)
 			if writeErr != nil {
 				return writeErr
 			}
@@ -245,14 +240,16 @@ func resourcePostHandler(fileCache FileCache, syncService *fbsync.Service) handl
 			return nil
 		}, "upload", r.URL.Path, "", d.user)
 
-		if err != nil {
-			_ = d.user.Fs.RemoveAll(r.URL.Path)
-		} else {
-			quota.Invalidate(d.user.ID)
-		}
+		quota.Invalidate(d.user.ID)
 
 		return errToStatus(err), err
 	})
+}
+
+// lengthRequired: without a length a write cannot be checked against the
+// quota before it starts.
+func lengthRequired(r *http.Request, d *data) bool {
+	return r.ContentLength < 0 && d.user.QuotaBytes > 0
 }
 
 func resourcePutHandler(syncService *fbsync.Service) handleFunc {
@@ -277,6 +274,12 @@ func resourcePutHandler(syncService *fbsync.Service) handleFunc {
 		if err != nil {
 			return errToStatus(err), err
 		}
+		if existingFile.IsDir {
+			return http.StatusConflict, nil
+		}
+		if lengthRequired(r, d) {
+			return http.StatusLengthRequired, nil
+		}
 
 		// Net new bytes: an overwrite frees the replaced file's own size
 		// first — unless that content is kept as an old version counted in
@@ -295,12 +298,8 @@ func resourcePutHandler(syncService *fbsync.Service) handleFunc {
 		}
 		defer releaseQuota()
 
-		if err = syncService.ArchiveBeforeWrite(d.user.ID, d.scopePath(r.URL.Path), false); err != nil {
-			return errToStatus(err), err
-		}
-
 		err = d.RunHook(func() error {
-			info, writeErr := writeFile(d.user.Fs, r.URL.Path, r.Body, d.settings.FileMode, d.settings.DirMode)
+			info, writeErr := writeFile(d, syncService, r.URL.Path, r.Body)
 			if writeErr != nil {
 				return writeErr
 			}
@@ -378,20 +377,6 @@ func resourcePatchHandler(fileCache FileCache, syncService *fbsync.Service) hand
 			if override && !d.user.Perm.Modify {
 				return http.StatusForbidden, nil
 			}
-
-			// Whatever dst already holds becomes an old version first —
-			// including, when a directory is merged into an existing one,
-			// each file inside it that the merge replaces.
-			//
-			// "copy" archives inside patchAction instead, after its quota
-			// check: archiving MOVES the destination into .stversions, so
-			// doing it here left a copy refused for lack of room with the
-			// destination gone. A rename needs no room, so it stays here.
-			if override && dstInfo != nil && action != "copy" {
-				if err = archiveReplaced(d, syncService, src, dst); err != nil {
-					return errToStatus(err), err
-				}
-			}
 		}
 
 		if err = checkDescendants(d, src, dst); err != nil {
@@ -462,7 +447,13 @@ func archiveReplaced(d *data, syncService *fbsync.Service, src, dst string) erro
 // delete then recurse through the whole subtree, so a rule denying a descendant
 // of an allowed directory would be bypassed by operating on the parent instead.
 func checkDescendants(d *data, src, dst string) error {
-	if len(d.settings.Rules) == 0 && len(d.user.Rules) == 0 {
+	return checkDescendantsAcross(d, src, d, dst)
+}
+
+// checkDescendantsAcross is checkDescendants when dst is on another side
+// (target, see crossPatch), under that side's rules.
+func checkDescendantsAcross(d *data, src string, target *data, dst string) error {
+	if len(d.settings.Rules) == 0 && len(d.user.Rules) == 0 && len(target.user.Rules) == 0 {
 		return nil
 	}
 
@@ -484,7 +475,7 @@ func checkDescendants(d *data, src, dst string) error {
 			return err
 		}
 
-		if !d.CheckRules(filepath.Join(dst, rel)) {
+		if !target.CheckRules(filepath.Join(dst, rel)) {
 			return fberrors.ErrPermissionDenied
 		}
 
@@ -524,37 +515,76 @@ func addVersionSuffix(source string, afs afero.Fs) string {
 	return source
 }
 
-func writeFile(afs afero.Fs, dst string, in io.Reader, fileMode, dirMode fs.FileMode) (os.FileInfo, error) {
-	dir, _ := path.Split(dst)
-	err := afs.MkdirAll(dir, dirMode)
+// writeFile puts in at dst: the bytes go to a hidden temp file (never listed
+// or synced, see uploadTempPath) and only once they are all here does the
+// file being replaced become an old version and the new one take its name. A
+// connection lost halfway leaves the original untouched.
+func writeFile(d *data, syncService *fbsync.Service, dst string, in io.Reader) (os.FileInfo, error) {
+	afs := d.user.Fs
+	if err := afs.MkdirAll(path.Dir(dst), d.settings.DirMode); err != nil {
+		return nil, err
+	}
+
+	// Through a symlink the file it points to is written, as always: renaming
+	// over it would put a separate file in the link's place.
+	if l, ok := afs.(afero.Lstater); ok {
+		if fi, _, err := l.LstatIfPossible(dst); err == nil && fi.Mode()&os.ModeSymlink != 0 {
+			return writeThrough(d, syncService, dst, in)
+		}
+	}
+
+	mode := d.settings.FileMode
+	existing, statErr := afs.Stat(dst)
+	if statErr == nil {
+		mode = existing.Mode().Perm()
+	}
+	// Its own name each time: a tus upload to dst may be using the plain one.
+	tmp := uploadTempPath(fmt.Sprintf("%s.%x", dst, time.Now().UnixNano()))
+	file, err := afs.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = afs.Remove(tmp) }() // gone already when all went well
+
+	_, err = io.Copy(file, in)
+	if err == nil {
+		// Ensure all data is written to storage before anything is replaced.
+		err = file.Sync()
+	}
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
 	if err != nil {
 		return nil, err
 	}
 
-	file, err := afs.OpenFile(dst, os.O_RDWR|os.O_CREATE|os.O_TRUNC, fileMode)
+	if statErr == nil {
+		if err := syncService.ArchiveBeforeWrite(d.user.ID, d.scopePath(dst), false); err != nil {
+			return nil, err
+		}
+	}
+	if err := afs.Rename(tmp, dst); err != nil {
+		return nil, err
+	}
+	return afs.Stat(dst)
+}
+
+func writeThrough(d *data, syncService *fbsync.Service, dst string, in io.Reader) (os.FileInfo, error) {
+	if err := syncService.ArchiveBeforeWrite(d.user.ID, d.scopePath(dst), false); err != nil {
+		return nil, err
+	}
+	file, err := d.user.Fs.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, d.settings.FileMode)
 	if err != nil {
 		return nil, err
 	}
 	defer file.Close()
-
-	_, err = io.Copy(file, in)
-	if err != nil {
+	if _, err := io.Copy(file, in); err != nil {
 		return nil, err
 	}
-
-	// Sync the file to ensure all data is written to storage.
-	// to prevent file corruption.
 	if err := file.Sync(); err != nil {
 		return nil, err
 	}
-
-	// Gets the info about the file.
-	info, err := file.Stat()
-	if err != nil {
-		return nil, err
-	}
-
-	return info, nil
+	return file.Stat()
 }
 
 func delThumbs(ctx context.Context, fileCache FileCache, file *files.FileInfo) error {
@@ -621,6 +651,16 @@ func patchAction(ctx context.Context, action, src, dst string, d *data, fileCach
 		err = delThumbs(ctx, fileCache, file)
 		if err != nil {
 			return err
+		}
+
+		// What is being replaced becomes an old version, only now that the
+		// move is known to be allowed and its source to exist. Not when dst
+		// IS src (a change of case on a case-insensitive disk).
+		srcInfo, _ := d.user.Fs.Stat(src)
+		if dstInfo, statErr := d.user.Fs.Stat(dst); statErr == nil && !os.SameFile(srcInfo, dstInfo) {
+			if err := archiveReplaced(d, syncService, src, dst); err != nil {
+				return err
+			}
 		}
 
 		if err := fileutils.MoveFile(d.user.Fs, src, dst, d.settings.FileMode, d.settings.DirMode); err != nil {

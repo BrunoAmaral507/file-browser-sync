@@ -298,7 +298,8 @@ func (allowAll) Check(string) bool { return true }
 // copyAcross copies src (in from) to dst (in to), folders recursively —
 // moving between the person's own files and a share (two different file
 // systems; MoveFile and Copy only work inside one).
-func copyAcross(from afero.Fs, src string, to afero.Fs, dst string, fileMode, dirMode os.FileMode) error {
+// beforeReplace gets each existing file about to be overwritten.
+func copyAcross(from afero.Fs, src string, to afero.Fs, dst string, fileMode, dirMode os.FileMode, beforeReplace func(string) error) error {
 	return afero.Walk(from, src, func(p string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
@@ -314,6 +315,11 @@ func copyAcross(from afero.Fs, src string, to afero.Fs, dst string, fileMode, di
 		defer in.Close()
 		if err := to.MkdirAll(gopath.Dir(target), dirMode); err != nil {
 			return err
+		}
+		if existing, statErr := to.Stat(target); statErr == nil && !existing.IsDir() {
+			if err := beforeReplace(target); err != nil {
+				return err
+			}
 		}
 		out, err := to.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, fileMode)
 		if err != nil {
@@ -371,17 +377,18 @@ func crossPatch(r *http.Request, d *data, src string, target *data, dst, action 
 		return http.StatusForbidden, nil
 	}
 	override := r.URL.Query().Get("override") == "true"
-	replacing := false
 	if r.URL.Query().Get("rename") == "true" {
 		dst = addVersionSuffix(dst, target.user.Fs)
-	} else if dstInfo, err := target.user.Fs.Stat(dst); err == nil {
+	} else if _, err := target.user.Fs.Stat(dst); err == nil {
 		if !override {
 			return http.StatusConflict, nil
 		}
 		if !target.user.Perm.Modify {
 			return http.StatusForbidden, nil
 		}
-		replacing = !dstInfo.IsDir()
+	}
+	if err := checkDescendantsAcross(d, src, target, dst); err != nil {
+		return errToStatus(err), err
 	}
 	var size int64
 	_ = afero.Walk(d.user.Fs, src, func(_ string, info os.FileInfo, err error) error {
@@ -395,15 +402,12 @@ func crossPatch(r *http.Request, d *data, src string, target *data, dst, action 
 		return errToStatus(err), err
 	}
 	defer release()
-	// Only after the quota check: archiving MOVES the destination into
-	// .stversions, so doing it first left a refused copy with the
-	// destination gone and nothing in its place.
-	if replacing {
-		if err := syncService.ArchiveBeforeWrite(target.user.ID, target.scopePath(dst), false); err != nil {
-			return errToStatus(err), err
-		}
+	// Every file replaced becomes an old version first, one by one: a folder
+	// merged into an existing one replaces what is inside it.
+	archive := func(p string) error {
+		return syncService.ArchiveBeforeWrite(target.user.ID, target.scopePath(p), false)
 	}
-	if err := copyAcross(d.user.Fs, src, target.user.Fs, dst, d.settings.FileMode, d.settings.DirMode); err != nil {
+	if err := copyAcross(d.user.Fs, src, target.user.Fs, dst, d.settings.FileMode, d.settings.DirMode, archive); err != nil {
 		return errToStatus(err), err
 	}
 	quota.Invalidate(target.user.ID)

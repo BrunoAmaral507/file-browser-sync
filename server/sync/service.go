@@ -381,6 +381,10 @@ func (s *Service) ListFolders(ownerUserID uint) ([]*SyncFolder, error) {
 // folder's root. Returns (nil, "", nil) when pathRelative falls outside every
 // registered folder, the common case for most writes. When folders are
 // nested, the innermost (longest matching prefix) folder wins.
+//
+// The folder may be another account's (SyncFolder.OwnerUserID): an admin's
+// scope contains everyone's files, and what they replace there reaches that
+// person's devices all the same.
 func (s *Service) ResolveSyncedPath(ownerUserID uint, pathRelative string) (*SyncFolder, string, error) {
 	folders, err := s.ListFolders(ownerUserID)
 	if err != nil {
@@ -402,11 +406,48 @@ func (s *Service) ResolveSyncedPath(ownerUserID uint, pathRelative string) (*Syn
 		}
 	}
 	if best == nil {
-		return nil, "", nil
+		return s.resolveOthersSyncedPath(ownerUserID, pathRelative)
 	}
 
 	rel := strings.TrimPrefix(strings.TrimPrefix(clean, bestPrefix), "/")
 	return best, rel, nil
+}
+
+// resolveOthersSyncedPath is ResolveSyncedPath against the folders of the
+// other accounts, compared by real path on disk like checkOverlap.
+func (s *Service) resolveOthersSyncedPath(userID uint, pathRelative string) (*SyncFolder, string, error) {
+	folders, err := s.AllFolders()
+	if err != nil {
+		return nil, "", err
+	}
+	var abs string
+	for _, f := range folders {
+		if f.OwnerUserID == userID {
+			continue
+		}
+		if abs == "" {
+			if abs, err = s.resolveScopedPath(userID, pathRelative); err != nil {
+				return nil, "", err
+			}
+			// The parent's real path: the item itself may be a symlink.
+			abs = filepath.Join(realPath(filepath.Dir(abs)), filepath.Base(abs))
+		}
+		root, err := s.resolveScopedPath(f.OwnerUserID, f.PathRelative)
+		if err != nil {
+			continue // a broken record must not block everyone else
+		}
+		if root = realPath(root); pathWithin(abs, root) {
+			rel, err := filepath.Rel(root, abs)
+			if err != nil {
+				return nil, "", err
+			}
+			if rel == "." {
+				rel = ""
+			}
+			return f, filepath.ToSlash(rel), nil
+		}
+	}
+	return nil, "", nil
 }
 
 func (s *Service) GetFolder(ownerUserID uint, id string) (*SyncFolder, error) {
@@ -1169,11 +1210,14 @@ func sortVersionsNewestFirst(vs []FileVersion) {
 func (s *Service) RestoreVersion(ctx context.Context, ownerUserID uint, folderID, path string, versionTime time.Time) error {
 	if folderID == HomeFolderID {
 		// Outside any synced folder: no Syncthing to ask (hometrash.go).
-		return s.restoreHomeVersion(ownerUserID, path, versionTime)
+		return s.restoreVersionOnDisk(ownerUserID, folderID, path, versionTime)
 	}
 	folder, err := s.GetFolder(ownerUserID, folderID)
 	if err != nil {
 		return err
+	}
+	if folder.Paused {
+		return s.restoreVersionOnDisk(ownerUserID, folderID, path, versionTime)
 	}
 	if err := s.st.restoreVersion(ctx, folder.STFolderID, path, versionTime); err != nil {
 		return err

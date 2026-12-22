@@ -83,11 +83,14 @@ func deviceID(t *testing.T, e *syncthingmgr.Engine) string {
 // sidecar (not through our Service/API) — the ground truth for asserting
 // that Service.CreateFolder actually registered what it claims to.
 type stFolderConfig struct {
-	ID      string `json:"id"`
-	Label   string `json:"label"`
-	Path    string `json:"path"`
-	Type    string `json:"type"`
-	Paused  bool   `json:"paused"`
+	ID     string `json:"id"`
+	Label  string `json:"label"`
+	Path   string `json:"path"`
+	Type   string `json:"type"`
+	Paused bool   `json:"paused"`
+
+	MaxIncomingBytes int64 `json:"maxIncomingBytes"`
+
 	Devices []struct {
 		DeviceID string `json:"deviceID"`
 	} `json:"devices"`
@@ -849,6 +852,45 @@ func TestPairDeviceRegistersDeviceAndSharesExistingFolders(t *testing.T) {
 	if _, err := svc.PairDevice(ctx, token.Code, realDeviceID, "Retry", "linux"); err == nil {
 		t.Error("VULNERABLE: pairing code was accepted a second time")
 	}
+}
+
+// Pairing a device (or a change in who a folder is shared with) must only
+// touch the device list: it used to resume a paused folder and drop its quota
+// budget, with our own record still saying "paused".
+func TestSharingAFolderKeepsItPausedAndItsBudget(t *testing.T) {
+	engine := newRunningEngine(t)
+	svc, userID := newTestService(t, engine, t.TempDir())
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	folder, err := svc.CreateFolder(ctx, userID, "Shared", "shared", fbsync.ModeBidirectional, 0, 0, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if folder, err = svc.SetFolderPaused(ctx, userID, folder.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	stCall(t, engine, http.MethodPatch, "/rest/config/folders/"+folder.STFolderID, map[string]int64{"maxIncomingBytes": 1234})
+	check := func(after string, devices int) {
+		t.Helper()
+		cfg, _ := getSTFolder(t, engine, folder.STFolderID)
+		if cfg == nil || !cfg.Paused || cfg.MaxIncomingBytes != 1234 || len(cfg.Devices) != devices {
+			t.Fatalf("after %s: %+v", after, cfg)
+		}
+	}
+	token, err := svc.IssuePairingCode(userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, err := svc.PairDevice(ctx, token.Code, deviceID(t, newRunningEngine(t)), "Laptop", "linux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("pairing", 2)
+	// The device stops being anyone's allowed one: taken out by reconcile.
+	if err := svc.SetFolderGuests(ctx, folder, nil, fbsync.DeviceMap{99: {link.STDeviceID}}); err != nil {
+		t.Fatal(err)
+	}
+	check("removing a guest", 1)
 }
 
 // Regression: shareFolderWithDevice read a folder's Syncthing config,

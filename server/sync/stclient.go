@@ -57,9 +57,9 @@ const staleSummaryMaxAge = 15 * time.Minute
 
 // lockFolder returns the mutex for one Syncthing folder ID, creating it on
 // first use. shareFolderWithDevice reads a folder's config, appends a
-// device, and PUTs the whole thing back — two calls racing for the SAME
+// device, and writes the list back — two calls racing for the SAME
 // folder (e.g. two devices paired for the same owner in quick succession)
-// can otherwise lose one device's share: the second PUT overwrites the
+// can otherwise lose one device's share: the second write overwrites the
 // first with a Devices list that never saw it. Locking is per-folder (not
 // one global mutex) so sharing N different folders — the common case,
 // PairDevice does exactly this across all of an owner's folders — stays
@@ -301,8 +301,17 @@ func (a *stAPI) neededFiles(ctx context.Context, stFolderID string) ([]stNeedFil
 	}
 }
 
+// patchFolder changes only the given fields of a folder. Serialized per
+// folder: Syncthing's own PATCH is a read followed by a write.
+func (a *stAPI) patchFolder(ctx context.Context, stFolderID string, body any) error {
+	mu := a.lockFolder(stFolderID)
+	mu.Lock()
+	defer mu.Unlock()
+	return a.do(ctx, http.MethodPatch, "/rest/config/folders/"+stFolderID, body)
+}
+
 func (a *stAPI) pauseFolder(ctx context.Context, stFolderID string, paused bool) error {
-	return a.do(ctx, http.MethodPatch, "/rest/config/folders/"+stFolderID, map[string]bool{"paused": paused})
+	return a.patchFolder(ctx, stFolderID, map[string]bool{"paused": paused})
 }
 
 // setFolderIncomingQuota tells Syncthing how many more bytes this folder
@@ -311,7 +320,7 @@ func (a *stAPI) pauseFolder(ctx context.Context, stFolderID string, paused bool)
 // and silently resets every field the body does not carry
 // (third_party/syncthing/lib/api/confighandler.go).
 func (a *stAPI) setFolderIncomingQuota(ctx context.Context, stFolderID string, budget int64) error {
-	return a.do(ctx, http.MethodPatch, "/rest/config/folders/"+stFolderID, map[string]int64{"maxIncomingBytes": budget})
+	return a.patchFolder(ctx, stFolderID, map[string]int64{"maxIncomingBytes": budget})
 }
 
 // rescanFolder asks Syncthing to scan a folder now (POST /rest/db/scan). A
@@ -344,7 +353,7 @@ type stFolderSyncSettings struct {
 }
 
 func (a *stAPI) setFolderSyncSettings(ctx context.Context, stFolderID string, policy retention.Policy, maxConflicts int, ignoreDelete bool) error {
-	return a.do(ctx, http.MethodPatch, "/rest/config/folders/"+stFolderID, stFolderSyncSettings{
+	return a.patchFolder(ctx, stFolderID, stFolderSyncSettings{
 		Versioning:      versioningFor(policy),
 		MaxConflicts:    maxConflicts,
 		IgnoreDelete:    ignoreDelete,
@@ -366,7 +375,8 @@ func (a *stAPI) removeDevice(ctx context.Context, deviceID string) error {
 // shareFolderWithDevice adds a device to an already-registered folder's
 // device list (PATCH replaces only the fields present in the body, but
 // Devices is a whole-slice field in Syncthing's config, so this reads the
-// current list first to append rather than clobber it).
+// current list first to append rather than clobber it). Never PUT: it resets
+// what stFolder does not carry, such as paused and maxIncomingBytes.
 func (a *stAPI) shareFolderWithDevice(ctx context.Context, stFolderID, deviceID string) error {
 	mu := a.lockFolder(stFolderID)
 	mu.Lock()
@@ -399,7 +409,7 @@ func (a *stAPI) shareFolderWithDevice(ctx context.Context, stFolderID, deviceID 
 	}
 	folder.Devices = append(folder.Devices, stFolderDevice{DeviceID: deviceID})
 
-	return a.do(ctx, http.MethodPut, "/rest/config/folders/"+stFolderID, folder)
+	return a.do(ctx, http.MethodPatch, "/rest/config/folders/"+stFolderID, map[string]any{"devices": folder.Devices})
 }
 
 // listVersions returns every retained old version Syncthing's versioner is

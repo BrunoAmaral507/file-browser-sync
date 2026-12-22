@@ -86,11 +86,13 @@ func homeFolder(ownerUserID uint) *SyncFolder {
 	return &SyncFolder{ID: HomeFolderID, OwnerUserID: ownerUserID, Label: homeFolderLabel}
 }
 
-// restoreHomeVersion puts back the version of path (relative to the scope
-// root) taken at versionTime. Whatever is at path now is archived first, so
+// restoreVersionOnDisk puts back the version of path (relative to folderID's
+// root) taken at versionTime without Syncthing: for what was deleted outside
+// any synced folder (HomeFolderID) and for a paused folder, which Syncthing
+// does not serve. Whatever is at path now is archived first, so
 // a restore never loses anything — the same promise Syncthing's restore
 // makes for synced folders.
-func (s *Service) restoreHomeVersion(ownerUserID uint, path string, versionTime time.Time) error {
+func (s *Service) restoreVersionOnDisk(ownerUserID uint, folderID, path string, versionTime time.Time) error {
 	s.pruneMu.Lock()
 	defer s.pruneMu.Unlock()
 
@@ -101,7 +103,7 @@ func (s *Service) restoreHomeVersion(ownerUserID uint, path string, versionTime 
 	want := versionTime.In(time.Local).Format(versionTimeFormat)
 	var found *versionFile
 	for i, v := range all {
-		if v.folder.ID == HomeFolderID && v.versionOf == path && v.taken.Format(versionTimeFormat) == want {
+		if v.folder.ID == folderID && v.versionOf == path && v.taken.Format(versionTimeFormat) == want {
 			found = &all[i]
 			break
 		}
@@ -110,9 +112,11 @@ func (s *Service) restoreHomeVersion(ownerUserID uint, path string, versionTime 
 		return fberrors.ErrNotExist
 	}
 
-	root := roots[HomeFolderID]
+	root := roots[folderID]
 	policy := s.EffectivePolicy(ownerUserID)
-	if err := archiveOneFile(root, filepath.FromSlash(path), policy.KeepPerFile); err != nil {
+	// +1: the version being restored is still among them and must not be the
+	// one dropped; it leaves right after.
+	if err := archiveOneFile(root, filepath.FromSlash(path), policy.KeepPerFile+1); err != nil {
 		return fmt.Errorf("%w: %v", ErrArchiveFailed, err)
 	}
 	dst := filepath.Join(root, filepath.FromSlash(path))
@@ -122,7 +126,7 @@ func (s *Service) restoreHomeVersion(ownerUserID uint, path string, versionTime 
 	if err := os.Rename(found.abs, dst); err != nil {
 		return err
 	}
-	s.audit(ownerUserID, AuditVersionRestore, homeFolderLabel,
+	s.audit(ownerUserID, AuditVersionRestore, folderTarget(found.folder),
 		path+" @ "+versionTime.UTC().Format(time.RFC3339))
 	return nil
 }

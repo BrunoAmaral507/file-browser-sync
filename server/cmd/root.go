@@ -235,78 +235,67 @@ user created with the credentials from options "username" and "password".`,
 			startErr := engine.Start(startCtx)
 			cancelStart()
 			if startErr != nil {
-				// A sidecar that fails to start should not take the whole
-				// file-management server down with it — sync becomes
-				// unavailable (every /api/sync handler reports 503) instead.
-				log.Printf("WARNING: could not start Syncthing sidecar, file sync will be unavailable: %v", startErr)
-			} else {
-				defer func() { _ = engine.Stop() }()
-				syncService = fbsync.NewService(st.Storage.Sync, st.Storage.Users, server.Root, server.FollowExternalSymlinks, engine)
-
-				// Retention of old versions (and the Lixeira among them):
-				// the admin's instance default, read fresh each time so a
-				// saved change applies at once; whether versions count in
-				// the quota; and the hourly pruner — see versionprune.go.
-				syncService.SetRetentionDefault(func() *retention.Policy {
-					current, err := st.Storage.Settings.Get()
-					if err != nil {
-						return nil
-					}
-					return current.VersionRetention
-				})
-				quota.ExcludeVersionsFor = func(userID uint) bool {
-					return !syncService.EffectivePolicy(userID).CountsTowardQuota
-				}
-				go syncService.RunVersionPruner(context.Background(), fbsync.VersionPruneInterval)
-				// A held folder (quota full) still gets its devices'
-				// deletions applied — see sync/quotamonitor.go.
-				go syncService.RunQuotaHold(context.Background(), fbsync.QuotaHoldInterval)
-				// Folder sizes in the listing forget what Syncthing changed.
-				go syncService.WatchContentChanges(context.Background(), fbhttp.ForgetDirSize)
-
-				// Catches up folders created before VersionsToKeep/
-				// MaxConflicts/IgnoreDelete existed — see
-				// Service.EnsureFolderSyncSettings. Backgrounded and only
-				// logged on failure: it must not delay the server answering
-				// requests, and a transient failure here just means it
-				// retries on the next restart.
-				go func() {
-					ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-					defer cancel()
-					if err := syncService.EnsureFolderSyncSettings(ctx); err != nil {
-						log.Printf("WARNING: could not apply default sync settings to existing folders: %v", err)
-					}
-				}()
-
-				// The sidecar's own network: which port it listens on, and
-				// whether it is allowed to use Syncthing's public discovery
-				// and relay servers at all — see
-				// Service.EnsureEngineOptions. Same treatment as the pass
-				// above: backgrounded, and a failure only logged, since the
-				// previous configuration keeps syncing either way.
-				engineOpts := fbsync.EngineOptions{
-					ListenPort:       v.GetInt("syncPort"),
-					UsePublicServers: v.GetBool("syncPublicServers"),
-				}
-				go func() {
-					ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-					defer cancel()
-					if err := syncService.EnsureEngineOptions(ctx, engineOpts); err != nil {
-						log.Printf("WARNING: could not apply sync engine options: %v", err)
-					}
-				}()
-
-				// Pauses a folder whose .stfolder marker vanished (external
-				// disk unmounted) and resumes it once the marker is back —
-				// see Service.RunDiskMonitor. Runs for the process lifetime.
-				go syncService.RunDiskMonitor(context.Background(), fbsync.DiskMonitorInterval)
-
-				// Folders shared with people reach their devices: on every
-				// change (Kick) and each minute as a safety net.
-				sharingMgr := sharing.New(st.Storage, syncService)
-				fbhttp.SetSharing(sharingMgr)
-				go sharingMgr.Run(context.Background(), time.Minute)
+				// The service exists all the same: the engine keeps retrying
+				// on its own, and a sidecar that comes up late syncs like any
+				// other. Without the service, a delete on the web would skip
+				// the Lixeira and nothing would watch the disks.
+				log.Printf("WARNING: Syncthing sidecar is not up yet, file sync unavailable until it is: %v", startErr)
 			}
+			defer func() { _ = engine.Stop() }()
+			syncService = fbsync.NewService(st.Storage.Sync, st.Storage.Users, server.Root, server.FollowExternalSymlinks, engine)
+
+			// Retention of old versions (and the Lixeira among them):
+			// the admin's instance default, read fresh each time so a
+			// saved change applies at once; whether versions count in
+			// the quota; and the hourly pruner — see versionprune.go.
+			syncService.SetRetentionDefault(func() *retention.Policy {
+				current, err := st.Storage.Settings.Get()
+				if err != nil {
+					return nil
+				}
+				return current.VersionRetention
+			})
+			quota.ExcludeVersionsFor = func(userID uint) bool {
+				return !syncService.EffectivePolicy(userID).CountsTowardQuota
+			}
+			go syncService.RunVersionPruner(context.Background(), fbsync.VersionPruneInterval)
+			// A held folder (quota full) still gets its devices'
+			// deletions applied — see sync/quotamonitor.go.
+			go syncService.RunQuotaHold(context.Background(), fbsync.QuotaHoldInterval)
+			// Folder sizes in the listing forget what Syncthing changed.
+			go syncService.WatchContentChanges(context.Background(), fbhttp.ForgetDirSize)
+
+			// Catches up folders created before VersionsToKeep/
+			// MaxConflicts/IgnoreDelete existed — see
+			// Service.EnsureFolderSyncSettings. Backgrounded and only
+			// logged on failure: it must not delay the server answering
+			// requests.
+			go retrySync("default sync settings of existing folders", syncService.EnsureFolderSyncSettings)
+
+			// The sidecar's own network: which port it listens on, and
+			// whether it is allowed to use Syncthing's public discovery
+			// and relay servers at all — see
+			// Service.EnsureEngineOptions. Same treatment as the pass
+			// above: backgrounded, and a failure only logged, since the
+			// previous configuration keeps syncing either way.
+			engineOpts := fbsync.EngineOptions{
+				ListenPort:       v.GetInt("syncPort"),
+				UsePublicServers: v.GetBool("syncPublicServers"),
+			}
+			go retrySync("sync engine options", func(ctx context.Context) error {
+				return syncService.EnsureEngineOptions(ctx, engineOpts)
+			})
+
+			// Pauses a folder whose .stfolder marker vanished (external
+			// disk unmounted) and resumes it once the marker is back —
+			// see Service.RunDiskMonitor. Runs for the process lifetime.
+			go syncService.RunDiskMonitor(context.Background(), fbsync.DiskMonitorInterval)
+
+			// Folders shared with people reach their devices: on every
+			// change (Kick) and each minute as a safety net.
+			sharingMgr := sharing.New(st.Storage, syncService)
+			fbhttp.SetSharing(sharingMgr)
+			go sharingMgr.Run(context.Background(), time.Minute)
 		}
 
 		// What the server can't rebuild: the database, the Syncthing
@@ -644,4 +633,19 @@ func quickSetup(v *viper.Viper, s *storage.Storage) error {
 	user.Perm.Admin = true
 
 	return s.Users.Save(user)
+}
+
+// retrySync runs one of the sync engine's startup passes, again each minute
+// while it fails: the engine may still be coming up.
+func retrySync(what string, pass func(context.Context) error) {
+	for {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := pass(ctx)
+		cancel()
+		if err == nil {
+			return
+		}
+		log.Printf("WARNING: could not apply %s, trying again in a minute: %v", what, err)
+		time.Sleep(time.Minute)
+	}
 }

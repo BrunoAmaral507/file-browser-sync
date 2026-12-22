@@ -39,9 +39,9 @@ var ErrArchiveFailed = errors.New("sync: failed to archive previous version befo
 // ListVersions/RestoreVersion — from one Syncthing itself created.
 //
 // A no-op when pathRelative is outside every registered SyncFolder (the
-// common case — most writes aren't inside a synced folder) or the containing
-// folder is paused (Syncthing itself would not archive into a paused folder
-// either).
+// common case — most writes aren't inside a synced folder). A paused folder is
+// archived like any other: pausing stops the sync, not the web, and a delete
+// there must still reach the Lixeira.
 //
 // Fails safe: if archiving cannot complete (e.g. disk full, permission
 // denied), it returns an error wrapping ErrArchiveFailed and the caller must
@@ -63,16 +63,16 @@ func (s *Service) ArchiveBeforeWrite(ownerUserID uint, pathRelative string, isDi
 	if err != nil {
 		return err
 	}
-	if folder == nil || folder.Paused {
+	if folder == nil {
 		return nil
 	}
 
-	folderAbsRoot, err := s.resolveScopedPath(ownerUserID, folder.PathRelative)
+	folderAbsRoot, err := s.resolveScopedPath(folder.OwnerUserID, folder.PathRelative)
 	if err != nil {
 		return err
 	}
 
-	policy := s.EffectivePolicy(ownerUserID)
+	policy := s.EffectivePolicy(folder.OwnerUserID)
 	keep := policy.KeepPerFile
 
 	var archiveErr error
@@ -87,7 +87,7 @@ func (s *Service) ArchiveBeforeWrite(ownerUserID uint, pathRelative string, isDi
 	// Per-file count is enforced above; the rest of the policy (age,
 	// totals) needs a look across all of the owner's versions.
 	if policy.HasTotalLimits() {
-		s.schedulePrune(ownerUserID)
+		s.schedulePrune(folder.OwnerUserID)
 	}
 	return nil
 }
@@ -102,7 +102,7 @@ func (s *Service) KeepsVersionInQuota(ownerUserID uint, pathRelative string) boo
 		return false
 	}
 	folder, _, err := s.ResolveSyncedPath(ownerUserID, pathRelative)
-	if err != nil || folder == nil || folder.Paused {
+	if err != nil || folder == nil {
 		return false
 	}
 	return s.EffectivePolicy(ownerUserID).CountsTowardQuota
@@ -205,8 +205,7 @@ func adoptNestedVersions(folderAbsRoot, nestedRel string) error {
 // lib/versioner/simple.go's cleanVersions per-file retention policy.
 func cleanVersions(versionsRoot, relPath string, keep int) error {
 	dir := filepath.Join(versionsRoot, filepath.Dir(relPath))
-	ext := filepath.Ext(relPath)
-	prefix := strings.TrimSuffix(filepath.Base(relPath), ext) + "~"
+	base := filepath.Base(relPath)
 
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -219,7 +218,8 @@ func cleanVersions(versionsRoot, relPath string, keep int) error {
 			continue
 		}
 		name := e.Name()
-		if strings.HasPrefix(name, prefix) && strings.HasSuffix(name, ext) {
+		// The parsed name, not a prefix: "README~" also starts README.md's.
+		if original, _, ok := parseVersionName(name); ok && original == base {
 			versions = append(versions, name)
 		}
 	}

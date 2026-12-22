@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -128,9 +129,10 @@ func planPrune(all []versionFile, p retention.Policy, now time.Time) []versionFi
 }
 
 // collectVersions lists every retained version in ownerUserID's folders.
-// A paused folder, or one whose .stfolder marker is gone (disk unmounted),
-// is skipped: nothing is ever deleted from a disk that may not be the one
-// the versions belong to.
+// One whose .stfolder marker is gone (disk unmounted) is skipped: nothing is
+// ever deleted from a disk that may not be the one the versions belong to.
+// Paused folders are listed (what was deleted there is in the Lixeira), but
+// PruneVersions leaves them alone.
 func (s *Service) collectVersions(ownerUserID uint) ([]versionFile, map[string]string, error) {
 	folders, err := s.storage.ForUser(ownerUserID).ListFolders()
 	if err != nil {
@@ -139,9 +141,6 @@ func (s *Service) collectVersions(ownerUserID uint) ([]versionFile, map[string]s
 	roots := map[string]string{}
 	var out []versionFile
 	for _, folder := range folders {
-		if folder.Paused {
-			continue
-		}
 		root, err := s.resolveScopedPath(ownerUserID, folder.PathRelative)
 		if err != nil || !FolderMarkerPresent(root) {
 			continue
@@ -236,6 +235,7 @@ func (s *Service) PruneVersions(ownerUserID uint) error {
 	if err != nil {
 		return err
 	}
+	all = slices.DeleteFunc(all, func(v versionFile) bool { return v.folder.Paused })
 	plan := planPrune(all, s.pruneLimits(ownerUserID), time.Now())
 	if len(plan) == 0 {
 		return nil
