@@ -77,7 +77,7 @@ class AppsApi {
   /// whole in the heap is what gets the app killed mid-download. No
   /// progress callback, because the stream's own reader counts the bytes.
   Future<Stream<List<int>>> downloadStream(String name) =>
-      _client.getStream('/api/apps/${Uri.encodeComponent(name)}');
+      _client.getStream('/api/apps/$name');
 
   /// The installer's bytes (tens of MB — kept in memory, then written by
   /// the caller). Fine on a desktop, which also wants [onProgress] for the
@@ -85,8 +85,5 @@ class AppsApi {
   Future<List<int>> download(
     String name, {
     void Function(int received, int? total)? onProgress,
-  }) => _client.getBytes(
-    '/api/apps/${Uri.encodeComponent(name)}',
-    onProgress: onProgress,
-  );
+  }) => _client.getBytes('/api/apps/$name', onProgress: onProgress);
 }

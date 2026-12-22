@@ -47,8 +47,23 @@ class FilesApi {
   /// Same as [upload], but streamed from [body] — for a file too big to
   /// hold in memory, such as a video from the camera roll.
   /// For anything that may be over [uploadChunk], see [uploadFile].
-  Future<void> uploadStream(String path, Stream<List<int>> body, int length) =>
-      _client.postStream('$base/resources$path', body, length);
+  ///
+  /// Returns the modification time the server gave the file, null when it
+  /// did not say. It comes in the ETag: 16 hex digits of nanoseconds, then
+  /// the size (server/http/resource.go).
+  Future<DateTime?> uploadStream(
+    String path,
+    Stream<List<int>> body,
+    int length,
+  ) async {
+    final etag = await _client.postStream('$base/resources$path', body, length);
+    final hex = RegExp('^"([0-9a-f]{16})').firstMatch(etag ?? '')?.group(1);
+    return hex == null
+        ? null
+        : DateTime.fromMicrosecondsSinceEpoch(
+            int.parse(hex, radix: 16) ~/ 1000,
+          );
+  }
 
   /// Sends a file of [length] bytes, in pieces when it is over one chunk:
   /// proxies limit the size of a single request (Cloudflare's free plan,
@@ -58,8 +73,9 @@ class FilesApi {
   /// upload left unfinished under the same key continues from where the
   /// server has it, even in another run of the app. [open] reads the file
   /// from a byte on; [unchanged] is asked before the last piece, the one
-  /// that makes the file real on the server.
-  Future<void> uploadFile(
+  /// that makes the file real on the server. Returns what [uploadStream]
+  /// does; null when it went in pieces.
+  Future<DateTime?> uploadFile(
     String path, {
     required int length,
     required String key,
@@ -68,9 +84,9 @@ class FilesApi {
     void Function(int sent)? onProgress,
   }) async {
     if (length <= uploadChunk) {
-      await uploadStream(path, open(0), length);
+      final at = await uploadStream(path, open(0), length);
       onProgress?.call(length);
-      return;
+      return at;
     }
     final url = '$base/tus$path';
 
@@ -129,7 +145,7 @@ class FilesApi {
           throw StateError('file changed while being sent');
         }
         await flush(buffer.takeBytes());
-        return;
+        return null;
       } catch (e) {
         // 409: a piece whose answer got lost did arrive; ask again where
         // the server is. 404: the server restarted and forgot the upload.

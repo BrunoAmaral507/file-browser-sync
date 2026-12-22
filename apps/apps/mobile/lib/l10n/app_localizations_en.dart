@@ -39,7 +39,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get engineStorageChanged =>
-      'The local folder is empty and did not have the expected marker — the storage was probably swapped (e.g. an SD card removed). Syncing paused as a precaution.';
+      'The phone folder is not the one that was syncing here: it may be another SD card, or it was deleted and made again. Nothing was changed. If it is the right folder, tap ⋮, Stop syncing on this phone, and choose the folder again in Other devices.';
 
   @override
   String get commonCancel => 'Cancel';

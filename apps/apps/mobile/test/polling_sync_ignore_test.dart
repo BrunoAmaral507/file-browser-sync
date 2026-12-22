@@ -68,6 +68,13 @@ class _Server {
       'size': tree[p]?.length ?? 0,
       'modified': (times[p] ?? clock).toIso8601String(),
     };
+    if (tree[path] != null) {
+      return http.Response(
+        jsonEncode(item(path)),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
     final prefix = path.isEmpty ? '' : '$path/';
     return http.Response(
       jsonEncode({

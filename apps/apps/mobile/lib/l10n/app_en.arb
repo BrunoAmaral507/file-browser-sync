@@ -7,7 +7,7 @@
   "bgChannelDescription": "Warns when background syncing fails repeatedly.",
   "engineFolderMissing": "Local folder not found.",
   "engineServerReadFailed": "Could not read the folder on the server: {error}",
-  "engineStorageChanged": "The local folder is empty and did not have the expected marker — the storage was probably swapped (e.g. an SD card removed). Syncing paused as a precaution.",
+  "engineStorageChanged": "The phone folder is not the one that was syncing here: it may be another SD card, or it was deleted and made again. Nothing was changed. If it is the right folder, tap ⋮, Stop syncing on this phone, and choose the folder again in Other devices.",
   "commonCancel": "Cancel",
   "commonRetry": "Try again",
   "commonBack": "Back",

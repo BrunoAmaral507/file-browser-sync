@@ -47,9 +47,11 @@ class LvApiClient {
   // encodes it correctly (keeping "/" as segment separators, since it's
   // given as one path string rather than pathSegments) — the same
   // encoding a name with those characters needs to survive a round trip
-  // through /api/resources, /api/raw, etc.
+  // through /api/resources, /api/raw, etc. Except "%": it keeps what looks
+  // like an escape, so "a%20b.txt" reached the file "a b.txt".
   Uri _uri(String path, [Map<String, String>? query]) =>
-      Uri.parse(baseUrl).replace(path: path, queryParameters: query);
+      Uri.parse(baseUrl)
+          .replace(path: path.replaceAll('%', '%25'), queryParameters: query);
 
   /// Same endpoint resolution as [_uri], but with the scheme swapped for its
   /// WebSocket equivalent (http→ws, https→wss) — for endpoints like
@@ -91,6 +93,11 @@ class LvApiClient {
     return jsonDecode(body);
   }
 
+  /// A phone that lost its network gets no error, only silence, and a sync
+  /// pass waiting for ever holds every folder behind it.
+  static const _readLimit = Duration(seconds: 90);
+  static const _writeLimit = Duration(minutes: 10);
+
   Future<dynamic> getJson(String path, {Map<String, String>? query}) async {
     final resp = await _http.get(_uri(path, query), headers: _headers());
     _maybeRenew(resp);
@@ -131,7 +138,7 @@ class LvApiClient {
   /// drains the stream (typically straight into a file).
   Future<Stream<List<int>>> getStream(String path) async {
     final request = http.Request('GET', _uri(path))..headers.addAll(_headers());
-    final resp = await _http.send(request);
+    final resp = await _http.send(request).timeout(_readLimit);
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
       throw LvApiException(resp.statusCode, resp.reasonPhrase ?? 'erro');
     }
@@ -163,11 +170,13 @@ class LvApiClient {
   }
 
   Future<dynamic> postJson(String path, {Object? body}) async {
-    final resp = await _http.post(
-      _uri(path),
-      headers: _headers(json: body != null),
-      body: body != null ? jsonEncode(body) : null,
-    );
+    final resp = await _http
+        .post(
+          _uri(path),
+          headers: _headers(json: body != null),
+          body: body != null ? jsonEncode(body) : null,
+        )
+        .timeout(_writeLimit);
     _maybeRenew(resp);
     return _decode(resp);
   }
@@ -192,7 +201,8 @@ class LvApiClient {
   /// file in memory — what [postBytes] does. A phone video is routinely
   /// hundreds of megabytes, and buffering one would run the app out of
   /// heap long before the upload finished.
-  Future<void> postStream(
+  /// Returns the ETag of what was written, if any.
+  Future<String?> postStream(
     String path,
     Stream<List<int>> body,
     int length,
@@ -215,7 +225,9 @@ class LvApiClient {
             },
           ),
     );
-    final resp = await http.Response.fromStream(await _http.send(request));
+    final resp = await http.Response.fromStream(
+      await _http.send(request).timeout(_writeLimit),
+    );
     _maybeRenew(resp);
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
       throw LvApiException(
@@ -223,6 +235,7 @@ class LvApiClient {
         resp.body.isNotEmpty ? resp.body : resp.reasonPhrase ?? 'erro',
       );
     }
+    return resp.headers['etag'];
   }
 
   /// One request of the resumable upload protocol (/api/tus), for the upload
@@ -334,7 +347,9 @@ class LvApiClient {
   }
 
   Future<dynamic> deleteJson(String path, {Map<String, String>? query}) async {
-    final resp = await _http.delete(_uri(path, query), headers: _headers());
+    final resp = await _http
+        .delete(_uri(path, query), headers: _headers())
+        .timeout(_writeLimit);
     _maybeRenew(resp);
     return _decode(resp);
   }

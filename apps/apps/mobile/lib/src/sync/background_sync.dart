@@ -95,7 +95,7 @@ void backgroundSyncCallbackDispatcher() {
       // every pass, so the run of failures has to be counted (and named)
       // here too, not only when the whole pass throws.
       final reason = results.values
-          .map((s) => s.failureReason)
+          .map((s) => s.failureReason ?? s.warning)
           .firstWhere(
             (r) => r != null,
             orElse: () => results.values.any((s) => s.offline && !s.yielded)

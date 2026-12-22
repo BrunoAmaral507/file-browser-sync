@@ -133,6 +133,7 @@ void main() {
   test(
     'a different size is not vouched for, and becomes one conflict',
     () async {
+      File('${dir.path}/.fbsync-sync-marker').createSync();
       localFile('a.txt', '12345', beforeSync);
       localFile('mudou.txt', 'local maior', beforeSync);
       final engine = engineWith({

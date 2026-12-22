@@ -100,6 +100,7 @@ void main() {
   });
 
   test('what was ignored is still known after the pass is saved', () async {
+    File('${dir.path}/local/.fbsync-sync-marker').createSync();
     // Forgotten here, a file deleted while ignored would be read as a
     // deletion to propagate once the rule goes.
     final store = SyncStateStore('${dir.path}/sync_state.json');

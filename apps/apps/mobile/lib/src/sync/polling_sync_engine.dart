@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:lv_api_client/lv_api_client.dart';
 
 import '../l10n/l10n.dart';
@@ -176,25 +177,21 @@ class PollingSyncEngine {
     // is a real folder, so the old marker still counts — otherwise the
     // first pass after an update would look like the storage was swapped.
     final existing = readSyncMarker(state.localPath);
-    final markerExisted = existing != null;
-    var markerUnwritable = false;
-    if (!markerExisted) {
-      // First time here: the marker is created WITH its contents, so the
-      // folder is identifiable from this moment on.
+    if (existing == null) {
+      // It synced here before and the marker is gone: another card, or a
+      // folder deleted and made again. Nothing is written, not even a new
+      // marker — with one, the next pass read "all deleted here" and deleted
+      // everything on the server.
+      if (state.lastLocal.isNotEmpty || state.lastRemote.isNotEmpty) {
+        return SyncSummary(warning: appStrings.engineStorageChanged);
+      }
+      // Without a marker the guard above could never let a second pass run.
       if (!writeSyncMarker(
         state.localPath,
         folderId: folderId,
         server: serverUrl,
       )) {
-        // A media folder (DCIM/Camera…) without "Acesso a todos os
-        // arquivos": the gallery permission shows its photos but refuses a
-        // non-media file like this marker. Not marked, so the guard below
-        // stays armed: there, a missing permission makes the folder LOOK
-        // empty (no error), and syncing that would delete everything on
-        // the server. (It used to count as marked — the guard was off
-        // exactly where it mattered.) With the permission the marker is
-        // written and the folder syncs like any other.
-        markerUnwritable = true;
+        throw StorageAccessDenied(state.localPath);
       }
     } else if (markerNeedsUpgrade(existing, folderId)) {
       // A marker from before they carried anything (including the legacy
@@ -215,16 +212,6 @@ class PollingSyncEngine {
       return SyncSummary(warning: appStrings.engineServerReadFailed('$e'));
     }
 
-    if (curLocal.isEmpty &&
-        state.lastLocal.isNotEmpty &&
-        !markerExisted &&
-        mode != LvSyncMode.sendOnly) {
-      // Without the permission the folder can't be told apart from "all
-      // gone": say how to fix it instead of guessing an SD card.
-      if (markerUnwritable) throw StorageAccessDenied(state.localPath);
-      return SyncSummary(warning: appStrings.engineStorageChanged);
-    }
-
     var uploaded = 0, downloaded = 0, deletedLocally = 0, deletedRemotely = 0;
     var conflicts = 0, failed = 0;
     String? failureReason;
@@ -232,13 +219,19 @@ class PollingSyncEngine {
     final newLastRemote = <String, FileStat>{};
     var offline = false, yielded = false;
     final handled = <String>{};
-    // Read back right after sending a big file, so that losing the app or
-    // the network later does not make it look changed on both sides.
-    final uploadedStat = <String, FileStat>{};
-    Future<void> upload(String name) async {
+
+    // Sent, but the server did not say what it has now.
+    final unconfirmed = <String>{};
+
+    /// Sends [name] and returns what both sides have now. The server stamps
+    /// an upload with the moment it wrote it, so its side has to come from
+    /// the server, and right away: read at the end of the pass, an edit
+    /// somebody else made meanwhile was recorded as already seen here.
+    Future<(FileStat, FileStat)> upload(String name) async {
       final file = File('${state.localPath}/$name');
       final before = file.statSync();
-      await filesApi.uploadFile(
+      final here = FileStat(size: before.size, modified: before.modified);
+      final writtenAt = await filesApi.uploadFile(
         '$normalizedPath/$name',
         length: before.size,
         key:
@@ -269,37 +262,50 @@ class PollingSyncEngine {
         onProgress: (n) => onProgress?.call(name, true, n, before.size),
       );
       onFileDone?.call(name, true);
-      if (before.size <= FilesApi.uploadChunk) return;
+      if (writtenAt != null) {
+        return (here, FileStat(size: before.size, modified: writtenAt));
+      }
       try {
         final there = await filesApi.get('$normalizedPath/$name');
-        uploadedStat[name] = FileStat(
-          size: there.size,
-          modified: there.modified,
-        );
+        // Another size: somebody wrote over it already, for the next pass.
+        if (!there.isDir && there.size == before.size) {
+          return (here, FileStat(size: there.size, modified: there.modified));
+        }
       } catch (_) {
-        // Read with the rest, after the pass.
+        // The upload did happen; the next pass looks at the server again.
       }
+      unconfirmed.add(name);
+      return (here, here);
     }
 
-    Future<FileStat> download(
+    Future<File> fetch(
       String name,
       int size, {
+      FileStat? replacing,
       bool conflictSuffix = false,
     }) async {
-      final here = await _download(
+      final file = await _download(
         normalizedPath,
         name,
         state.localPath,
+        replacing: replacing,
         conflictSuffix: conflictSuffix,
         onProgress: (n) => onProgress?.call(name, false, n, size),
       );
       onFileDone?.call(name, false);
-      return here;
+      return file;
     }
 
-    // What this pass sent up: their remote baseline cannot be guessed from
-    // this side, so it is read back below.
-    final uploadedNames = <String>{};
+    /// [replacing]: what the scan saw at [name], null for nothing.
+    Future<FileStat> download(String name, int size, FileStat? replacing) =>
+        fetch(name, size, replacing: replacing).then(_statOf);
+
+    Future<void> deleteHere(String name, FileStat seen) async {
+      final file = File('${state.localPath}/$name');
+      if (!_isStill(file, seen)) throw const FileChangedMidway();
+      await file.delete();
+      deletedLocally++;
+    }
 
     // "Itens ignorados": an ignored name takes no part in the pass — nothing
     // is sent, fetched or deleted for it, and what was recorded about it
@@ -337,6 +343,7 @@ class PollingSyncEngine {
     // Files deleted on the server this pass: a folder the phone deleted is
     // only removed there if nothing else is left in it.
     final deletedRemoteNames = <String>{};
+    var savedAt = DateTime.now();
 
     for (final name in allNames.where((n) => !_isDir(n))) {
       if (yieldNow?.call() ?? false) {
@@ -362,13 +369,13 @@ class PollingSyncEngine {
         switch (mode) {
           case LvSyncMode.receiveOnly:
             if (local != null) {
+              var (here, there) = (local, prevRemote ?? local);
               if (localChanged) {
-                await upload(name);
+                (here, there) = await upload(name);
                 uploaded++;
-                uploadedNames.add(name);
               }
-              newLastLocal[name] = local;
-              newLastRemote[name] = local;
+              newLastLocal[name] = here;
+              newLastRemote[name] = there;
             } else if (remote != null) {
               if (prevLocal != null) {
                 // Was here before and is gone now: this device deleted it.
@@ -387,21 +394,22 @@ class PollingSyncEngine {
 
           case LvSyncMode.sendOnly:
             if (remote != null) {
-              var here = remote;
+              var here = local;
               if (remoteChanged) {
                 // The stat of what was just written, never the server's: a
                 // downloaded file carries the moment the download finished.
-                here = await download(name, remote.size);
+                here = await download(name, remote.size, local);
                 downloaded++;
               }
-              newLastLocal[name] = here;
+              // Not here (deleted on this phone) is not recorded as here: once
+              // the folder may send, that read as a deletion to pass on.
+              if (here != null) newLastLocal[name] = here;
               newLastRemote[name] = remote;
             } else if (local != null) {
               if (prevRemote != null) {
                 // Came from the server before and is gone there now:
                 // follow the deletion.
-                await File('${state.localPath}/$name').delete();
-                deletedLocally++;
+                await deleteHere(name, local);
               } else {
                 // A file made on this phone, never on the server. There
                 // is no Lixeira here — deleting it loses it for good.
@@ -412,23 +420,42 @@ class PollingSyncEngine {
 
           case LvSyncMode.bidirectional:
             if (local != null && remote != null) {
-              // Set only when this pass replaced the local copy, and then it
-              // is the baseline: the file now carries the moment the
-              // download finished, not the server's timestamp.
-              FileStat? hereNow;
+              // Each side's own stat after whatever this pass did to it.
+              var (here, there) = (local, remote);
               if (localChanged && remoteChanged && !local.matches(remote)) {
-                await download(name, remote.size, conflictSuffix: true);
-                conflicts++;
+                final copy = await fetch(
+                  name,
+                  remote.size,
+                  conflictSuffix: true,
+                );
+                if (await _sameContent(
+                  copy,
+                  File('${state.localPath}/$name'),
+                )) {
+                  await copy.delete();
+                } else {
+                  // The server's version stays here as the copy, and this
+                  // phone's goes up: left here only, it read as "em dia"
+                  // and the server's next change replaced it.
+                  try {
+                    (here, there) = await upload(name);
+                  } catch (_) {
+                    // Still on the server: the next pass makes it again,
+                    // instead of one more copy per try.
+                    await copy.delete();
+                    rethrow;
+                  }
+                  conflicts++;
+                }
               } else if (localChanged) {
-                await upload(name);
+                (here, there) = await upload(name);
                 uploaded++;
-                uploadedNames.add(name);
               } else if (remoteChanged) {
-                hereNow = await download(name, remote.size);
+                here = await download(name, remote.size, local);
                 downloaded++;
               }
-              newLastLocal[name] = hereNow ?? local;
-              newLastRemote[name] = remote;
+              newLastLocal[name] = here;
+              newLastRemote[name] = there;
             } else if (local != null) {
               if (prevRemote != null && !localChanged) {
                 // Was on the server, is gone there, and nobody touched it
@@ -437,16 +464,14 @@ class PollingSyncEngine {
                 // two-way mode a deletion never reached this phone and the
                 // file came back to the server on the next pass. The copy
                 // that was deleted is in the server's Lixeira.
-                await File('${state.localPath}/$name').delete();
-                deletedLocally++;
+                await deleteHere(name, local);
               } else {
                 // Brand new here, or edited here after the server deleted
                 // it: keeping the edit beats silently deleting it.
-                await upload(name);
+                final (here, there) = await upload(name);
                 uploaded++;
-                uploadedNames.add(name);
-                newLastLocal[name] = local;
-                newLastRemote[name] = local;
+                newLastLocal[name] = here;
+                newLastRemote[name] = there;
               }
             } else if (remote != null) {
               if (prevLocal != null && !remoteChanged) {
@@ -456,7 +481,7 @@ class PollingSyncEngine {
                 deletedRemoteNames.add(name);
                 deletedRemotely++;
               } else {
-                final here = await download(name, remote.size);
+                final here = await download(name, remote.size, null);
                 downloaded++;
                 newLastLocal[name] = here;
                 newLastRemote[name] = remote;
@@ -465,18 +490,23 @@ class PollingSyncEngine {
             break;
         }
         handled.add(name);
-        final there = uploadedStat[name];
-        if (there != null) newLastRemote[name] = there;
-        final big =
-            there != null ||
-            (!uploadedNames.contains(name) &&
-                (newLastLocal[name]?.size ?? 0) > FilesApi.uploadChunk &&
-                (localChanged || remoteChanged));
+        // What is done is remembered at once: a pass cut short used to come
+        // back to every one of these as changed on both sides.
         final (here, far) = (newLastLocal[name], newLastRemote[name]);
-        if (big && here != null && far != null && checkpoint != null) {
+        if ((localChanged || remoteChanged) &&
+            here != null &&
+            far != null &&
+            !unconfirmed.contains(name)) {
           state.lastLocal[name] = here;
           state.lastRemote[name] = far;
-          await checkpoint();
+          // Each save writes the whole state file: not one per small file.
+          final now = DateTime.now();
+          if (checkpoint != null &&
+              (here.size > FilesApi.uploadChunk ||
+                  now.difference(savedAt) > const Duration(seconds: 5))) {
+            await checkpoint();
+            savedAt = now;
+          }
         }
       } on Object catch (e) {
         if (e is PassYielded) {
@@ -488,18 +518,18 @@ class PollingSyncEngine {
           break;
         }
         handled.add(name);
-        if (e is FileChangedMidway) {
-          // Not a failure: as if this pass had not looked at it.
-          final here = state.lastLocal[name], there = state.lastRemote[name];
-          if (here != null) newLastLocal[name] = here;
-          if (there != null) newLastRemote[name] = there;
-          continue;
-        }
+        // The record stays as it was, so the next pass sees the same change
+        // again. Forgetting it made a refused upload (quota full) look like
+        // a file changed on both sides.
+        final here = state.lastLocal[name], there = state.lastRemote[name];
+        if (here != null) newLastLocal[name] = here;
+        if (there != null) newLastRemote[name] = there;
+        // Not a failure: as if this pass had not looked at it.
+        if (e is FileChangedMidway) continue;
         failed++;
         // Keep the first reason: the count on its own said nothing, and a
         // file that can never go through would be retried in silence for
-        // ever. Leave this name out of the new state entirely so the next
-        // pass re-evaluates it from scratch instead of forgetting it.
+        // ever.
         failureReason ??= '$name: $e';
       }
     }
@@ -527,33 +557,8 @@ class PollingSyncEngine {
       );
     }
 
-    // A file this pass uploaded now carries the SERVER's timestamp, not the
-    // one it has here: the server stamps the moment it wrote. Recording the
-    // local stat as the remote baseline — which is what this did — made the
-    // very next pass read "changed on the server" and download the file
-    // straight back; and if the person edited it here in between, both
-    // sides looked changed and the pass wrote a conflict copy of a file
-    // nobody else had touched. Comparing mtime BETWEEN the two sides never
-    // works (the same reason resumeBaseline only seeds untouched files), so
-    // the only answer is to read the server's own value back. One extra
-    // listing for a pass that uploaded something, not one request per file.
-    if (uploadedNames.isNotEmpty) {
-      try {
-        final afterUpload = await _scanRemote(
-          normalizedPath.isEmpty ? '/' : normalizedPath,
-        );
-        for (final name in uploadedNames) {
-          final onServer = afterUpload[name];
-          if (onServer != null) newLastRemote[name] = onServer;
-        }
-      } catch (_) {
-        // Keep the baseline as it is. The upload already happened, and a
-        // failed read here must not undo it; the next pass re-reads anyway.
-      }
-    }
-
-    // Only a pass that actually ran gets here — the three early returns
-    // above (folder missing, storage swapped, server unreadable) leave the
+    // Only a pass that actually ran gets here — the early returns above
+    // (folder missing, storage swapped, server unreadable) leave the
     // stamp alone, so a run of failures can never make an old baseline
     // look fresh to a later resume.
     if (!offline) {
@@ -587,6 +592,10 @@ class PollingSyncEngine {
       yielded: yielded,
     );
   }
+
+  /// A phone that lost its network gets no error, only silence, and a pass
+  /// waiting for ever holds every folder behind it.
+  static const listingLimit = Duration(seconds: 90);
 
   static bool _isDir(String name) => name.endsWith('/');
 
@@ -822,7 +831,7 @@ class PollingSyncEngine {
     String prefix = '',
     Map<String, FileStat>? into,
   ]) async {
-    final entry = await filesApi.get(serverPath);
+    final entry = await filesApi.get(serverPath).timeout(listingLimit);
     final result = into ?? <String, FileStat>{};
     final base = serverPath == '/' ? '' : serverPath;
     for (final item in entry.items) {
@@ -852,7 +861,40 @@ class PollingSyncEngine {
     return result;
   }
 
-  /// Returns the stat of the file it wrote — which is what the local
+  static FileStat _statOf(File file) {
+    final s = file.statSync();
+    return FileStat(size: s.size, modified: s.modified);
+  }
+
+  /// Whether [file] is as the scan [seen] it (null: nothing there). Asked
+  /// right before replacing or deleting it: a pass can take an hour, and
+  /// what was saved meanwhile exists nowhere else.
+  static bool _isStill(File file, FileStat? seen) {
+    final now = file.statSync();
+    if (now.type == FileSystemEntityType.notFound) return seen == null;
+    // A folder in the way: the write fails on its own, and says so.
+    if (now.type == FileSystemEntityType.directory) return true;
+    return seen != null &&
+        now.size == seen.size &&
+        now.modified == seen.modified;
+  }
+
+  static Future<bool> _sameContent(File a, File b) async {
+    if (a.lengthSync() != b.lengthSync()) return false;
+    final one = await a.open(), two = await b.open();
+    try {
+      for (;;) {
+        final x = await one.read(1 << 18), y = await two.read(1 << 18);
+        if (!listEquals(x, y)) return false;
+        if (x.isEmpty) return true;
+      }
+    } finally {
+      await one.close();
+      await two.close();
+    }
+  }
+
+  /// Returns the file it wrote; its own stat — which is what the local
   /// baseline has to be. A download stamps the file with the moment it
   /// finished, never with the server's timestamp, so recording the server's
   /// value (what this used to do) made the next pass read "changed here" and
@@ -863,10 +905,11 @@ class PollingSyncEngine {
   ///
   /// Streamed, like the uploads: a folder the user picks is routinely the
   /// camera roll, and holding a video in memory runs the app out of heap.
-  Future<FileStat> _download(
+  Future<File> _download(
     String serverPath,
     String name,
     String localPath, {
+    FileStat? replacing,
     bool conflictSuffix = false,
     void Function(int done)? onProgress,
   }) async {
@@ -902,9 +945,12 @@ class PollingSyncEngine {
       if (partial.existsSync()) await partial.delete();
       rethrow;
     }
-    final written = await partial.rename('$localPath/$targetName');
-    final stat = written.statSync();
-    return FileStat(size: stat.size, modified: stat.modified);
+    final target = File('$localPath/$targetName');
+    if (!_isStill(target, replacing)) {
+      await partial.delete();
+      throw const FileChangedMidway();
+    }
+    return partial.rename(target.path);
   }
 
   /// "nota (conflito 20261030-143012).txt" — the same date-and-time stamp

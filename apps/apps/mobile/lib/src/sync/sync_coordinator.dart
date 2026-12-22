@@ -257,7 +257,9 @@ class SyncCoordinator {
       // resolves it); "Pode ver" only ever downloads.
       // Read before every pass, and no rules means no pass: going ahead
       // without them would send what the person asked to keep out.
-      final lines = await syncApi.listIgnorePatterns(folder.id);
+      final lines = await syncApi
+          .listIgnorePatterns(folder.id)
+          .timeout(PollingSyncEngine.listingLimit);
       final IgnoreRules rules;
       try {
         rules = IgnoreRules.parse(lines);
@@ -287,7 +289,12 @@ class SyncCoordinator {
       // going on those, see its own per-item try/catch) still counts as a
       // failed attempt for the badge — "some files didn't sync" is exactly
       // what that badge exists to surface.
-      await _savePass(folder.id, state, failed: summary.failed > 0);
+      // So does one that refused to run (summary.warning).
+      await _savePass(
+        folder.id,
+        state,
+        failed: summary.failed > 0 || summary.warning != null,
+      );
       return summary;
     } catch (e) {
       if (isConnectionError(e)) {

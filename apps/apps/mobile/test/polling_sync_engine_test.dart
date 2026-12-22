@@ -10,7 +10,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fbsync_mobile/src/sync/file_stat.dart';
 import 'package:fbsync_mobile/src/sync/polling_sync_engine.dart';
-import 'package:fbsync_mobile/src/sync/storage_access.dart';
 import 'package:fbsync_mobile/src/sync/sync_state_store.dart';
 import 'package:lv_api_client/lv_api_client.dart';
 
@@ -351,7 +350,7 @@ void main() {
     // A media folder without "Acesso a todos os arquivos": Android shows it
     // as empty (with no error) and will not let the marker be written.
     // Simulated with an empty, read-only directory. Nothing may be deleted on
-    // the server — the pass stops and asks for the permission.
+    // the server — the pass stops and says why.
     test('pasta que parece vazia e não aceita o marcador não apaga nada no '
         'servidor', () async {
       final localDir = await tempLocalDir();
@@ -374,14 +373,12 @@ void main() {
           e.deleteSync();
         }
         await _denyWrites(localDir);
-        await expectLater(
-          engine.syncOnce(
-            serverPath: folder.path,
-            mode: LvSyncMode.bidirectional,
-            state: state,
-          ),
-          throwsA(isA<StorageAccessDenied>()),
+        final result = await engine.syncOnce(
+          serverPath: folder.path,
+          mode: LvSyncMode.bidirectional,
+          state: state,
         );
+        expect(result.warning, isNotNull);
         final remote = await filesApi.get(withSlash(folder.path));
         expect(remote.items.map((e) => e.name), contains('foto.jpg'));
       } finally {

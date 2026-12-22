@@ -85,7 +85,17 @@ class SessionNotifier extends StateNotifier<SessionState> {
         serverUrl: saved.serverUrl,
         username: saved.username,
         password: saved.password,
+        remember: true,
       ).timeout(restoreTimeout);
+      // Saved as typed ("nuvem.casa") by an older version: the background
+      // pass has no login screen to work the "https://" out.
+      if (client.baseUrl != saved.serverUrl) {
+        await _credentialStore.save(
+          serverUrl: client.baseUrl,
+          username: saved.username,
+          password: saved.password,
+        );
+      }
       await _activate(client, saved.username);
     } on LvApiException catch (e) {
       if (e.statusCode == 401 || e.statusCode == 403) {
@@ -120,6 +130,8 @@ class SessionNotifier extends StateNotifier<SessionState> {
       serverUrl: serverUrl,
       username: username,
       password: password,
+      // The app stays open for days; the short token lasts 2 h.
+      remember: true,
     );
 
     // Saved so the background sync isolate (background_sync.dart) can log
@@ -133,7 +145,7 @@ class SessionNotifier extends StateNotifier<SessionState> {
     // else would ever prompt a retry of this save.
     try {
       await _credentialStore.save(
-        serverUrl: serverUrl,
+        serverUrl: client.baseUrl,
         username: username,
         password: password,
       );
