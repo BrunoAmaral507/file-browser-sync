@@ -18,6 +18,9 @@ void main() {
   late int uploadStatus;
   late DateTime clock;
 
+  /// Where the synced folder is on the server now; a test renames it.
+  late String folder;
+
   /// Runs once, on the way to a request whose "METHOD path" ends in the key.
   final hooks = <String, void Function()>{};
 
@@ -32,6 +35,12 @@ void main() {
     }
     if (req.method != 'GET') writes.add(call);
     final name = path.split('/').last;
+    // The folder's former path, as server/http answers it.
+    if (!'$path/'.contains(RegExp('^/api/(resources|raw)/$folder/'))) {
+      return req.method == 'GET' && path.startsWith('/api/resources')
+          ? http.Response('404 Not Found', 404)
+          : http.Response('503 Service Unavailable (former synced path)', 503);
+    }
     if (req.method == 'POST') {
       if (uploadStatus != 200) {
         return http.Response('', uploadStatus);
@@ -46,7 +55,9 @@ void main() {
       );
     }
     if (req.method == 'DELETE') {
-      server.remove(name);
+      server
+        ..remove(name)
+        ..remove('$name/');
       return http.Response('', 204);
     }
     if (path.startsWith('/api/raw')) {
@@ -54,20 +65,22 @@ void main() {
     }
     return http.Response(
       jsonEncode({
-        'path': '/p',
-        'name': 'p',
+        'path': '/$folder',
+        'name': folder,
         'isDir': true,
         'size': 0,
         'modified': '2026-12-01T00:00:00Z',
         'items': [
-          for (final e in server.entries)
-            {
-              'path': '/p/${e.key}',
-              'name': e.key,
-              'isDir': false,
-              'size': e.value.$1.length,
-              'modified': e.value.$2.toIso8601String(),
-            },
+          // A key ending in "/" is a folder, always empty.
+          if (!server.containsKey('$name/'))
+            for (final e in server.entries)
+              {
+                'path': '/$folder/${e.key}',
+                'name': e.key.replaceAll('/', ''),
+                'isDir': e.key.endsWith('/'),
+                'size': e.value.$1.length,
+                'modified': e.value.$2.toIso8601String(),
+              },
         ],
       }),
       200,
@@ -75,17 +88,13 @@ void main() {
     );
   }
 
-  Future<SyncSummary> pass(SyncFolderState state) =>
-      PollingSyncEngine(
-        FilesApi(
-          LvApiClient(baseUrl: 'http://x', httpClient: MockClient(handle)),
-        ),
-      ).syncOnce(
-        serverPath: 'p',
-        mode: LvSyncMode.bidirectional,
-        state: state,
-        folderId: 'f',
-      );
+  Future<SyncSummary> pass(
+    SyncFolderState state, {
+    String at = 'p',
+    LvSyncMode mode = LvSyncMode.bidirectional,
+  }) => PollingSyncEngine(
+    FilesApi(LvApiClient(baseUrl: 'http://x', httpClient: MockClient(handle))),
+  ).syncOnce(serverPath: at, mode: mode, state: state, folderId: 'f');
 
   File here(String name) => File('${dir.path}/$name');
 
@@ -105,6 +114,7 @@ void main() {
     writes = [];
     hooks.clear();
     uploadStatus = 200;
+    folder = 'p';
     clock = DateTime.utc(2026, 12, 1);
   });
   tearDown(() => dir.deleteSync(recursive: true));
@@ -255,5 +265,82 @@ void main() {
     expect(here('outra.jpg').readAsStringSync(), 'outra');
     expect(here('Foto.jpg').readAsStringSync(), 'uma');
     expect(writes, isEmpty);
+  });
+
+  Map<String, String> onPhone() => {
+    for (final f in dir.listSync().whereType<File>())
+      if (!f.uri.pathSegments.last.startsWith('.'))
+        f.uri.pathSegments.last: f.readAsStringSync(),
+  };
+
+  String record(SyncFolderState state) =>
+      jsonEncode([state.toJson()['lastLocal'], state.toJson()['lastRemote']]);
+
+  for (final (what, mode, change, request, uploaded, downloaded) in [
+    for (final mode in [LvSyncMode.bidirectional, LvSyncMode.receiveOnly]) ...[
+      ('a new file', mode, () => edit('b.txt', 'novo'), 'POST', 1, 0),
+      ('an edited file', mode, () => edit('a.txt', 'novo'), 'POST', 1, 0),
+    ],
+    (
+      'a file coming down',
+      LvSyncMode.bidirectional,
+      () => put('a.txt', 'novo'),
+      'GET',
+      0,
+      1,
+    ),
+  ]) {
+    test('folder renamed on the server in the middle of a pass, $what '
+        '(${mode.name}): it goes through on the next pass', () async {
+      final state = await synced({'a.txt': 'um'});
+      change();
+      final phone = onPhone(), before = record(state);
+      final name = phone.containsKey('b.txt') ? 'b.txt' : 'a.txt';
+      hooks['$request /api/${request == 'GET' ? 'raw' : 'resources'}/p/$name'] =
+          () => folder = 'q';
+
+      final cut = await pass(state, mode: mode);
+      expect(folder, 'q');
+      expect((cut.offline, cut.failed), (true, 0));
+      expect(onPhone(), phone);
+      expect(record(state), before);
+
+      final s = await pass(state, at: 'q', mode: mode);
+      expect((s.uploaded, s.downloaded), (uploaded, downloaded));
+      expect((s.conflicts, s.failed), (0, 0));
+      expect(s.deletedLocally + s.deletedRemotely, 0);
+      expect(onPhone(), {'a.txt': 'um', name: 'novo'});
+      expect(server.map((k, v) => MapEntry(k, v.$1)), onPhone());
+    });
+  }
+
+  test('a pass that starts with the former path of a renamed folder: nothing '
+      'is touched, and the next one has nothing to transfer', () async {
+    final state = await synced({'a.txt': 'um', 'b.txt': 'dois'});
+    final phone = onPhone(), before = record(state);
+    folder = 'q';
+    expect((await pass(state)).warning, isNotNull);
+    expect(onPhone(), phone);
+    expect(record(state), before);
+
+    final s = await pass(state, at: 'q');
+    expect((s.uploaded, s.downloaded, s.conflicts), (0, 0, 0));
+    expect(onPhone(), phone);
+    expect(writes, isEmpty);
+  });
+
+  test('an empty folder deleted here stays deleted when the server refuses '
+      'at first', () async {
+    final state = SyncFolderState(localPath: dir.path);
+    Directory('${dir.path}/N').createSync();
+    put('a.txt', 'um');
+    server['N/'] = ('', clock);
+    await pass(state);
+    Directory('${dir.path}/N').deleteSync();
+    hooks['DELETE /api/resources/p/N'] = () => folder = 'q';
+    expect((await pass(state)).failed, 1);
+    await pass(state, at: 'q');
+    expect(Directory('${dir.path}/N').existsSync(), isFalse);
+    expect(server.keys, isNot(contains('N/')));
   });
 }

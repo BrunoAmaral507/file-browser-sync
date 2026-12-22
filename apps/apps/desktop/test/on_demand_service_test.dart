@@ -45,6 +45,7 @@ void main() {
   late Directory tmp;
   late _Engine engine;
   late List<String> calls;
+  late int status;
 
   OnDemandService open() => OnDemandService(
     engine: engine,
@@ -57,7 +58,7 @@ void main() {
             baseUrl: 'http://x',
             httpClient: MockClient((r) async {
               calls.add('${r.method} ${r.url.path}');
-              return http.Response('', 204);
+              return http.Response('', status);
             }),
           ),
         ),
@@ -75,6 +76,7 @@ void main() {
     engine = _Engine('${tmp.path}/f');
     Directory('${engine.root}/.stfolder').createSync(recursive: true);
     calls = [];
+    status = 204;
   });
   tearDown(() => tmp.deleteSync(recursive: true));
 
@@ -133,5 +135,42 @@ void main() {
     expect(await service.freeSpace('f', 'b.txt'), 5);
     expect(at('b.txt').existsSync(), isFalse);
     expect(at('b.txt.fbsync').existsSync(), isTrue);
+  });
+
+  // The folder renamed on the web while a pass still has its former path: the
+  // file was not deleted there, so it must not look deleted here for good.
+  test('a deletion answered 503 (former path): the placeholder comes back on '
+      'the next pass', () async {
+    final service = open();
+    await service.enable('f');
+    engine.global = {'a.txt': g(1), 'b.txt': g(1)};
+    await service.reconcile('f');
+    status = 503;
+    at('a.txt.fbsync').deleteSync();
+    await service.reconcile('f');
+    await service.reconcile('f');
+    // Not tried again: the person sees it back and can delete it again.
+    expect(calls, ['DELETE /api/resources/p/a.txt']);
+    expect(at('a.txt.fbsync').existsSync(), isTrue);
+    expect(at('b.txt.fbsync').existsSync(), isTrue);
+  });
+
+  test('a deletion answered 404 (former path): the file is not forgotten, its '
+      'placeholder is back once the 2 min of grace are over', () async {
+    final service = open();
+    await service.enable('f');
+    engine.global = {'a.txt': g(1)};
+    await service.reconcile('f');
+    status = 404;
+    at('a.txt.fbsync').deleteSync();
+    await service.reconcile('f');
+    await service.reconcile('f');
+    expect(calls, ['DELETE /api/resources/p/a.txt']);
+    expect(at('a.txt.fbsync').existsSync(), isFalse);
+
+    // The grace is only in memory: the app opened again stands in for it.
+    await open().reconcile('f');
+    expect(at('a.txt.fbsync').existsSync(), isTrue);
+    expect(calls, hasLength(1));
   });
 }

@@ -688,6 +688,10 @@ class PollingSyncEngine {
           }
         }
       } on Object catch (e) {
+        // As for files, a failure never forgets: without its record, a
+        // folder deleted here would come back as a new one.
+        if (state.lastLocal[name] case final stat?) newLastLocal[name] = stat;
+        if (state.lastRemote[name] case final stat?) newLastRemote[name] = stat;
         onFailed();
         failureReason ??= '$name: $e';
       }
