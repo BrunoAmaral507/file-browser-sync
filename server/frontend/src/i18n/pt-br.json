@@ -90,7 +90,8 @@
   },
   "errors": {
     "folderAlreadySynced": "Esta pasta já é sincronizada, ou fica dentro (ou em volta) de uma que já é — pode ser por outra conta. Escolha outra.",
-    "syncedFolderMove": "Esta pasta é sincronizada, ou tem uma pasta sincronizada dentro. Para mover ou renomear, remova antes a sincronização e comece de novo no lugar novo.",
+    "syncedFolderMove": "Esta pasta é sincronizada, ou tem uma pasta sincronizada dentro, e não pode ir para esse lugar. Não dá para movê-la para outro disco, para um compartilhamento de outra pessoa, para dentro ou em volta de outra pasta sincronizada, nem por cima de algo que já existe. Se a pasta sincronizada é de outra conta, só essa conta pode mover ou renomear.",
+    "formerSyncedPath": "Este nome era de uma pasta sincronizada que foi renomeada ou movida. Ele fica reservado enquanto a pasta for sincronizada, para nenhum aparelho gravar no lugar antigo. Escolha outro nome.",
     "forbidden": "Você não tem permissão para acessar isto.",
     "internal": "Algo deu errado no servidor. Tente de novo em instantes.",
     "notFound": "Esta página ou arquivo não existe (ou não está mais aqui).",
@@ -587,7 +588,7 @@
     "overviewActivity": "Atividade",
     "overviewAndroidNote": "O app Android envia e baixa arquivos direto pelo servidor, por isso não aparece nesta lista.",
     "overviewAttention": "Pendências e histórico",
-    "overviewDevices": "Dispositivos com esta pasta",
+    "overviewDevices": "Dispositivos pareados",
     "overviewNoDevices": "Nenhum dispositivo pareado ainda.",
     "overviewWhere": "Onde estão os arquivos",
     "pairDevice": "Conectar um aparelho",
@@ -702,6 +703,7 @@
     "actions": {
       "folder_create": "começou a sincronizar",
       "folder_delete": "parou de sincronizar",
+      "folder_move": "renomeou ou moveu",
       "folder_pause": "pausou",
       "folder_resume": "retomou",
       "folder_settings": "mudou as configurações de",

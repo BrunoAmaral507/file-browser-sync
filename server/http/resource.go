@@ -171,7 +171,9 @@ func resourcePostHandler(fileCache FileCache, syncService *fbsync.Service) handl
 		// Directories creation on POST.
 		if strings.HasSuffix(r.URL.Path, "/") {
 			err := d.RunHook(func() error {
-				return d.user.Fs.MkdirAll(r.URL.Path, d.settings.DirMode)
+				return syncService.AtCurrentPath(d.user.ID, d.scopePath(r.URL.Path), func() error {
+					return d.user.Fs.MkdirAll(r.URL.Path, d.settings.DirMode)
+				})
 			}, "upload", r.URL.Path, "", d.user)
 			return errToStatus(err), err
 		}
@@ -383,12 +385,6 @@ func resourcePatchHandler(fileCache FileCache, syncService *fbsync.Service) hand
 			return errToStatus(err), err
 		}
 
-		if action == "rename" {
-			if err := syncService.RefuseIfSynced(d.user.ID, d.scopePath(src)); err != nil {
-				return errToStatus(err), err
-			}
-		}
-
 		d.touched = append(d.touched, d.at(dst))
 		err = d.RunHook(func() error {
 			return patchAction(r.Context(), action, src, dst, d, fileCache, syncService)
@@ -528,7 +524,10 @@ func addVersionSuffix(source string, afs afero.Fs) string {
 // connection lost halfway leaves the original untouched.
 func writeFile(d *data, syncService *fbsync.Service, dst string, in io.Reader) (os.FileInfo, error) {
 	afs := d.user.Fs
-	if err := afs.MkdirAll(path.Dir(dst), d.settings.DirMode); err != nil {
+	err := syncService.AtCurrentPath(d.user.ID, d.scopePath(dst), func() error {
+		return afs.MkdirAll(path.Dir(dst), d.settings.DirMode)
+	})
+	if err != nil {
 		return nil, err
 	}
 
@@ -611,6 +610,9 @@ func patchAction(ctx context.Context, action, src, dst string, d *data, fileCach
 		if !d.user.Perm.Create {
 			return fberrors.ErrPermissionDenied
 		}
+		if err := syncService.RefuseFormerPath(d.user.ID, d.scopePath(dst)); err != nil {
+			return err
+		}
 
 		srcSize, err := quota.PathSize(d.user.Fs, src)
 		if err != nil {
@@ -657,6 +659,19 @@ func patchAction(ctx context.Context, action, src, dst string, d *data, fileCach
 		// delete thumbnails
 		err = delThumbs(ctx, fileCache, file)
 		if err != nil {
+			return err
+		}
+
+		// A synced folder, or one with some inside, stays synced: its
+		// records, shares and Syncthing follow it.
+		moved, err := syncService.MoveSynced(ctx, d.user.ID, d.scopePath(src), d.scopePath(dst), func() error {
+			return d.user.Fs.Rename(src, dst)
+		})
+		if moved || err != nil {
+			kickSharing()
+			return err
+		}
+		if err := syncService.RefuseFormerPath(d.user.ID, d.scopePath(dst)); err != nil {
 			return err
 		}
 

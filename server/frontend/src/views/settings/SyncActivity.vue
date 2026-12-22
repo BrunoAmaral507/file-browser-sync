@@ -122,6 +122,7 @@ const loadError = ref(false);
 const icons: Record<string, string> = {
   "folder.create": "create_new_folder",
   "folder.delete": "folder_delete",
+  "folder.move": "drive_file_move",
   "folder.pause": "pause_circle",
   "folder.resume": "play_circle",
   "folder.settings": "tune",

@@ -23,7 +23,8 @@ import (
 
 func apiOf(t *testing.T, e *shareEnv) func(token, method, url, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	svc := fbsync.NewService(e.st.Sync, e.st.Users, e.root, false, nil)
+	svc := fbsync.NewService(e.st.Sync, e.st.Users, e.root, false, newFakeSyncthing(t))
+	svc.SetShareMover(e.st.Grants.MoveSynced)
 	h, err := NewHandler(nil, diskcache.NewNoOp(), nil, e.st, e.server, fstest.MapFS{}, svc)
 	if err != nil {
 		t.Fatal(err)

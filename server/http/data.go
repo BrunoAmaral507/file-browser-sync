@@ -56,6 +56,10 @@ type data struct {
 	// (withUser) and, for a copy or move, where it landed. noticingSyncWrites
 	// reports them.
 	touched []touchedPath
+
+	// Set by refusingFormerPaths: withUser asks it about the request's path,
+	// once it knows whose files that is in.
+	refuseFormer func(ownerUserID uint, path string) error
 }
 
 type touchedPath struct {
@@ -184,6 +188,9 @@ func handle(fn handleFunc, prefix string, store *storage.Storage, server *settin
 			}
 			if errors.Is(err, fbsync.ErrHoldsSyncedFolder) {
 				txt += " (synced folder)"
+			}
+			if errors.Is(err, fbsync.ErrFormerPath) {
+				txt += " (former synced path)"
 			}
 			// Said in the body too, for clients that read only the body
 			// (the apps): the server's storage, not the person's quota.

@@ -479,7 +479,7 @@ func sharedFolderResponse(d *data, a *sharing.Access, mounts []mount) folderResp
 	}
 	names, _ := userNames(d)
 	return folderResponse{
-		SyncFolder: a.Folder, Path: strings.TrimPrefix(name+a.Rest, "/"), Access: a.Mode,
+		SyncFolder: redactFolder(a.Folder), Path: strings.TrimPrefix(name+a.Rest, "/"), Access: a.Mode,
 		OwnerName: names[a.Folder.OwnerUserID], GrantID: a.Grant.ID,
 	}
 }

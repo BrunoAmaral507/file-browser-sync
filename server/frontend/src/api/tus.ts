@@ -1,7 +1,13 @@
 import * as tus from "tus-js-client";
 import { baseURL, tusEndpoint, tusSettings, origin } from "@/utils/constants";
 import { useAuthStore } from "@/stores/auth";
-import { apiBase, quotaErrorFrom, removePrefix } from "@/api/utils";
+import {
+  apiBase,
+  isFormerSyncedPath,
+  messageFrom,
+  quotaErrorFrom,
+  removePrefix,
+} from "@/api/utils";
 import i18n from "@/i18n";
 import { renew } from "@/utils/auth";
 
@@ -62,9 +68,14 @@ export async function upload(
           ? err.originalResponse.getStatus()
           : 0;
 
-        // Do not retry for file conflict, nor for a full quota: retrying
-        // only kept the upload at 0% for ~15 s before saying anything.
-        if (status === 409 || status === 507) {
+        // Do not retry for file conflict, a full quota or a reserved name:
+        // retrying only kept the upload at 0% for ~15 s before saying
+        // anything.
+        if (
+          status === 409 ||
+          status === 507 ||
+          isFormerSyncedPath(err.originalResponse?.getBody() ?? "")
+        ) {
           return false;
         }
 
@@ -91,7 +102,7 @@ export async function upload(
           error instanceof tus.DetailedError
             ? error.originalResponse === null
               ? i18n.global.t("upload.connectionLost", { name: fileName })
-              : error.originalResponse.getBody()
+              : messageFrom(error.originalResponse.getBody())
             : i18n.global.t("upload.failed", { name: fileName });
 
         console.error(error);

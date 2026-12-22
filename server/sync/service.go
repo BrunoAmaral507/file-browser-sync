@@ -62,8 +62,17 @@ type Service struct {
 	// saves applies without restarting.
 	retentionDefault func() *retention.Policy
 
-	// createMu keeps two folder creations from both passing checkOverlap.
+	// createMu keeps two folder creations from both passing checkOverlap,
+	// and a move (movefolder.go) apart from whatever else creates, removes,
+	// pauses or resumes a folder.
 	createMu gosync.Mutex
+
+	// pathsMu is held for writing while folders and their shares change
+	// address (never during a call to Syncthing). Taken after createMu.
+	pathsMu gosync.RWMutex
+
+	// moveShares: see SetShareMover.
+	moveShares func(ownerUserID uint, from, to string) error
 
 	// pruneMu serializes pruner runs (versionprune.go): the periodic pass,
 	// the one after an archive and the one after a policy change never
@@ -254,7 +263,10 @@ func (s *Service) CreateFolder(ctx context.Context, ownerUserID uint, label, pat
 
 	s.createMu.Lock()
 	defer s.createMu.Unlock()
-	if err := s.checkOverlap(absPath); err != nil {
+	if err := s.checkOverlap(absPath, nil); err != nil {
+		return nil, err
+	}
+	if err := s.RefuseFormerPath(ownerUserID, pathRelative); err != nil {
 		return nil, err
 	}
 
@@ -311,13 +323,17 @@ func (s *Service) CreateFolder(ctx context.Context, ownerUserID uint, label, pat
 // checkOverlap compares real paths on disk, not paths in a scope: two
 // accounts can reach the same directory by different ones, and two synced
 // folders over the same files fight over temp files, versions and conflicts.
-func (s *Service) checkOverlap(absPath string) error {
+// The folders in moving (by ID) do not count.
+func (s *Service) checkOverlap(absPath string, moving map[string]bool) error {
 	folders, err := s.AllFolders()
 	if err != nil {
 		return err
 	}
 	want := realPath(absPath)
 	for _, f := range folders {
+		if moving[f.ID] {
+			continue
+		}
 		abs, err := s.resolveScopedPath(f.OwnerUserID, f.PathRelative)
 		if err != nil {
 			continue // a broken record must not block everyone else
@@ -335,29 +351,50 @@ func (s *Service) checkOverlap(absPath string) error {
 var ErrHoldsSyncedFolder = errors.New("sync: holds a synced folder")
 
 // RefuseIfSynced returns ErrHoldsSyncedFolder when pathRelative (in
-// ownerUserID's files) is a synced folder, of any account, or has one inside.
-// Renamed, it would only look like a disk that went missing.
+// ownerUserID's files) is a synced folder, of any account, or has one inside:
+// for a move to someone else's files, which MoveSynced cannot follow.
 func (s *Service) RefuseIfSynced(ownerUserID uint, pathRelative string) error {
 	if s == nil {
 		return nil
 	}
+	folders, err := s.syncedUnder(ownerUserID, pathRelative)
+	if err == nil && len(folders) > 0 {
+		err = ErrHoldsSyncedFolder
+	}
+	return err
+}
+
+// syncedUnder lists the synced folders, of any account, that renaming
+// pathRelative (in ownerUserID's files) would take away.
+func (s *Service) syncedUnder(ownerUserID uint, pathRelative string) ([]*SyncFolder, error) {
 	folders, err := s.AllFolders()
 	if err != nil || len(folders) == 0 {
-		return err
+		return nil, err
 	}
 	abs, err := s.resolveScopedPath(ownerUserID, pathRelative)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	// Renaming a link moves the link, not what it points to.
 	moved := filepath.Join(realPath(filepath.Dir(abs)), filepath.Base(abs))
+	var under []*SyncFolder
 	for _, f := range folders {
-		at, err := s.resolveScopedPath(f.OwnerUserID, f.PathRelative)
-		if err == nil && pathWithin(realPath(at), moved) {
-			return ErrHoldsSyncedFolder
+		paths := []string{f.PathRelative}
+		if f.MovingTo != "" {
+			paths = append(paths, f.movedPath())
+		}
+		for _, p := range paths {
+			at, err := s.resolveScopedPath(f.OwnerUserID, p)
+			// By name too: a synced folder reached through a link inside
+			// pathRelative is somewhere else on disk.
+			if (err == nil && pathWithin(realPath(at), moved)) ||
+				(f.OwnerUserID == ownerUserID && pathWithin(CleanFolderPath(p), CleanFolderPath(pathRelative))) {
+				under = append(under, f)
+				break
+			}
 		}
 	}
-	return nil
+	return under, nil
 }
 
 func pathWithin(p, root string) bool {
@@ -611,16 +648,8 @@ func (s *Service) FolderErrors(ctx context.Context, ownerUserID uint, id string)
 // deleteFiles is false (the default) the actual files are left untouched —
 // only the sync relationship ends; when true they go to the Lixeira.
 func (s *Service) DeleteFolder(ctx context.Context, ownerUserID uint, id string, deleteFiles bool) error {
-	scoped := s.storage.ForUser(ownerUserID)
-	folder, err := scoped.GetFolder(id)
+	folder, err := s.forgetFolder(ctx, ownerUserID, id)
 	if err != nil {
-		return err
-	}
-
-	if err := s.st.removeFolder(ctx, folder.STFolderID); err != nil {
-		return err
-	}
-	if err := scoped.DeleteFolder(id); err != nil {
 		return err
 	}
 
@@ -646,7 +675,25 @@ func (s *Service) DeleteFolder(ctx context.Context, ownerUserID uint, id string,
 	return nil
 }
 
+// forgetFolder is the part of DeleteFolder that must not meet a move.
+func (s *Service) forgetFolder(ctx context.Context, ownerUserID uint, id string) (*SyncFolder, error) {
+	s.createMu.Lock()
+	defer s.createMu.Unlock()
+	s.settleMoves()
+	scoped := s.storage.ForUser(ownerUserID)
+	folder, err := scoped.GetFolder(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.st.removeFolder(ctx, folder.STFolderID); err != nil {
+		return nil, err
+	}
+	return folder, scoped.DeleteFolder(id)
+}
+
 func (s *Service) SetFolderPaused(ctx context.Context, ownerUserID uint, id string, paused bool) (*SyncFolder, error) {
+	s.createMu.Lock()
+	defer s.createMu.Unlock()
 	scoped := s.storage.ForUser(ownerUserID)
 	folder, err := scoped.GetFolder(id)
 	if err != nil {

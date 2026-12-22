@@ -90,7 +90,8 @@
   },
   "errors": {
     "folderAlreadySynced": "This folder is already synced, or sits inside (or around) one that is — possibly by another account. Choose another one.",
-    "syncedFolderMove": "This folder is synced, or holds one that is. To move or rename it, stop syncing it first and start again in the new place.",
+    "syncedFolderMove": "This folder is synced, or holds one that is, and can't go to that place. It can't be moved to another disk, into another person's share, into or around another synced folder, or over something that already exists. If the synced folder belongs to another account, only that account can move or rename it.",
+    "formerSyncedPath": "This name belonged to a synced folder that was renamed or moved. It stays reserved while that folder is synced, so no device writes to the old place. Choose another name.",
     "forbidden": "You don't have permission to access this.",
     "internal": "Something went wrong on the server. Try again in a moment.",
     "notFound": "This page or file doesn't exist (or isn't here anymore).",
@@ -587,7 +588,7 @@
     "overviewActivity": "Activity",
     "overviewAndroidNote": "The Android app uploads and downloads straight through the server, so it isn't listed here.",
     "overviewAttention": "Issues and history",
-    "overviewDevices": "Devices with this folder",
+    "overviewDevices": "Paired devices",
     "overviewNoDevices": "No paired devices yet.",
     "overviewWhere": "Where the files are",
     "pairDevice": "Connect a device",
@@ -702,6 +703,7 @@
     "actions": {
       "folder_create": "started syncing",
       "folder_delete": "stopped syncing",
+      "folder_move": "renamed or moved",
       "folder_pause": "paused",
       "folder_resume": "resumed",
       "folder_settings": "changed the settings of",

@@ -90,6 +90,7 @@ func (m *Manager) SharedFolders(userID uint) ([]Access, error) {
 	if m == nil || m.svc == nil {
 		return nil, nil
 	}
+	defer m.svc.ReadPaths()()
 	list, err := m.grantsTo(userID)
 	if err != nil {
 		return nil, err
@@ -253,6 +254,18 @@ func (m *Manager) reconcileFolder(
 	return m.svc.SetFolderGuests(ctx, f, m.guestsOf(f, all), byUser)
 }
 
+// foldersAndGrants reads both at one moment: with a folder moved in between,
+// its guests would match nothing and lose it.
+func (m *Manager) foldersAndGrants() ([]*fbsync.SyncFolder, []*grants.Grant, error) {
+	defer m.svc.ReadPaths()()
+	folders, err := m.svc.AllFolders()
+	if err != nil {
+		return nil, nil, err
+	}
+	all, err := m.store.Grants.All()
+	return folders, all, err
+}
+
 // Reconcile brings every synced folder's device list in line with who has
 // access now (grants made or removed, group members in or out, devices
 // paired or revoked). Runs every minute, so it reads the grants and the
@@ -264,11 +277,7 @@ func (m *Manager) Reconcile(ctx context.Context) error {
 	if err := m.svc.ForgetDeletedUsers(ctx); err != nil {
 		log.Printf("sharing: removing deleted users from sync: %v", err)
 	}
-	folders, err := m.svc.AllFolders()
-	if err != nil {
-		return err
-	}
-	all, err := m.store.Grants.All()
+	folders, all, err := m.foldersAndGrants()
 	if err != nil {
 		return err
 	}
@@ -282,6 +291,9 @@ func (m *Manager) Reconcile(ctx context.Context) error {
 	}
 	var errs error
 	for _, f := range folders {
+		if f.MovingTo != "" {
+			continue // its shares may have moved already, and it has not
+		}
 		errs = errors.Join(errs, m.reconcileFolder(ctx, f, byOwner, byUser))
 	}
 	return errs

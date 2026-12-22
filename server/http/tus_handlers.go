@@ -223,7 +223,10 @@ func tusPostHandler(cache UploadCache, syncService *fbsync.Service) handleFunc {
 			}
 		}()
 
-		if err := d.user.Fs.MkdirAll(path.Dir(r.URL.Path), d.settings.DirMode); err != nil {
+		err = syncService.AtCurrentPath(d.user.ID, d.scopePath(r.URL.Path), func() error {
+			return d.user.Fs.MkdirAll(path.Dir(r.URL.Path), d.settings.DirMode)
+		})
+		if err != nil {
 			return errToStatus(err), err
 		}
 		openFile, err := d.user.Fs.OpenFile(tmpPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, d.settings.FileMode)

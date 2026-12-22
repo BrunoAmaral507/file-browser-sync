@@ -134,6 +134,35 @@ func TestSharedFolderSyncsWithTheGuestsDevice(t *testing.T) {
 		t.Fatal("nothing must land in B's own folder")
 	}
 
+	// A renames the folder: B's computer stays on it, with nothing to do.
+	svc.SetShareMover(st.Grants.MoveSynced)
+	oldDir := serverDir
+	serverDir = filepath.Join(root, "a", "Obras")
+	if moved, err := svc.MoveSynced(ctx, a.ID, "/Projetos", "/Obras", func() error { return os.Rename(oldDir, serverDir) }); !moved || err != nil {
+		t.Fatalf("MoveSynced: %v %v", moved, err)
+	}
+	if err := mgr.Reconcile(ctx); err != nil {
+		t.Fatalf("Reconcile: %v", err)
+	}
+	cfg, _ = getSTFolder(t, server, access.Folder.STFolderID)
+	has = map[string]bool{}
+	for _, d := range cfg.Devices {
+		has[d.DeviceID] = true
+	}
+	if !has[idA] || !has[idB] || cfg.Path != serverDir {
+		t.Fatalf("after the rename: %+v", cfg)
+	}
+	if list, _ := mgr.SharedFolders(b.ID); len(list) != 1 || list[0].Grant.Name() != "Obras" {
+		t.Fatalf("B's shared folders after the rename: %+v", list)
+	}
+	writeFile(t, filepath.Join(dirB, "do-b2.txt"), "do B")
+	waitFor(t, "B's file after the rename", time.Minute, func() bool {
+		return exists(filepath.Join(serverDir, "do-b2.txt")) && exists(filepath.Join(dirA, "do-b2.txt"))
+	})
+	if g, err = st.Grants.Get(g.ID); err != nil {
+		t.Fatal(err)
+	}
+
 	// "Pode ver": B's client here is a plain Syncthing in "sendreceive", which
 	// knows nothing of our permissions — the server is what must refuse.
 	g.Mode = grants.ModeRead

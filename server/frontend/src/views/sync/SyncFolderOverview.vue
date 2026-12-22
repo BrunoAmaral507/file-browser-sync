@@ -120,7 +120,7 @@ import { sync as api } from "@/api";
 import { devicePresence } from "@/utils/syncStatus";
 
 // A synced folder's home: where its files are, what happened lately, what
-// needs attention, and which devices hold it — instead of landing on a
+// needs attention, and the paired devices — instead of landing on a
 // Conflitos tab that is empty almost every time.
 const { t } = useI18n();
 const route = useRoute();

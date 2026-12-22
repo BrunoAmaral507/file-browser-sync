@@ -8,6 +8,7 @@ import (
 	"os"
 	gopath "path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -137,19 +138,70 @@ func mountsFor(d *data) []mount {
 			taken[e.Name()] = true
 		}
 	}
+	// Nor does another share take a name still in use by someone's phone.
+	for _, r := range list {
+		for _, n := range reservedNames(d, r.grant) {
+			taken[n] = true
+		}
+	}
 	out := []mount{}
 	for _, r := range list {
-		name := r.grant.Name()
+		names := r.mountNames(r.grant.Name())
+		name := names[0]
 		if taken[name] {
-			name = fmt.Sprintf("%s (de %s)", r.grant.Name(), r.ownerName)
+			name = names[1]
 		}
 		if taken[name] {
-			name = fmt.Sprintf("%s (de %s %d)", r.grant.Name(), r.ownerName, r.grant.ID)
+			name = names[2]
 		}
 		taken[name] = true
 		out = append(out, mount{Name: name, Grant: r.grant, OwnerName: r.ownerName})
 	}
 	return out
+}
+
+// mountNames are the names a share called name may show under, by preference.
+func (r *reachable) mountNames(name string) [3]string {
+	return [3]string{
+		name,
+		fmt.Sprintf("%s (de %s)", name, r.ownerName),
+		fmt.Sprintf("%s (de %s %d)", name, r.ownerName, r.grant.ID),
+	}
+}
+
+// reservedNames are g's former names, while a folder in it still syncs.
+func reservedNames(d *data, g *grants.Grant) []string {
+	if len(g.FormerNames) == 0 {
+		return nil
+	}
+	folders, err := d.store.Sync.ForUser(g.OwnerUserID).ListFolders()
+	if err != nil {
+		return g.FormerNames
+	}
+	for _, f := range folders {
+		if p := fbsync.CleanFolderPath(f.PathRelative); p == g.Path || strings.HasPrefix(p, g.Path+"/") {
+			return g.FormerNames
+		}
+	}
+	return nil
+}
+
+// formerMount reports whether p (a path findMount does not resolve) is in a
+// share under the name it had before its owner renamed the folder: a write
+// there must not land in the person's own files.
+func formerMount(d *data, p string) bool {
+	seg, _ := splitFirst(p)
+	if _, err := d.user.Fs.Stat("/" + seg); seg == "" || err == nil {
+		return false
+	}
+	for _, r := range reachableFor(d) {
+		for _, n := range reservedNames(d, r.grant) {
+			if names := r.mountNames(n); slices.Contains(names[:], seg) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // mountableCtxKey marks the routes a mount can answer (the file routes);
@@ -215,6 +267,9 @@ func applyMount(d *data, r *http.Request) (*http.Request, int, error) {
 	}
 	m, rest := findMount(d, p)
 	if m == nil {
+		if d.refuseFormer != nil && formerMount(d, p) {
+			return r, http.StatusServiceUnavailable, fbsync.ErrFormerPath
+		}
 		return r, 0, nil
 	}
 	if status, err := applyGrant(d, m.Grant.ID); status != 0 {
@@ -389,6 +444,8 @@ func patchTarget(d *data, dst string) (*data, string, int, error) {
 		}
 		td.mountPrefix, td.mountGrantIsDir = "/"+m.Name, m.Grant.IsDir
 		inner = pathInMount(m, rest)
+	} else if formerMount(td, dst) {
+		return nil, "", http.StatusServiceUnavailable, fbsync.ErrFormerPath
 	}
 	sameSide := (d.grant == nil && td.grant == nil) ||
 		(d.grant != nil && td.grant != nil && d.grant.ID == td.grant.ID)
@@ -425,6 +482,9 @@ func crossPatch(r *http.Request, d *data, src string, target *data, dst, action 
 		if !target.user.Perm.Modify {
 			return http.StatusForbidden, nil
 		}
+	}
+	if err := syncService.RefuseFormerPath(target.user.ID, target.scopePath(dst)); err != nil {
+		return errToStatus(err), err
 	}
 	if err := checkDescendantsAcross(d, src, target, dst); err != nil {
 		return errToStatus(err), err

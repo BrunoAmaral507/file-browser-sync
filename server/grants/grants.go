@@ -8,6 +8,7 @@ package grants
 import (
 	"errors"
 	"path"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -32,6 +33,9 @@ type Grant struct {
 	GranteeGroupID uint      `json:"granteeGroupId,omitempty" storm:"index"`
 	Mode           string    `json:"mode"`
 	CreatedAt      time.Time `json:"createdAt"`
+	// FormerNames are the names the recipients knew a synced folder by
+	// before its owner renamed it (MoveSynced). Never sent to a client.
+	FormerNames []string `json:"formerNames,omitempty"`
 }
 
 var ErrInvalid = errors.New("invalid share")
@@ -166,7 +170,7 @@ func (s *Storage) Save(g *Grant) error {
 		}
 		for _, e := range existing {
 			if e.GranteeUserID == g.GranteeUserID && e.GranteeGroupID == g.GranteeGroupID {
-				g.ID, g.CreatedAt = e.ID, e.CreatedAt
+				g.ID, g.CreatedAt, g.FormerNames = e.ID, e.CreatedAt, e.FormerNames
 			}
 		}
 	}
@@ -206,6 +210,17 @@ func (s *Storage) DeleteUnder(ownerUserID uint, p string) error {
 // Move follows a rename/move of from to to: grants on it or inside it keep
 // pointing at the same files.
 func (s *Storage) Move(ownerUserID uint, from, to string) error {
+	return s.move(ownerUserID, from, to, false)
+}
+
+// MoveSynced is Move for a folder that syncs, or holds one that does: the
+// recipients' phones still use the old name for a while, so it is kept in
+// FormerNames.
+func (s *Storage) MoveSynced(ownerUserID uint, from, to string) error {
+	return s.move(ownerUserID, from, to, true)
+}
+
+func (s *Storage) move(ownerUserID uint, from, to string, keepName bool) error {
 	defer bumpVersion()
 	mine, err := s.back.ByOwner(ownerUserID)
 	if err != nil {
@@ -215,7 +230,12 @@ func (s *Storage) Move(ownerUserID uint, from, to string) error {
 	var errs error
 	for _, g := range mine {
 		if under(g.Path, from) {
+			old := g.Name()
 			g.Path = to + strings.TrimPrefix(g.Path, from)
+			if keepName && g.IsDir && g.Name() != old {
+				g.FormerNames = append(g.FormerNames, old)
+				g.FormerNames = slices.DeleteFunc(g.FormerNames, func(n string) bool { return n == g.Name() })
+			}
 			errs = errors.Join(errs, s.back.Save(g))
 		}
 	}

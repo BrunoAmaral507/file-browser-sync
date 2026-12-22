@@ -51,6 +51,8 @@ func syncErrToStatus(err error) int {
 		return http.StatusBadRequest
 	case errors.Is(err, fbsync.ErrFolderOverlap):
 		return http.StatusConflict
+	case errors.Is(err, fbsync.ErrFormerPath):
+		return http.StatusServiceUnavailable
 	case errors.Is(err, fbsync.ErrArchiveFailed), errors.Is(err, quota.ErrQuotaExceeded):
 		return http.StatusInsufficientStorage
 	default:
@@ -58,9 +60,8 @@ func syncErrToStatus(err error) int {
 	}
 }
 
-// redactFolder is a no-op today, kept as the single call site every folder
-// response already routes through. SyncFolder.STFolderID used to be blanked
-// here, but the desktop/mobile client legitimately needs it: to actually
+// redactFolder blanks what only the server needs to know of a folder's moves.
+// SyncFolder.STFolderID stays: the desktop/mobile client legitimately needs it: to actually
 // sync a folder, its own local Syncthing engine must register a folder
 // using that exact same ID (Syncthing matches folders across devices by ID,
 // not by label/path) — see apps/packages/lv_sync_engine. Unlike a paired
@@ -68,10 +69,14 @@ func syncErrToStatus(err error) int {
 // folder's ID grants no capability beyond what the owning, authenticated
 // user already has through this same API.
 func redactFolder(f *fbsync.SyncFolder) *fbsync.SyncFolder {
+	f.FormerPaths, f.MovingFrom, f.MovingTo = nil, "", ""
 	return f
 }
 
 func redactFolders(fs []*fbsync.SyncFolder) []*fbsync.SyncFolder {
+	for _, f := range fs {
+		redactFolder(f)
+	}
 	return fs
 }
 
@@ -142,7 +147,7 @@ func syncFoldersHandler(svc *fbsync.Service) handleFunc {
 			}
 			res := make([]folderResponse, 0, len(folders))
 			for _, f := range folders {
-				res = append(res, folderResponse{SyncFolder: f, Path: f.PathRelative})
+				res = append(res, folderResponse{SyncFolder: redactFolder(f), Path: f.PathRelative})
 			}
 			shared, err := sharingMgr.SharedFolders(d.user.ID)
 			if err != nil {
@@ -186,6 +191,10 @@ func syncFoldersHandler(svc *fbsync.Service) handleFunc {
 					return syncErrToStatus(err), err
 				}
 				return renderJSON(w, r, sharedFolderResponse(d, a, mountsFor(d)))
+			}
+
+			if formerMount(d, body.Path) {
+				return http.StatusServiceUnavailable, fbsync.ErrFormerPath
 			}
 
 			if !body.Mode.AllowedFor(d.user.Perm) || !d.CheckRules(body.Path) {

@@ -112,7 +112,7 @@ func NewHandler(
 	sh.PathPrefix("/tus").Handler(shared("tus", tusHeadHandler(uploadCache))).Methods("HEAD", "GET")
 	sh.PathPrefix("/tus").Handler(shared("tus", noticingSyncWrites(syncService, tusPatchHandler(uploadCache, syncService)))).Methods("PATCH")
 	sh.PathPrefix("/tus").Handler(shared("tus", tusDeleteHandler(uploadCache))).Methods("DELETE")
-	sh.PathPrefix("/raw").Handler(shared("raw", rawHandler)).Methods("GET")
+	sh.PathPrefix("/raw").Handler(shared("raw", refusingFormerPaths(syncService, rawHandler))).Methods("GET")
 	sh.PathPrefix("/preview/{size}/{path:.*}").
 		Handler(shared("preview", previewHandler(imgSvc, fileCache, server.EnableThumbnails, server.ResizePreview))).Methods("GET")
 	sh.PathPrefix("/search").Handler(shared("search", searchHandler)).Methods("GET")
@@ -130,7 +130,7 @@ func NewHandler(
 	api.Handle("/backup", monkey(backupNowHandler, "")).Methods("POST")
 	api.Handle("/backup/download/{name}", monkey(backupDownloadHandler, "")).Methods("GET")
 
-	api.PathPrefix("/raw").Handler(mountable(monkey(rawHandler, "/api/raw"), "")).Methods("GET")
+	api.PathPrefix("/raw").Handler(mountable(monkey(refusingFormerPaths(syncService, rawHandler), "/api/raw"), "")).Methods("GET")
 	api.PathPrefix("/preview/{size}/{path:.*}").
 		Handler(mountable(monkey(previewHandler(imgSvc, fileCache, server.EnableThumbnails, server.ResizePreview), "/api/preview"), "path")).Methods("GET")
 	api.PathPrefix("/command").Handler(monkey(commandsHandler, "/api/command")).Methods("GET")

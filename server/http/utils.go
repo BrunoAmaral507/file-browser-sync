@@ -86,8 +86,12 @@ func errToStatus(err error) int {
 	case os.IsNotExist(err), errors.Is(err, libErrors.ErrNotExist):
 		return http.StatusNotFound
 	case os.IsExist(err), errors.Is(err, libErrors.ErrExist),
-		errors.Is(err, fbsync.ErrHoldsSyncedFolder):
+		errors.Is(err, fbsync.ErrHoldsSyncedFolder), errors.Is(err, fbsync.ErrFolderOverlap):
 		return http.StatusConflict
+	case errors.Is(err, fbsync.ErrFormerPath):
+		// The apps read 503 as "offline": they keep what they have and come
+		// back with the new address. A 404 or 409 would make them let go.
+		return http.StatusServiceUnavailable
 	case errors.Is(err, libErrors.ErrPermissionDenied):
 		return http.StatusForbidden
 	case errors.Is(err, libErrors.ErrInvalidRequestParams):

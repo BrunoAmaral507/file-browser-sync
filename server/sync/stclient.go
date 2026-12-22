@@ -316,6 +316,23 @@ func (a *stAPI) pauseFolder(ctx context.Context, stFolderID string, paused bool)
 	return a.patchFolder(ctx, stFolderID, map[string]bool{"paused": paused})
 }
 
+// setFolderPath makes Syncthing run a folder at path. Its index is kept by
+// folder ID, so files that only changed address are not sent again.
+func (a *stAPI) setFolderPath(ctx context.Context, stFolderID, path string, paused bool) error {
+	return a.patchFolder(ctx, stFolderID, stFolderPlace{Path: path, Paused: paused})
+}
+
+type stFolderPlace struct {
+	Path   string `json:"path"`
+	Paused bool   `json:"paused"`
+}
+
+// folderPlace is where Syncthing's config has a folder right now.
+func (a *stAPI) folderPlace(ctx context.Context, stFolderID string) (cfg stFolderPlace, err error) {
+	err = a.getJSON(ctx, "/rest/config/folders/"+stFolderID, &cfg)
+	return cfg, err
+}
+
 // setFolderIncomingQuota tells Syncthing how many more bytes this folder
 // may pull in, which our patch (patches/syncthing/0002-*) applies per file.
 // 0 means no budget. PATCH, never PUT: PUT starts from the DEFAULT folder

@@ -40,77 +40,105 @@ func (s *Service) RunDiskMonitor(ctx context.Context, interval time.Duration) {
 // CheckFolderDisks runs one monitor pass. Errors are logged per folder and
 // retried on the next pass — one unreachable folder never blocks the rest.
 func (s *Service) CheckFolderDisks(ctx context.Context) {
+	s.createMu.Lock()
+	s.settleMoves()
+	s.createMu.Unlock()
+
 	owners, err := s.users.Gets(s.serverRoot, s.followExternalSymlinks)
 	if err != nil {
 		log.Printf("sync disk monitor: listing users: %v", err)
 		return
 	}
 	for _, owner := range owners {
-		scoped := s.storage.ForUser(owner.ID)
-		folders, err := scoped.ListFolders()
+		folders, err := s.storage.ForUser(owner.ID).ListFolders()
 		if err != nil {
 			log.Printf("sync disk monitor: listing folders of user %d: %v", owner.ID, err)
 			continue
 		}
 		for _, folder := range folders {
-			absPath, err := s.resolveScopedPath(owner.ID, folder.PathRelative)
-			if err != nil {
+			if !s.followDisk(ctx, folder) {
 				continue
 			}
-			missing := !FolderMarkerPresent(absPath)
-
-			switch {
-			case missing && !folder.Paused:
-				if err := s.st.pauseFolder(ctx, folder.STFolderID, true); err != nil {
-					log.Printf("sync disk monitor: pausing %s: %v", folder.STFolderID, err)
-					continue
-				}
-				err := scoped.UpdateFolder(folder, func(f *SyncFolder) {
-					// Paused by the owner meanwhile: that is not undone later.
-					if !f.Paused {
-						f.Paused, f.PausedReason = true, PausedReasonDiskMissing
-					}
-				})
-				if err != nil {
-					log.Printf("sync disk monitor: saving %s: %v", folder.STFolderID, err)
-					continue
-				}
-				s.recordAudit(&AuditEntry{OwnerUserID: owner.ID, Action: AuditDiskMissing, Target: folderTarget(folder)})
-				log.Printf("sync disk monitor: paused %q (%s): .stfolder marker missing", folder.PathRelative, folder.STFolderID)
-
-			case !missing && folder.Paused && folder.PausedReason == PausedReasonDiskMissing:
-				if err := s.st.pauseFolder(ctx, folder.STFolderID, false); err != nil {
-					log.Printf("sync disk monitor: resuming %s: %v", folder.STFolderID, err)
-					continue
-				}
-				err := scoped.UpdateFolder(folder, func(f *SyncFolder) {
-					f.Paused, f.PausedReason = false, ""
-				})
-				if err != nil {
-					log.Printf("sync disk monitor: saving %s: %v", folder.STFolderID, err)
-					continue
-				}
-				s.recordAudit(&AuditEntry{OwnerUserID: owner.ID, Action: AuditDiskBack, Target: folderTarget(folder)})
-				log.Printf("sync disk monitor: resumed %q (%s): marker is back", folder.PathRelative, folder.STFolderID)
-
-			case !missing && !folder.Paused:
-				// The marker vanished and came back between two passes (a
-				// quick remount): this monitor never paused the folder, but
-				// Syncthing saw the gap and stopped it with an error it only
-				// re-checks on its own rescan interval — an hour of nothing
-				// syncing with the disk already back. A scan clears it now.
-				state, err := s.st.folderStatus(ctx, folder.STFolderID)
-				if err != nil || state != "error" {
-					continue
-				}
-				if err := s.st.rescanFolder(ctx, folder.STFolderID); err != nil {
-					log.Printf("sync disk monitor: rescanning %s: %v", folder.STFolderID, err)
-					continue
-				}
-				log.Printf("sync disk monitor: asked Syncthing to rescan %q (%s), stuck in error with its marker present", folder.PathRelative, folder.STFolderID)
+			// The marker vanished and came back between two passes (a
+			// quick remount): this monitor never paused the folder, but
+			// Syncthing saw the gap and stopped it with an error it only
+			// re-checks on its own rescan interval — an hour of nothing
+			// syncing with the disk already back. A scan clears it now.
+			state, err := s.st.folderStatus(ctx, folder.STFolderID)
+			if err != nil || state != "error" {
+				continue
 			}
+			if err := s.st.rescanFolder(ctx, folder.STFolderID); err != nil {
+				log.Printf("sync disk monitor: rescanning %s: %v", folder.STFolderID, err)
+				continue
+			}
+			log.Printf("sync disk monitor: asked Syncthing to rescan %q (%s), stuck in error with its marker present", folder.PathRelative, folder.STFolderID)
 		}
 	}
+}
+
+// followDisk pauses or resumes one folder as its marker goes or comes back,
+// and reports whether it is running with its marker present.
+func (s *Service) followDisk(ctx context.Context, folder *SyncFolder) (running bool) {
+	// Asked before taking the lock: Syncthing may be slow to answer, and a
+	// stale answer only repeats what the record says.
+	cfg, cfgErr := s.st.folderPlace(ctx, folder.STFolderID)
+
+	s.createMu.Lock()
+	defer s.createMu.Unlock()
+	scoped := s.storage.ForUser(folder.OwnerUserID)
+	// As it is now: it may have been moved, paused or removed meanwhile.
+	now, err := scoped.GetFolder(folder.ID)
+	if err != nil {
+		return false
+	}
+	*folder = *now
+	absPath, err := s.resolveScopedPath(folder.OwnerUserID, folder.PathRelative)
+	if err != nil {
+		return false
+	}
+	missing := !FolderMarkerPresent(absPath)
+	if !missing && cfgErr == nil {
+		if err := s.matchSyncthing(ctx, folder, absPath, cfg); err != nil {
+			log.Printf("sync disk monitor: correcting where %s runs: %v", folder.STFolderID, err)
+			return false
+		}
+	}
+
+	switch {
+	case missing && !folder.Paused:
+		if err := s.st.pauseFolder(ctx, folder.STFolderID, true); err != nil {
+			log.Printf("sync disk monitor: pausing %s: %v", folder.STFolderID, err)
+			return false
+		}
+		err := scoped.UpdateFolder(folder, func(f *SyncFolder) {
+			f.Paused, f.PausedReason = true, PausedReasonDiskMissing
+		})
+		if err != nil {
+			log.Printf("sync disk monitor: saving %s: %v", folder.STFolderID, err)
+			return false
+		}
+		s.recordAudit(&AuditEntry{OwnerUserID: folder.OwnerUserID, Action: AuditDiskMissing, Target: folderTarget(folder)})
+		log.Printf("sync disk monitor: paused %q (%s): .stfolder marker missing", folder.PathRelative, folder.STFolderID)
+		return false
+
+	case !missing && folder.Paused && folder.PausedReason == PausedReasonDiskMissing:
+		if err := s.st.pauseFolder(ctx, folder.STFolderID, false); err != nil {
+			log.Printf("sync disk monitor: resuming %s: %v", folder.STFolderID, err)
+			return false
+		}
+		err := scoped.UpdateFolder(folder, func(f *SyncFolder) {
+			f.Paused, f.PausedReason = false, ""
+		})
+		if err != nil {
+			log.Printf("sync disk monitor: saving %s: %v", folder.STFolderID, err)
+			return false
+		}
+		s.recordAudit(&AuditEntry{OwnerUserID: folder.OwnerUserID, Action: AuditDiskBack, Target: folderTarget(folder)})
+		log.Printf("sync disk monitor: resumed %q (%s): marker is back", folder.PathRelative, folder.STFolderID)
+		return false
+	}
+	return !missing && !folder.Paused
 }
 
 // DiskAlert is one folder the disk monitor currently holds paused.

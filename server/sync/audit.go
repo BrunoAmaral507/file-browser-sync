@@ -13,6 +13,7 @@ type AuditAction string
 const (
 	AuditFolderCreate   AuditAction = "folder.create"
 	AuditFolderDelete   AuditAction = "folder.delete"
+	AuditFolderMove     AuditAction = "folder.move"
 	AuditFolderPause    AuditAction = "folder.pause"
 	AuditFolderResume   AuditAction = "folder.resume"
 	AuditFolderSettings AuditAction = "folder.settings"

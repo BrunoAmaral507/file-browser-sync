@@ -258,6 +258,7 @@ user created with the credentials from options "username" and "password".`,
 			quota.ExcludeVersionsFor = func(userID uint) bool {
 				return !syncService.EffectivePolicy(userID).CountsTowardQuota
 			}
+			syncService.SetShareMover(st.Storage.Grants.MoveSynced)
 			go syncService.RunVersionPruner(context.Background(), fbsync.VersionPruneInterval)
 			// A held folder (quota full) still gets its devices'
 			// deletions applied — see sync/quotamonitor.go.

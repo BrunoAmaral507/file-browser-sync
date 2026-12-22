@@ -234,11 +234,18 @@ func withUser(fn handleFunc) handleFunc {
 			// Someone else's item shown in the person's own files.
 			r2, status, err := applyMount(d, r)
 			if status != 0 {
+				drainRequestBody(r)
 				return status, err
 			}
 			r = r2
 		}
 		d.touched = []touchedPath{d.at(r.URL.Path)}
+		if d.refuseFormer != nil {
+			if err := d.refuseFormer(d.touched[0].owner, d.touched[0].path); err != nil {
+				drainRequestBody(r)
+				return errToStatus(err), err
+			}
+		}
 		return fn(w, r, d)
 	}
 }

@@ -84,6 +84,21 @@ export function quotaErrorFrom(
   );
 }
 
+// The name of a synced folder before it was renamed: the server keeps it
+// reserved, so trying again never helps.
+export const isFormerSyncedPath = (body: string) =>
+  body.includes("(former synced path)");
+
+// The refusals the server marks in the body, in words; else the body itself.
+export function messageFrom(body: string): string {
+  if (body.includes("folder already synced"))
+    return i18n.global.t("errors.folderAlreadySynced");
+  if (body.includes("(synced folder)"))
+    return i18n.global.t("errors.syncedFolderMove");
+  if (isFormerSyncedPath(body)) return i18n.global.t("errors.formerSyncedPath");
+  return body;
+}
+
 export async function fetchURL(
   url: string,
   opts: ApiOpts,
@@ -121,11 +136,7 @@ export async function fetchURL(
     if (quotaError) throw quotaError;
     const body = await res.text();
     const error = new StatusError(
-      (body.includes("folder already synced") &&
-        i18n.global.t("errors.folderAlreadySynced")) ||
-        (body.includes("(synced folder)") &&
-          i18n.global.t("errors.syncedFolderMove")) ||
-        body || `${res.status} ${res.statusText}`,
+      messageFrom(body) || `${res.status} ${res.statusText}`,
       res.status
     );
 

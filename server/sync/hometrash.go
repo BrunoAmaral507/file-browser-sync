@@ -112,6 +112,11 @@ func (s *Service) restoreVersionOnDisk(ownerUserID uint, folderID, path string, 
 		return fberrors.ErrNotExist
 	}
 
+	if folderID == HomeFolderID {
+		if err := s.RefuseFormerPath(ownerUserID, path); err != nil {
+			return err
+		}
+	}
 	root := roots[folderID]
 	policy := s.EffectivePolicy(ownerUserID)
 	// +1: the version being restored is still among them and must not be the

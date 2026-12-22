@@ -1,11 +1,13 @@
 import { useAuthStore } from "@/stores/auth";
 import { useLayoutStore } from "@/stores/layout";
+import { useSyncStatusStore } from "@/stores/syncStatus";
 import { baseURL } from "@/utils/constants";
 import { upload as postTus, useTus } from "./tus";
 import {
   createURL,
   apiBase,
   fetchURL,
+  messageFrom,
   quotaErrorFrom,
   removePrefix,
   uiBase,
@@ -198,7 +200,7 @@ async function postResources(
             new Error(request.responseText)
         );
       } else {
-        reject(new Error(request.responseText));
+        reject(new Error(messageFrom(request.responseText)));
       }
     };
 
@@ -235,7 +237,10 @@ function moveCopy(
 }
 
 export function move(items: any[], overwrite = false, rename = false) {
-  return moveCopy(items, false, overwrite, rename);
+  // Even when one item fails: the others may have moved a synced folder.
+  return moveCopy(items, false, overwrite, rename).finally(() => {
+    useSyncStatusStore().refresh(true);
+  });
 }
 
 export function copy(items: any[], overwrite = false, rename = false) {

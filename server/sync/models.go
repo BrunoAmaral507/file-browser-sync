@@ -61,8 +61,16 @@ type SyncFolder struct {
 	// PathRelative is relative to the owner's users.User.Scope (never an
 	// absolute host path — the API never accepts or returns one).
 	PathRelative string `json:"path"`
-	Mode         Mode   `json:"mode"`
-	Paused       bool   `json:"paused"`
+	// FormerPaths are the addresses the folder was moved away from, reserved
+	// while it exists; MovingFrom/MovingTo are the item being renamed (the
+	// folder or one around it) while a move is under way (movefolder.go).
+	// Not for clients: redactFolder in the http package blanks the three.
+	FormerPaths []string `json:"formerPaths,omitempty"`
+	MovingFrom  string   `json:"movingFrom,omitempty"`
+	MovingTo    string   `json:"movingTo,omitempty"`
+
+	Mode   Mode `json:"mode"`
+	Paused bool `json:"paused"`
 	// PausedReason is set when the server paused the folder on its own
 	// (PausedReasonDiskMissing, see diskmonitor.go); empty for a pause the
 	// owner chose, which nothing undoes automatically.
