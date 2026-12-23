@@ -4,8 +4,10 @@
 
 ## 1.0.20 — 2026-12
 
-Desktop app only (Windows and Linux).
+Apps only (computer and Android). The server does not change.
 
+- **Android**: signing in with a wrong address now tells you to check it. The items
+  below are for the desktop app.
 - **Buttons and text fields** now have the same height on every screen.
 - **Sign-in screen**: fits the window even with error notices, no scrolling. With a
   wrong address, the message now tells you to check it.

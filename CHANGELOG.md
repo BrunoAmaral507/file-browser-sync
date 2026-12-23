@@ -4,8 +4,10 @@
 
 ## 1.0.20 — 2026-12
 
-Só o app do computador (Windows e Linux).
+Só os apps (computador e Android). O servidor não muda.
 
+- **Android**: ao entrar com o endereço errado, a mensagem agora diz para conferir
+  o endereço. Os itens abaixo são do app do computador.
 - **Botões e campos de texto** têm agora a mesma altura em todas as telas.
 - **Tela de login**: cabe na janela mesmo com avisos de erro, sem rolagem.
   Com o endereço errado, a mensagem agora diz para conferir o endereço.

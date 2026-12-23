@@ -364,7 +364,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginCannotConnect =>
-      'Could not connect to the server. Check the address and your network, then try again.';
+      'Could not connect. Check the address you typed and your connection.';
+
+  @override
+  String get loginNotThisServer =>
+      'There is no File Browser Sync at this address. Check that it is right.';
 
   @override
   String get loginOpening => 'Opening your session…';

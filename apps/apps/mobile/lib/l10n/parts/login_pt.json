@@ -10,7 +10,8 @@
   "loginPasswordRequired": "Informe a senha.",
   "loginSubmit": "Entrar",
   "loginBadCredentials": "Usuário ou senha incorretos.",
-  "loginCannotConnect": "Não foi possível conectar ao servidor. Confira o endereço e a rede e tente de novo.",
+  "loginCannotConnect": "Não foi possível conectar. Confira o endereço digitado e a sua conexão.",
+  "loginNotThisServer": "Não há um File Browser Sync nesse endereço. Confira se ele está certo.",
   "loginOpening": "Abrindo sua sessão…",
   "loginOpeningAt": "em {server}",
   "@loginOpeningAt": {

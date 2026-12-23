@@ -366,7 +366,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get loginCannotConnect =>
-      'Não foi possível conectar ao servidor. Confira o endereço e a rede e tente de novo.';
+      'Não foi possível conectar. Confira o endereço digitado e a sua conexão.';
+
+  @override
+  String get loginNotThisServer =>
+      'Não há um File Browser Sync nesse endereço. Confira se ele está certo.';
 
   @override
   String get loginOpening => 'Abrindo sua sessão…';

@@ -52,9 +52,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) context.go('/arquivos');
     } on LvApiException catch (e) {
       setState(
-        () => _error = e.statusCode == 403 || e.statusCode == 401
-            ? context.l10n.loginBadCredentials
-            : friendlyErrorMessage(e),
+        () => _error = switch (e.statusCode) {
+          401 || 403 => context.l10n.loginBadCredentials,
+          429 || >= 500 => friendlyErrorMessage(e),
+          // Our login answers nothing else: another site is at this address.
+          _ => context.l10n.loginNotThisServer,
+        },
       );
     } catch (e) {
       setState(() => _error = context.l10n.loginCannotConnect);
