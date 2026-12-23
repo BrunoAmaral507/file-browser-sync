@@ -25,6 +25,7 @@ import 'folder_conflicts_screen.dart';
 import 'folder_versions_screen.dart';
 import 'folders_shared.dart';
 import 'ignored_items.dart';
+import 'server_folder_picker.dart';
 
 /// The app's home: the folders this phone syncs, and nothing else. Tapping
 /// one opens its files as they are on the phone — no download, works with no
@@ -55,11 +56,18 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
     _activity = ref.read(sessionProvider).syncCoordinator?.activity;
     _activity?.addListener(_activityChanged);
     _reload();
+    _lifecycle = AppLifecycleListener(onResume: _refreshList);
+    _poll = Timer.periodic(const Duration(minutes: 1), (_) => _refreshList());
   }
+
+  late final AppLifecycleListener _lifecycle;
+  late final Timer _poll;
 
   @override
   void dispose() {
     _activity?.removeListener(_activityChanged);
+    _lifecycle.dispose();
+    _poll.cancel();
     super.dispose();
   }
 
@@ -90,6 +98,23 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
     setState(() {
       _future = SynchronousFuture<FoldersAndStates>((loaded.$1, states));
     });
+  }
+
+  /// [_reload] without the blink, and keeping the list when offline: a folder
+  /// renamed on the server shows its new address by itself.
+  Future<void> _refreshList() async {
+    final client = ref.read(sessionProvider).client;
+    if (client == null) return;
+    final shown = _future;
+    try {
+      final loaded = await _loadFoldersAndStates(client);
+      if (!mounted || _future != shown) return;
+      setState(() {
+        _future = SynchronousFuture<FoldersAndStates>(loaded);
+      });
+    } catch (_) {
+      // The next one tries again.
+    }
   }
 
   Future<FoldersAndStates> _loadFoldersAndStates(LvApiClient client) async {
@@ -417,10 +442,19 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
       if (go != true || !mounted) return;
     }
 
+    final client = ref.read(sessionProvider).client;
+    final loaded = await _future?.then<FoldersAndStates?>(
+      (l) => l,
+      onError: (Object _) => null,
+    );
+    if (client == null || !mounted) return;
     final result = await showDialog<_NewFolderFormResult>(
       context: context,
       builder: (context) => _NewFolderDialog(
         localPath: localDir,
+        files: FilesApi(client),
+        // The server refuses an overlap anyway; this says so before.
+        synced: {for (final f in loaded?.$1 ?? []) normalizeServerPath(f.path)},
         initialLabel: initialLabel,
         initialServerPath: initialServerPath,
         initialMode: initialMode,
@@ -673,6 +707,14 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
               color: colorScheme.onSurfaceVariant,
             ),
           ),
+          // Without a name of its own the title already is the address.
+          if (folder.label.isNotEmpty)
+            Text(
+              l10n.phoneOnServer(normalizeServerPath(folder.path)),
+              style: textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
         ],
       ),
       trailing: Row(
@@ -792,6 +834,8 @@ class _NewFolderFormResult {
 class _NewFolderDialog extends StatefulWidget {
   const _NewFolderDialog({
     required this.localPath,
+    required this.files,
+    required this.synced,
     this.initialLabel = '',
     this.initialServerPath = '',
     this.initialMode = LvSyncMode.bidirectional,
@@ -799,6 +843,8 @@ class _NewFolderDialog extends StatefulWidget {
   });
 
   final String localPath;
+  final FilesApi files;
+  final Set<String> synced;
   final String initialLabel;
   final String initialServerPath;
   final LvSyncMode initialMode;
@@ -812,9 +858,10 @@ class _NewFolderDialogState extends State<_NewFolderDialog> {
   late final _labelController = TextEditingController(
     text: widget.initialLabel,
   );
-  late final _serverPathController = TextEditingController(
-    text: widget.initialServerPath,
-  );
+  late String _serverPath = widget.initialServerPath;
+
+  /// Null when reopened after a failure: not known any more.
+  bool? _serverIsNew;
   late final _ignoredController = TextEditingController(
     text: widget.initialIgnored,
   );
@@ -823,9 +870,27 @@ class _NewFolderDialogState extends State<_NewFolderDialog> {
   @override
   void dispose() {
     _labelController.dispose();
-    _serverPathController.dispose();
     _ignoredController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickServerFolder() async {
+    final picked = await Navigator.of(context).push(
+      MaterialPageRoute<ServerFolderChoice>(
+        builder: (_) => ServerFolderPicker(
+          files: widget.files,
+          synced: widget.synced,
+          suggestedName: widget.localPath
+              .split('/')
+              .lastWhere((s) => s.isNotEmpty, orElse: () => ''),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _serverPath = picked.path;
+      _serverIsNew = picked.isNew;
+    });
   }
 
   @override
@@ -850,19 +915,27 @@ class _NewFolderDialogState extends State<_NewFolderDialog> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _serverPathController,
-              decoration: InputDecoration(
-                labelText: context.l10n.syncServerFolderLabel,
-                hintText: context.l10n.syncServerFolderHint,
-                helperText: context.l10n.syncServerFolderHelper,
+            Semantics(
+              button: true,
+              child: InkWell(
+                onTap: _pickServerFolder,
+                child: InputDecorator(
+                  isEmpty: _serverPath.isEmpty,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.syncServerFolderLabel,
+                    hintText: context.l10n.syncServerFolderHint,
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
+                    helperText: switch (_serverIsNew) {
+                      true => context.l10n.syncServerFolderNew,
+                      false => context.l10n.syncServerFolderExists,
+                      null => null,
+                    },
+                    helperMaxLines: 3,
+                    suffixIcon: const Icon(Icons.chevron_right),
+                  ),
+                  child: _serverPath.isEmpty ? null : Text(_serverPath),
+                ),
               ),
-              // The "Criar" button below stays disabled while this field is
-              // empty — without this onChanged, typing here does not rebuild
-              // the dialog (TextEditingController will not do that on its
-              // own), and the button stayed stuck disabled even with the
-              // field filled in, until something else triggered a rebuild.
-              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<LvSyncMode>(
@@ -918,13 +991,13 @@ class _NewFolderDialogState extends State<_NewFolderDialog> {
         ),
         FilledButton(
           onPressed:
-              _serverPathController.text.trim().isEmpty ||
+              _serverPath.isEmpty ||
                   unreadableIgnoredLine(_ignoredController.text) != null
               ? null
               : () => Navigator.of(context).pop(
                   _NewFolderFormResult(
                     label: _labelController.text.trim(),
-                    serverPath: _serverPathController.text.trim(),
+                    serverPath: _serverPath,
                     mode: _mode,
                     ignored: _ignoredController.text,
                   ),

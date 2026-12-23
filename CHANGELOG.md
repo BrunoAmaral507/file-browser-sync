@@ -2,6 +2,17 @@
 
 **Português** · [English](CHANGELOG.en.md)
 
+## 1.0.19 — 2026-12
+
+Só os apps (computador e Android). O servidor não muda.
+
+- **Android**: para sincronizar uma pasta nova, você escolhe o lugar no servidor
+  **navegando pelas pastas**, em vez de digitar o caminho. Dá para usar uma que
+  já existe ou criar uma nova ali mesmo.
+- **Android**: cada pasta mostra **onde ela está no servidor**.
+- **Pasta renomeada pela web**: o endereço novo aparece sozinho nos dois apps, em
+  até cerca de um minuto.
+
 ## 1.0.18 — 2026-12
 
 Servidor (web), app do computador (Windows e Linux) e Android. Versão de

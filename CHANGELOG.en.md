@@ -2,6 +2,17 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.19 — 2026-12
+
+Apps only (computer and Android). The server does not change.
+
+- **Android**: to sync a new folder, you choose its place on the server by
+  **browsing the folders** instead of typing the path. Use one that already
+  exists or create a new one right there.
+- **Android**: each folder shows **where it is on the server**.
+- **Folder renamed on the web**: the new address shows up by itself in both
+  apps, within about a minute.
+
 ## 1.0.18 — 2026-12
 
 Server (web), desktop app (Windows and Linux) and Android. A release of fixes:

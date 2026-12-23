@@ -32,7 +32,8 @@ void main() {
   });
 
   tearDown(() async {
-    await coordinator?.engine.stop();
+    // Not engine.stop(): the coordinator's watchdog would start it again.
+    await coordinator?.dispose();
     if (tempHome.existsSync()) tempHome.deleteSync(recursive: true);
   });
 
@@ -169,7 +170,7 @@ void main() {
         );
       }
       await c.syncApi.deleteFolder(made[1].id, deleteFiles: true);
-      await c.engine.stop();
+      await c.dispose();
 
       final again = open();
       await again.ensureReady();

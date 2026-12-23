@@ -746,11 +746,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get syncServerFolderLabel => 'Pasta no servidor';
 
   @override
-  String get syncServerFolderHint => 'ex: Fotos';
-
-  @override
-  String get syncServerFolderHelper =>
-      'Dentro de \"Meus arquivos\". É criada se não existir.';
+  String get syncServerFolderHint => 'Escolher…';
 
   @override
   String get syncModeLabel => 'Modo';
@@ -976,6 +972,53 @@ class AppLocalizationsPt extends AppLocalizations {
   String transferDoneMany(int count) {
     return '$count arquivos sincronizados';
   }
+
+  @override
+  String get syncServerFolderNew => 'Será criada no servidor.';
+
+  @override
+  String get syncServerFolderExists =>
+      'Já existe no servidor: o conteúdo dos dois lados será juntado.';
+
+  @override
+  String phoneOnServer(String path) {
+    return 'No servidor: $path';
+  }
+
+  @override
+  String get pickTitle => 'Escolha a pasta no servidor';
+
+  @override
+  String get pickEmpty => 'Nenhuma pasta aqui dentro.';
+
+  @override
+  String get pickAlreadySynced => 'Já sincronizada';
+
+  @override
+  String get pickNewFolder => 'Nova pasta aqui';
+
+  @override
+  String pickUse(String name) {
+    return 'Usar \"$name\"';
+  }
+
+  @override
+  String get pickUseName => 'Usar este nome';
+
+  @override
+  String get pickInsideSynced => 'Esta pasta já é sincronizada. Escolha outra.';
+
+  @override
+  String get pickHoldsSynced =>
+      'Já há uma pasta sincronizada aqui dentro. Dá para criar uma nova ao lado dela.';
+
+  @override
+  String get pickNameInvalid =>
+      'O nome não pode ter \"/\" nem começar com ponto.';
+
+  @override
+  String get pickNameTaken =>
+      'Já existe algo com esse nome aqui. Para usar uma pasta que já existe, volte e abra ela.';
 
   @override
   String get trashTitle => 'Lixeira';

@@ -734,11 +734,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncServerFolderLabel => 'Folder on the server';
 
   @override
-  String get syncServerFolderHint => 'e.g. Photos';
-
-  @override
-  String get syncServerFolderHelper =>
-      'Inside \"My files\". It is created if it does not exist.';
+  String get syncServerFolderHint => 'Choose…';
 
   @override
   String get syncModeLabel => 'Mode';
@@ -960,6 +956,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String transferDoneMany(int count) {
     return '$count files synced';
   }
+
+  @override
+  String get syncServerFolderNew => 'It will be created on the server.';
+
+  @override
+  String get syncServerFolderExists =>
+      'Already on the server: the contents of both sides will be merged.';
+
+  @override
+  String phoneOnServer(String path) {
+    return 'On the server: $path';
+  }
+
+  @override
+  String get pickTitle => 'Choose the folder on the server';
+
+  @override
+  String get pickEmpty => 'No folders in here.';
+
+  @override
+  String get pickAlreadySynced => 'Already synced';
+
+  @override
+  String get pickNewFolder => 'New folder here';
+
+  @override
+  String pickUse(String name) {
+    return 'Use \"$name\"';
+  }
+
+  @override
+  String get pickUseName => 'Use this name';
+
+  @override
+  String get pickInsideSynced =>
+      'This folder is already synced. Choose another.';
+
+  @override
+  String get pickHoldsSynced =>
+      'There is already a synced folder in here. You can create a new one next to it.';
+
+  @override
+  String get pickNameInvalid =>
+      'The name cannot contain \"/\" or start with a dot.';
+
+  @override
+  String get pickNameTaken =>
+      'Something here already has that name. To use a folder that already exists, go back and open it.';
 
   @override
   String get trashTitle => 'Trash';

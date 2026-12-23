@@ -72,14 +72,14 @@ Map<String, dynamic> _folder(String id, String name, String path) => {
 
 /// Two folders in the account. Everything else 404s: devices, status,
 /// conflicts and the tree are context the screen does without.
-Future<HttpServer> _server() async {
+Future<HttpServer> _server({String Function()? docsPath}) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((req) async {
     if (req.uri.path == '/api/sync/folders') {
       req.response.headers.contentType = ContentType.json;
       req.response.write(
         jsonEncode([
-          _folder('aqui', 'Documentos', 'docs'),
+          _folder('aqui', 'Documentos', docsPath?.call() ?? 'docs'),
           _folder('la', 'Fotos', 'fotos'),
         ]),
       );
@@ -203,6 +203,36 @@ void main() {
 
     expect(
       find.widgetWithIcon(IconButton, Icons.pause_circle_outline),
+      findsOneWidget,
+    );
+    await _settle(tester);
+  });
+
+  // Renamed on the web with this screen open: the card kept the old address
+  // until someone pressed refresh.
+  testWidgets('a folder renamed on the web shows its new address by itself', (
+    tester,
+  ) async {
+    HttpOverrides.global = null;
+    var path = 'docs';
+    final server = (await tester.runAsync(
+      () => _server(docsPath: () => path),
+    ))!;
+    addTearDown(() => server.close(force: true));
+    await _pumpScreen(tester, here: {'st-aqui': '/tmp/docs'}, server: server);
+    expect(find.textContaining('docs-novo', findRichText: true), findsNothing);
+
+    path = 'docs-novo';
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(
+      find.textContaining('docs-novo', findRichText: true),
       findsOneWidget,
     );
     await _settle(tester);

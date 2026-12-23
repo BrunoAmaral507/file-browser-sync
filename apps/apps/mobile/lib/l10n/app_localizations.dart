@@ -1169,14 +1169,8 @@ abstract class AppLocalizations {
   /// No description provided for @syncServerFolderHint.
   ///
   /// In pt, this message translates to:
-  /// **'ex: Fotos'**
+  /// **'Escolher…'**
   String get syncServerFolderHint;
-
-  /// No description provided for @syncServerFolderHelper.
-  ///
-  /// In pt, this message translates to:
-  /// **'Dentro de \"Meus arquivos\". É criada se não existir.'**
-  String get syncServerFolderHelper;
 
   /// No description provided for @syncModeLabel.
   ///
@@ -1471,6 +1465,84 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{count} arquivos sincronizados'**
   String transferDoneMany(int count);
+
+  /// No description provided for @syncServerFolderNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Será criada no servidor.'**
+  String get syncServerFolderNew;
+
+  /// No description provided for @syncServerFolderExists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe no servidor: o conteúdo dos dois lados será juntado.'**
+  String get syncServerFolderExists;
+
+  /// No description provided for @phoneOnServer.
+  ///
+  /// In pt, this message translates to:
+  /// **'No servidor: {path}'**
+  String phoneOnServer(String path);
+
+  /// No description provided for @pickTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha a pasta no servidor'**
+  String get pickTitle;
+
+  /// No description provided for @pickEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma pasta aqui dentro.'**
+  String get pickEmpty;
+
+  /// No description provided for @pickAlreadySynced.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já sincronizada'**
+  String get pickAlreadySynced;
+
+  /// No description provided for @pickNewFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova pasta aqui'**
+  String get pickNewFolder;
+
+  /// No description provided for @pickUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar \"{name}\"'**
+  String pickUse(String name);
+
+  /// No description provided for @pickUseName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar este nome'**
+  String get pickUseName;
+
+  /// No description provided for @pickInsideSynced.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta pasta já é sincronizada. Escolha outra.'**
+  String get pickInsideSynced;
+
+  /// No description provided for @pickHoldsSynced.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já há uma pasta sincronizada aqui dentro. Dá para criar uma nova ao lado dela.'**
+  String get pickHoldsSynced;
+
+  /// No description provided for @pickNameInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'O nome não pode ter \"/\" nem começar com ponto.'**
+  String get pickNameInvalid;
+
+  /// No description provided for @pickNameTaken.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe algo com esse nome aqui. Para usar uma pasta que já existe, volte e abra ela.'**
+  String get pickNameTaken;
 
   /// No description provided for @trashTitle.
   ///

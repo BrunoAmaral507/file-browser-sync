@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -214,6 +215,7 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
     );
     _statusPoll = Timer.periodic(const Duration(minutes: 1), (_) {
       _refreshDevices();
+      _refreshList();
       _seedLiveState(_folders);
       _checkServerConnection();
     });
@@ -655,6 +657,8 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
       if (to == 'idle') {
         final settled = _folders.where((f) => f.stFolderId == folderId);
         if (settled.isNotEmpty) _seedLiveState(settled.toList());
+        // A folder renamed on the web settles again at its new address.
+        _refreshList();
         // And the Lixeira may hold more (or less) now: one re-read for a
         // burst of folders settling.
         _trashBannerDebounce?.cancel();
@@ -680,6 +684,24 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
         _currentItem[folderId] = newItem;
       }
     });
+  }
+
+  /// [_reload] without the spinner, and keeping the list on a failure.
+  Future<void> _refreshList() async {
+    final client = ref.read(sessionProvider).client;
+    if (client == null) return;
+    final shown = _future;
+    try {
+      final folders = await SyncApi(client).listFolders(includeShared: true);
+      // A reload started meanwhile is newer than this answer.
+      if (!mounted || _future != shown) return;
+      setState(() {
+        _folders = folders;
+        _future = SynchronousFuture(folders);
+      });
+    } catch (_) {
+      // Offline: the next tick tries again.
+    }
   }
 
   void _reload() {

@@ -36,6 +36,21 @@ class FakeServer {
   final List<Map<String, dynamic>> folders;
   final List<String> requests = [];
 
+  /// Folder names (ending in "/") and files, by listed path ("/", "/Fotos/").
+  Map<String, List<String>> tree = {};
+
+  static Map<String, dynamic> _entry(
+    String path, [
+    List<String> items = const [],
+  ]) => {
+    'path': path,
+    'name': path.split('/').lastWhere((s) => s.isNotEmpty, orElse: () => ''),
+    'size': 0,
+    'modified': '2026-10-01T10:00:00Z',
+    'isDir': path.endsWith('/'),
+    'items': [for (final i in items) _entry('$path$i')],
+  };
+
   String get baseUrl => 'http://127.0.0.1:${_server.port}';
 
   static Future<FakeServer> start(List<Map<String, dynamic>> folders) async {
@@ -43,7 +58,12 @@ class FakeServer {
     final fake = FakeServer(server, folders);
     server.listen((req) async {
       fake.requests.add('${req.method} ${req.uri.path}');
+      final listed = req.uri.path.replaceFirst('/api/resources', '');
       final Object body = switch (req.uri.path) {
+        _ when fake.tree.containsKey(listed) => _entry(
+          listed,
+          fake.tree[listed]!,
+        ),
         '/api/sync/folders' => fake.folders,
         '/api/sync/retention' => {
           'policy': {'keepPerFile': 5, 'countsTowardQuota': true},

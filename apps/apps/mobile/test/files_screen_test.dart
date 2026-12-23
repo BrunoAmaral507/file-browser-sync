@@ -182,6 +182,35 @@ void main() {
     await settleHttp(tester);
   });
 
+  testWidgets('the card shows the server address and follows a rename', (
+    tester,
+  ) async {
+    final folder = folderJson('a', label: 'fotos')..['path'] = '/Testes/Fotos';
+    final server = await realServer(tester, [folder]);
+    final path = await stateFile(tester, {'a': '/x/a'});
+    await pump(tester, server: server, stateFilePath: path);
+    expect(find.text('No servidor: Testes/Fotos'), findsOneWidget);
+
+    folder['path'] = '/Testes/Album'; // renamed on the web, nothing touched
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await settle(tester);
+    expect(find.text('No servidor: Testes/Album'), findsOneWidget);
+
+    folder['path'] = '/Testes/Final'; // and on coming back to the app
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await settle(tester);
+    expect(find.text('No servidor: Testes/Final'), findsOneWidget);
+    await settleHttp(tester);
+  });
+
   testWidgets('lists only the folders this phone syncs', (tester) async {
     final server = await realServer(tester, [
       folderJson('aqui', label: 'fotos'),

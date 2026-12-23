@@ -1,7 +1,7 @@
 name: fbsync_mobile
 description: "File Browser Sync — app mobile, Android."
 publish_to: none
-version: 1.0.18+103
+version: 1.0.19+104
 
 environment:
   sdk: ^3.13.1

@@ -613,8 +613,7 @@
   "syncOnPhone": "No celular",
   "syncNameLabel": "Nome",
   "syncServerFolderLabel": "Pasta no servidor",
-  "syncServerFolderHint": "ex: Fotos",
-  "syncServerFolderHelper": "Dentro de \"Meus arquivos\". É criada se não existir.",
+  "syncServerFolderHint": "Escolher…",
   "syncModeLabel": "Modo",
   "syncCreate": "Criar",
   "syncDeviceWord": "celular",
@@ -846,6 +845,33 @@
       }
     }
   },
+  "syncServerFolderNew": "Será criada no servidor.",
+  "syncServerFolderExists": "Já existe no servidor: o conteúdo dos dois lados será juntado.",
+  "phoneOnServer": "No servidor: {path}",
+  "@phoneOnServer": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "pickTitle": "Escolha a pasta no servidor",
+  "pickEmpty": "Nenhuma pasta aqui dentro.",
+  "pickAlreadySynced": "Já sincronizada",
+  "pickNewFolder": "Nova pasta aqui",
+  "pickUse": "Usar \"{name}\"",
+  "@pickUse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pickUseName": "Usar este nome",
+  "pickInsideSynced": "Esta pasta já é sincronizada. Escolha outra.",
+  "pickHoldsSynced": "Já há uma pasta sincronizada aqui dentro. Dá para criar uma nova ao lado dela.",
+  "pickNameInvalid": "O nome não pode ter \"/\" nem começar com ponto.",
+  "pickNameTaken": "Já existe algo com esse nome aqui. Para usar uma pasta que já existe, volte e abra ela.",
   "trashTitle": "Lixeira",
   "trashEmptyTooltip": "Esvaziar lixeira",
   "trashLoadFailed": "Não foi possível carregar a lixeira. {error}",
