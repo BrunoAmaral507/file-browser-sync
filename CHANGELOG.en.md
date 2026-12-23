@@ -7,7 +7,8 @@
 Desktop app only (Windows and Linux).
 
 - **Buttons and text fields** now have the same height on every screen.
-- **Sign-in screen**: fits the window even with error notices, no scrolling.
+- **Sign-in screen**: fits the window even with error notices, no scrolling. With a
+  wrong address, the message now tells you to check it.
 - The section with your account's folders on **other devices** always starts
   folded.
 - In the deleted-files notice, the **Restore** button is readable again.

@@ -1412,7 +1412,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get loginWrongCredentials => 'Usuário ou senha incorretos.';
 
   @override
-  String get loginCannotConnect => 'Não foi possível conectar ao servidor.';
+  String get loginCannotConnect =>
+      'Não foi possível conectar. Confira o endereço digitado e a sua conexão.';
+
+  @override
+  String get loginNotThisServer =>
+      'Não há um File Browser Sync nesse endereço. Confira se ele está certo.';
 
   @override
   String get loginSubtitle => 'Acesse e sincronize seus arquivos';

@@ -1387,7 +1387,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginWrongCredentials => 'Wrong username or password.';
 
   @override
-  String get loginCannotConnect => 'Could not connect to the server.';
+  String get loginCannotConnect =>
+      'Could not connect. Check the address you typed and your connection.';
+
+  @override
+  String get loginNotThisServer =>
+      'There is no File Browser Sync at this address. Check that it is right.';
 
   @override
   String get loginSubtitle => 'Access and sync your files';

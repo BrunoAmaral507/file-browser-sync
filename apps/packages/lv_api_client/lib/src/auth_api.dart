@@ -31,6 +31,10 @@ class AuthApi {
       '/api/login',
       body: {'username': username, 'password': password, 'remember': remember},
     );
+    // A site that answers 200 with a page to anything is not our server.
+    if (token.split('.').length != 3 || token.contains(RegExp(r'[\s<]'))) {
+      throw LvApiException(404, 'the login answer is not a token');
+    }
     _client.token = token;
     _client.onRenewNeeded = renew;
     return token;

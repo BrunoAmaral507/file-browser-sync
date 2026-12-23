@@ -2098,8 +2098,14 @@ abstract class AppLocalizations {
   /// No description provided for @loginCannotConnect.
   ///
   /// In pt, this message translates to:
-  /// **'Não foi possível conectar ao servidor.'**
+  /// **'Não foi possível conectar. Confira o endereço digitado e a sua conexão.'**
   String get loginCannotConnect;
+
+  /// No description provided for @loginNotThisServer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não há um File Browser Sync nesse endereço. Confira se ele está certo.'**
+  String get loginNotThisServer;
 
   /// No description provided for @loginSubtitle.
   ///

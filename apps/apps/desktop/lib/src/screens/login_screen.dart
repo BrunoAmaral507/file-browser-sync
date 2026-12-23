@@ -69,9 +69,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) context.go('/sincronizacao');
     } on LvApiException catch (e) {
       setState(
-        () => _error = e.statusCode == 403
-            ? l10n.loginWrongCredentials
-            : friendlyErrorMessage(e),
+        () => _error = switch (e.statusCode) {
+          403 => l10n.loginWrongCredentials,
+          429 || >= 500 => friendlyErrorMessage(e),
+          // Our login answers nothing else: another site is at this address.
+          _ => l10n.loginNotThisServer,
+        },
       );
     } catch (e) {
       setState(() => _error = l10n.loginCannotConnect);

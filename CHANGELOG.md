@@ -8,6 +8,7 @@ Só o app do computador (Windows e Linux).
 
 - **Botões e campos de texto** têm agora a mesma altura em todas as telas.
 - **Tela de login**: cabe na janela mesmo com avisos de erro, sem rolagem.
+  Com o endereço errado, a mensagem agora diz para conferir o endereço.
 - **"Na sua conta, em outros aparelhos"** começa sempre retraída.
 - No aviso de arquivos apagados, o botão **Restaurar** voltou a ser legível.
 

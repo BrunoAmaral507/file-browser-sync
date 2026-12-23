@@ -59,7 +59,9 @@ Widget _screenWith(
 );
 
 class _FailingNotifier extends _StateNotifier {
-  _FailingNotifier(super.initial);
+  _FailingNotifier(super.initial, this.error);
+
+  final Object error;
 
   @override
   Future<void> login({
@@ -67,7 +69,7 @@ class _FailingNotifier extends _StateNotifier {
     required String username,
     required String password,
     required bool remember,
-  }) async => throw Exception('sem rede');
+  }) async => throw error;
 }
 
 void main() {
@@ -105,6 +107,7 @@ void main() {
                     'Não foi possível conectar a nuvem.minhacasa.com. '
                     'Sua sessão continua salva.',
               ),
+              LvApiException(404, ''),
             ),
           ),
         ],
@@ -130,7 +133,10 @@ void main() {
       await tester.enterText(fields.at(2), 'a');
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('conectar ao servidor'), findsOneWidget);
+      expect(
+        find.textContaining('Não há um File Browser Sync'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Sem criptografia'), findsOneWidget);
       expect(overflow(), 0);
 
@@ -147,6 +153,37 @@ void main() {
       TargetPlatform.linux,
     }),
   );
+
+  for (final (error, message) in [
+    (LvApiException(403, ''), 'Usuário ou senha incorretos.'),
+    (LvApiException(404, ''), 'Não há um File Browser Sync nesse endereço'),
+    (LvApiException(405, ''), 'Não há um File Browser Sync nesse endereço'),
+    (LvApiException(429, ''), 'Muitas tentativas seguidas'),
+    (LvApiException(502, ''), 'O servidor teve um problema'),
+    (
+      const SocketException('no host'),
+      'Confira o endereço digitado e a sua conexão.',
+    ),
+  ]) {
+    testWidgets('a login that fails with $error says why', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          sessionProvider.overrideWith(
+            (ref) => _FailingNotifier(const SessionState(), error),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(_screenWith(container));
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'https://outro.example');
+      await tester.enterText(fields.at(1), 'ana');
+      await tester.enterText(fields.at(2), 'x');
+      await tester.tap(find.text('Entrar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(message), findsOneWidget);
+    });
+  }
 
   testWidgets('warns when http would carry the password over the internet', (
     tester,
