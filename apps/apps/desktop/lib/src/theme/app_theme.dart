@@ -10,6 +10,30 @@ class AppTheme {
   static const double radiusLarge = LvTheme.radiusLarge;
   static const double radiusSmall = LvTheme.radiusSmall;
 
-  static ThemeData light() => LvTheme.light();
-  static ThemeData dark() => LvTheme.dark();
+  /// Every button and every single-line text field is this tall. Material's
+  /// desktop density makes them 32 and 48, which looked broken side by side.
+  static const double controlHeight = 40;
+
+  static ThemeData light() => _controls(LvTheme.light());
+  static ThemeData dark() => _controls(LvTheme.dark());
+
+  static ThemeData _controls(ThemeData base) {
+    // Standard density is what makes a Material button 40 px tall.
+    const button = ButtonStyle(visualDensity: VisualDensity.standard);
+    return base.copyWith(
+      filledButtonTheme: FilledButtonThemeData(
+        style: base.filledButtonTheme.style!.merge(button),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: base.outlinedButtonTheme.style!.merge(button),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: base.textButtonTheme.style!.merge(button),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: base.segmentedButtonTheme.style!.merge(button),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(isDense: true),
+    );
+  }
 }

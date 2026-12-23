@@ -219,7 +219,6 @@ class _SyncVersionsScreenState extends ConsumerState<SyncVersionsScreen> {
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.search),
                         hintText: context.l10n.versionsSearchHint,
-                        isDense: true,
                       ),
                       onChanged: (v) => setState(() => _query = v),
                     ),

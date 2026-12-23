@@ -758,6 +758,8 @@ class _ServerFolderPickerState extends State<ServerFolderPicker> {
             const SizedBox(height: 8),
             if (_creating)
               Row(
+                // An error grows the field downwards; the button stays put.
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: TextField(

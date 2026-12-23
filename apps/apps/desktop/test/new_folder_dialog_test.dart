@@ -161,6 +161,26 @@ void main() {
     expect(use.onPressed, isNull);
   });
 
+  testWidgets('picker keeps "Criar" beside the name when it shows an error', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tester.tap(find.text('Escolher local…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nova pasta aqui'));
+    await tester.pumpAndSettle();
+    final create = find.widgetWithText(TextButton, 'Criar');
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+    expect(find.text('Digite um nome para a pasta.'), findsOneWidget);
+    expect(
+      tester.getTopLeft(create).dy,
+      tester
+          .getTopLeft(find.widgetWithText(TextField, 'Nome da nova pasta'))
+          .dy,
+    );
+  });
+
   testWidgets('"Opções avançadas" shows without scrolling at 1000 × 800', (
     tester,
   ) async {

@@ -2,6 +2,16 @@
 
 [Português](CHANGELOG.md) · **English**
 
+## 1.0.20 — 2026-12
+
+Desktop app only (Windows and Linux).
+
+- **Buttons and text fields** now have the same height on every screen.
+- **Sign-in screen**: fits the window even with error notices, no scrolling.
+- The section with your account's folders on **other devices** always starts
+  folded.
+- In the deleted-files notice, the **Restore** button is readable again.
+
 ## 1.0.19 — 2026-12
 
 Apps only (computer and Android). The server does not change.

@@ -141,9 +141,9 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
   /// from the local engine once it is running.
   Map<String, String> _localPaths = const {};
 
-  /// Null until the person clicks the section header: before that the
-  /// default below decides.
-  bool? _otherDevicesOpen;
+  /// Folded until the person opens it, even with no folder here: the header
+  /// and its count already say there is something inside.
+  bool _otherDevicesOpen = false;
 
   /// How many "Itens ignorados" rules each folder has (by folder id) — a
   /// folder with exclusions used to look exactly like one without.
@@ -1403,20 +1403,14 @@ class _SyncFoldersScreenState extends ConsumerState<SyncFoldersScreen> {
                             for (final folder in folders)
                               _folderCard(folder, colorScheme),
                             if (elsewhere.isNotEmpty) ...[
-                              // Open by default only when there is nothing
-                              // here to read instead — otherwise a fresh
-                              // install would show an empty screen with
-                              // everything folded away, which is what
-                              // folding the old tab in was meant to end.
                               _OtherDevicesHeader(
                                 count: elsewhere.length,
-                                open: _otherDevicesOpen ?? folders.isEmpty,
+                                open: _otherDevicesOpen,
                                 onToggle: () => setState(
-                                  () => _otherDevicesOpen =
-                                      !(_otherDevicesOpen ?? folders.isEmpty),
+                                  () => _otherDevicesOpen = !_otherDevicesOpen,
                                 ),
                               ),
-                              if (_otherDevicesOpen ?? folders.isEmpty)
+                              if (_otherDevicesOpen)
                                 for (final folder in elsewhere)
                                   _OtherDeviceRow(
                                     folder: folder,
@@ -1634,6 +1628,10 @@ class _PendingDeletes extends StatelessWidget {
           ),
           TextButton(
             onPressed: onRestore,
+            // The theme's blue is unreadable on this strip.
+            style: TextButton.styleFrom(
+              foregroundColor: colorScheme.onTertiaryContainer,
+            ),
             child: Text(context.l10n.syncFoldersRestore),
           ),
           const SizedBox(width: 4),
@@ -2304,7 +2302,7 @@ class _FolderCardState extends State<_FolderCard> {
                   ],
                   if (widget.isError || widget.conflicts > 0) ...[
                     const SizedBox(height: 6),
-                    // Real buttons (focusable, ~36 px tall) for what needs
+                    // Real buttons (focusable, full height) for what needs
                     // the user, right where the problem is shown.
                     Wrap(
                       spacing: 8,

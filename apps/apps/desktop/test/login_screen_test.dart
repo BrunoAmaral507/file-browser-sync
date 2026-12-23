@@ -1,10 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fbsync_desktop/src/screens/login_screen.dart';
 import 'package:fbsync_desktop/src/session/session_provider.dart';
 import 'package:lv_api_client/lv_api_client.dart';
+
+import 'package:fbsync_desktop/src/theme/app_theme.dart';
 
 import 'support/l10n.dart';
 
@@ -48,11 +53,101 @@ Widget _screenWith(
     localizationsDelegates: testDelegates,
     supportedLocales: testLocales,
     locale: locale,
+    theme: AppTheme.light(),
     home: const LoginScreen(),
   ),
 );
 
+class _FailingNotifier extends _StateNotifier {
+  _FailingNotifier(super.initial);
+
+  @override
+  Future<void> login({
+    required String serverUrl,
+    required String username,
+    required String password,
+    required bool remember,
+  }) async => throw Exception('sem rede');
+}
+
 void main() {
+  // The test font is a square per letter: every line would wrap early, and
+  // the height measured below would not be the real one.
+  setUpAll(() async {
+    final fonts =
+        '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/'
+        'material_fonts';
+    for (final family in ['Roboto', 'Segoe UI']) {
+      final loader = FontLoader(family);
+      for (final weight in ['regular', 'medium', 'bold']) {
+        final bytes = File('$fonts/roboto-$weight.ttf').readAsBytesSync();
+        loader.addFont(Future.value(ByteData.sublistView(bytes)));
+      }
+      await loader.load();
+    }
+  });
+
+  // The smallest window is 1000 x 800 with its title bar (win32_window.cpp),
+  // so about 761 px of content.
+  testWidgets(
+    'every warning at once still fits the smallest window without scrolling',
+    (tester) async {
+      tester.view.physicalSize = const Size(984, 761);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final container = ProviderContainer(
+        overrides: [
+          sessionProvider.overrideWith(
+            (ref) => _FailingNotifier(
+              const SessionState(
+                restoringServer: 'http://nuvem.minhacasa.com',
+                restoreProblem:
+                    'Não foi possível conectar a nuvem.minhacasa.com. '
+                    'Sua sessão continua salva.',
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(_screenWith(container));
+
+      double overflow() => tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(SingleChildScrollView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position
+          .maxScrollExtent;
+
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'http://nuvem.minhacasa.com');
+      await tester.enterText(fields.at(1), 'a');
+      await tester.enterText(fields.at(2), 'a');
+      await tester.tap(find.text('Entrar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('conectar ao servidor'), findsOneWidget);
+      expect(find.textContaining('Sem criptografia'), findsOneWidget);
+      expect(overflow(), 0);
+
+      // The other way to grow it: "Obrigatório" under the empty fields.
+      await tester.enterText(fields.at(1), '');
+      await tester.enterText(fields.at(2), '');
+      await tester.tap(find.text('Entrar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Obrigatório'), findsNWidgets(2));
+      expect(overflow(), 0);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+    }),
+  );
+
   testWidgets('warns when http would carry the password over the internet', (
     tester,
   ) async {

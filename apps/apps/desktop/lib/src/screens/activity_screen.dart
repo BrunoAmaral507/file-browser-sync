@@ -38,22 +38,25 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     required String all,
     required List<(T, String)> options,
     required ValueChanged<T?> onChanged,
-  }) => DropdownButton<T?>(
-    value: value,
-    underline: const SizedBox.shrink(),
-    // Room inside the hover/focus highlight: without it the highlight's
-    // edge touched the first letter.
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-    // The chip's size, not the dropdown's larger default.
-    style: Theme.of(context).textTheme.bodyMedium,
-    hint: Text(all),
-    items: [
-      DropdownMenuItem<T?>(value: null, child: Text(all)),
-      for (final (v, label) in options)
-        DropdownMenuItem<T?>(value: v, child: Text(label)),
-    ],
-    onChanged: onChanged,
+  }) => SizedBox(
+    height: AppTheme.controlHeight,
+    child: DropdownButton<T?>(
+      value: value,
+      underline: const SizedBox.shrink(),
+      // Room inside the hover/focus highlight: without it the highlight's
+      // edge touched the first letter.
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+      // The chip's size, not the dropdown's larger default.
+      style: Theme.of(context).textTheme.bodyMedium,
+      hint: Text(all),
+      items: [
+        DropdownMenuItem<T?>(value: null, child: Text(all)),
+        for (final (v, label) in options)
+          DropdownMenuItem<T?>(value: v, child: Text(label)),
+      ],
+      onChanged: onChanged,
+    ),
   );
 
   @override
@@ -100,6 +103,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     label: Text(context.l10n.activityProblemsOnly),
                     selected: _problemsOnly,
                     onSelected: (v) => setState(() => _problemsOnly = v),
+                    // 34 px by default; this is AppTheme.controlHeight.
+                    visualDensity: const VisualDensity(vertical: 1),
                   ),
                   if (days.length > 1) ...[
                     const SizedBox(width: 8),

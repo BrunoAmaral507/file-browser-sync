@@ -63,7 +63,6 @@ class _TypedDirectoryDialogState extends State<_TypedDirectoryDialog> {
               if (_exists) Navigator.of(context).pop(_path);
             },
             decoration: InputDecoration(
-              border: const OutlineInputBorder(),
               hintText: l10n.otherDevicesAdoptLocalHint,
               errorText: _path.isEmpty || _exists
                   ? null

@@ -177,8 +177,6 @@ class _AdoptFolderDialogState extends State<AdoptFolderDialog> {
                     child: TextField(
                       controller: _localController,
                       decoration: InputDecoration(
-                        isDense: true,
-                        border: const OutlineInputBorder(),
                         hintText: l10n.otherDevicesAdoptLocalHint,
                         errorText: _localPath.isEmpty || _localExists
                             ? null

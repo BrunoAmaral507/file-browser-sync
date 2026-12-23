@@ -185,7 +185,10 @@ void main() {
       find.text('Nenhuma pasta sincronizada neste computador ainda.'),
       findsOneWidget,
     );
-    // Both folders fell to the other half.
+    // Both folders fell to the other half, folded like everywhere else.
+    expect(find.text('Sincronizar neste computador'), findsNothing);
+    await tester.tap(find.text('Na sua conta, em outros aparelhos'));
+    await tester.pump();
     expect(find.text('Sincronizar neste computador'), findsNWidgets(2));
     await _settle(tester);
   });
@@ -262,8 +265,7 @@ void main() {
     await _settle(tester);
   });
 
-  // The section folds, and folds the right way round: open when there is
-  // nothing else on screen, closed when the folders here are the point.
+  // Folded by default, whether or not there are folders here.
   testWidgets('the other-devices section folds away', (tester) async {
     HttpOverrides.global = null;
     final server = await tester.runAsync(_server);

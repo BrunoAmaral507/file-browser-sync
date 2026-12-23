@@ -42,7 +42,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      // The last attempt's error is no longer what is wrong.
+      setState(() => _error = null);
+      return;
+    }
     final l10n = context.l10n;
     setState(() {
       _loading = true;
@@ -109,8 +113,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ? OpeningView(server: session.restoringServer)
             : Center(
                 child: SingleChildScrollView(
+                  // Tight enough for the form AND its warnings to fit the
+                  // smallest window without scrolling (login_screen_test).
                   padding: const EdgeInsets.symmetric(
-                    vertical: 48,
+                    vertical: 16,
                     horizontal: 24,
                   ),
                   child: ConstrainedBox(
@@ -127,7 +133,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       clipBehavior: Clip.antiAlias,
                       margin: EdgeInsets.zero,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(40, 44, 40, 36),
+                        padding: const EdgeInsets.fromLTRB(40, 32, 40, 32),
                         child: Form(
                           key: _formKey,
                           child: AutofillGroup(
@@ -137,8 +143,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               children: [
                                 Center(
                                   child: Container(
-                                    width: 64,
-                                    height: 64,
+                                    width: 56,
+                                    height: 56,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: colorScheme.primaryContainer,
@@ -167,7 +173,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                 ),
                                 if (problem != null) ...[
-                                  const SizedBox(height: 24),
+                                  const SizedBox(height: 16),
                                   _RestoreProblem(
                                     message: problem,
                                     onRetry: () => ref
@@ -175,7 +181,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         .restore(),
                                   ),
                                 ],
-                                const SizedBox(height: 32),
+                                const SizedBox(height: 24),
                                 TextFormField(
                                   controller: _serverController,
                                   decoration: InputDecoration(
@@ -312,14 +318,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 28),
+                                const SizedBox(height: 20),
                                 FilledButton(
                                   onPressed: _loading ? null : _submit,
-                                  style: FilledButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 14,
-                                    ),
-                                  ),
                                   child: _loading
                                       ? const SizedBox(
                                           width: 20,
